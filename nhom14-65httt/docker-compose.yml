@@ -23,6 +23,9 @@ services:
     environment:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-viviet}
+      POSTGRES_USER: ${POSTGRES_USER:-viviet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       DATA_DIR: /data
       DATABASE_URL: ""
     ports:
