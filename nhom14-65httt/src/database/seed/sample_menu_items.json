@@ -1,0 +1,2004 @@
+{
+  "menu_items": [
+    {
+      "id": "ITEM_001",
+      "restaurant_id": "REST_001",
+      "canonical_dish_id": "CANON_001",
+      "name": "Phở bò tái",
+      "price": 56000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Phở bò tái Hà Nội truyền thống với nước dùng thanh ngọt từ xương bò."
+    },
+    {
+      "id": "ITEM_002",
+      "restaurant_id": "REST_001",
+      "canonical_dish_id": "CANON_002",
+      "name": "Phở bò chín",
+      "price": 56000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Phở bò chín mềm đậm đà, nước dùng ninh kỹ."
+    },
+    {
+      "id": "ITEM_003",
+      "restaurant_id": "REST_001",
+      "canonical_dish_id": "CANON_003",
+      "name": "Phở bò tái lăn",
+      "price": 61000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt bò xào lăn tỏi thơm lừng ngập trong bát phở nóng."
+    },
+    {
+      "id": "ITEM_004",
+      "restaurant_id": "REST_001",
+      "canonical_dish_id": "CANON_004",
+      "name": "Phở gà ta",
+      "price": 51000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Phở gà ta lá chanh thơm mát, nước dùng trong vắt."
+    },
+    {
+      "id": "ITEM_005",
+      "restaurant_id": "REST_001",
+      "canonical_dish_id": "CANON_032",
+      "name": "Cơm rang dưa bò",
+      "price": 56000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cơm rang hạt săn vàng óng ăn cùng thịt bò xào dưa chua thơm ngậy mùi tỏi."
+    },
+    {
+      "id": "ITEM_006",
+      "restaurant_id": "REST_001",
+      "canonical_dish_id": "CANON_033",
+      "name": "Cháo sườn sụn Hà Nội",
+      "price": 31000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cháo bột gạo xay mịn như kem ăn kèm sườn sụn ninh mềm giòn sần sật và quẩy nóng."
+    },
+    {
+      "id": "ITEM_007",
+      "restaurant_id": "REST_001",
+      "canonical_dish_id": "CANON_022",
+      "name": "Miến gà ta truyền thống",
+      "price": 46000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Miến dong mềm dai trong nước dùng luộc gà ngọt thanh."
+    },
+    {
+      "id": "ITEM_008",
+      "restaurant_id": "REST_001",
+      "canonical_dish_id": "CANON_029",
+      "name": "Bánh giò nóng thịt mộc nhĩ",
+      "price": 21000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh giò bột gạo mềm mịn gói lá chuối, nhân thịt băm mộc nhĩ ăn kèm giò chả."
+    },
+    {
+      "id": "ITEM_009",
+      "restaurant_id": "REST_001",
+      "canonical_dish_id": "CANON_018",
+      "name": "Nem rán Hà Nội (Chả giò)",
+      "price": 61000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
+    },
+    {
+      "id": "ITEM_010",
+      "restaurant_id": "REST_001",
+      "canonical_dish_id": "CANON_030",
+      "name": "Lẩu riêu cua bắp bò",
+      "price": 351000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nồi lẩu riêu cua vàng óng vị chua thanh nhúng bắp bò tươi và đậu mơ."
+    },
+    {
+      "id": "ITEM_011",
+      "restaurant_id": "REST_002",
+      "canonical_dish_id": "CANON_005",
+      "name": "Bún chả Hà Nội",
+      "price": 52000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Chả viên và chả miếng nướng than hoa ăn cùng bún tươi và nước chấm đu đủ cà rốt."
+    },
+    {
+      "id": "ITEM_012",
+      "restaurant_id": "REST_002",
+      "canonical_dish_id": "CANON_018",
+      "name": "Nem rán Hà Nội (Chả giò)",
+      "price": 62000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
+    },
+    {
+      "id": "ITEM_013",
+      "restaurant_id": "REST_002",
+      "canonical_dish_id": "CANON_011",
+      "name": "Bánh cuốn Thanh Trì",
+      "price": 32000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh cuốn tráng mỏng như cánh dán, thoa hành phi thơm, chấm nước mắm pha ấm."
+    },
+    {
+      "id": "ITEM_014",
+      "restaurant_id": "REST_002",
+      "canonical_dish_id": "CANON_012",
+      "name": "Bánh cuốn nhân thịt mộc nhĩ",
+      "price": 37000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh cuốn nóng cuốn thịt nạc băm và mộc nhĩ giòn sần sật kèm chả quế."
+    },
+    {
+      "id": "ITEM_015",
+      "restaurant_id": "REST_002",
+      "canonical_dish_id": "CANON_027",
+      "name": "Nộm hoa chuối tai heo",
+      "price": 57000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hoa chuối giòn ngọt quyện tai heo sần sật và lạc rang thơm bùi."
+    },
+    {
+      "id": "ITEM_016",
+      "restaurant_id": "REST_002",
+      "canonical_dish_id": "CANON_023",
+      "name": "Thịt kho tàu nước dừa miền Bắc",
+      "price": 67000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt ba chỉ kho trứng cút màu cánh gián đậm đà ăn cùng cơm nóng."
+    },
+    {
+      "id": "ITEM_017",
+      "restaurant_id": "REST_002",
+      "canonical_dish_id": "CANON_025",
+      "name": "Canh cua mồng tơi rau đay",
+      "price": 37000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh riêu cua đồng nấu mồng tơi rau đay ăn kèm cà pháo giòn tan."
+    },
+    {
+      "id": "ITEM_018",
+      "restaurant_id": "REST_002",
+      "canonical_dish_id": "CANON_035",
+      "name": "Đậu phụ tẩm hành rán giòn",
+      "price": 32000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Đậu phụ rán vàng ruộm nhúng ngay vào bát mắm hành hoa thơm phức."
+    },
+    {
+      "id": "ITEM_019",
+      "restaurant_id": "REST_002",
+      "canonical_dish_id": "CANON_007",
+      "name": "Bún thang Hà Nội",
+      "price": 57000,
+      "is_available": false,
+      "is_simulated": true,
+      "description": "Món bún cầu kỳ bậc nhất Hà thành với trứng tráng mỏng, thịt gà xé và giò lụa thái chỉ."
+    },
+    {
+      "id": "ITEM_020",
+      "restaurant_id": "REST_002",
+      "canonical_dish_id": "CANON_020",
+      "name": "Bún mọc sườn chua",
+      "price": 47000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nước dùng sườn chua thanh vị dọc mùng và me/sấu, mọc giòn thịt nạc."
+    },
+    {
+      "id": "ITEM_021",
+      "restaurant_id": "REST_003",
+      "canonical_dish_id": "CANON_006",
+      "name": "Bún đậu mắm tôm",
+      "price": 48000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún lá cắt miếng, đậu phụ rán giòn, thịt chân giò luộc và chả cốm chấm mắm tôm đánh sủi bọt."
+    },
+    {
+      "id": "ITEM_022",
+      "restaurant_id": "REST_003",
+      "canonical_dish_id": "CANON_035",
+      "name": "Đậu phụ tẩm hành rán giòn",
+      "price": 33000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Đậu phụ rán vàng ruộm nhúng ngay vào bát mắm hành hoa thơm phức."
+    },
+    {
+      "id": "ITEM_023",
+      "restaurant_id": "REST_003",
+      "canonical_dish_id": "CANON_018",
+      "name": "Nem rán Hà Nội (Chả giò)",
+      "price": 63000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
+    },
+    {
+      "id": "ITEM_024",
+      "restaurant_id": "REST_003",
+      "canonical_dish_id": "CANON_019",
+      "name": "Nem nướng Bắc Ninh",
+      "price": 43000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem chua nướng lá chuối thơm phức, vị chua cay bùi bùi chấm tương ớt."
+    },
+    {
+      "id": "ITEM_025",
+      "restaurant_id": "REST_003",
+      "canonical_dish_id": "CANON_027",
+      "name": "Nộm hoa chuối tai heo",
+      "price": 58000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hoa chuối giòn ngọt quyện tai heo sần sật và lạc rang thơm bùi."
+    },
+    {
+      "id": "ITEM_026",
+      "restaurant_id": "REST_003",
+      "canonical_dish_id": "CANON_034",
+      "name": "Bánh đúc nóng thịt băm",
+      "price": 33000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bột bánh đúc dẻo quánh chan nước mắm ngọt ấm, rắc thịt xào mộc nhĩ và hành phi."
+    },
+    {
+      "id": "ITEM_027",
+      "restaurant_id": "REST_003",
+      "canonical_dish_id": "CANON_029",
+      "name": "Bánh giò nóng thịt mộc nhĩ",
+      "price": 23000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh giò bột gạo mềm mịn gói lá chuối, nhân thịt băm mộc nhĩ ăn kèm giò chả."
+    },
+    {
+      "id": "ITEM_028",
+      "restaurant_id": "REST_003",
+      "canonical_dish_id": "CANON_013",
+      "name": "Xôi xéo Hà Nội",
+      "price": 28000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Xôi nếp dẻo thơm màu vàng nghệ, phủ đỗ xanh thái mỏng và hành phi giòn."
+    },
+    {
+      "id": "ITEM_029",
+      "restaurant_id": "REST_003",
+      "canonical_dish_id": "CANON_005",
+      "name": "Bún chả Hà Nội",
+      "price": 53000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Chả viên và chả miếng nướng than hoa ăn cùng bún tươi và nước chấm đu đủ cà rốt."
+    },
+    {
+      "id": "ITEM_030",
+      "restaurant_id": "REST_003",
+      "canonical_dish_id": "CANON_025",
+      "name": "Canh cua mồng tơi rau đay",
+      "price": 38000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh riêu cua đồng nấu mồng tơi rau đay ăn kèm cà pháo giòn tan."
+    },
+    {
+      "id": "ITEM_031",
+      "restaurant_id": "REST_004",
+      "canonical_dish_id": "CANON_011",
+      "name": "Bánh cuốn Thanh Trì",
+      "price": 34000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh cuốn tráng mỏng như cánh dán, thoa hành phi thơm, chấm nước mắm pha ấm."
+    },
+    {
+      "id": "ITEM_032",
+      "restaurant_id": "REST_004",
+      "canonical_dish_id": "CANON_012",
+      "name": "Bánh cuốn nhân thịt mộc nhĩ",
+      "price": 39000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh cuốn nóng cuốn thịt nạc băm và mộc nhĩ giòn sần sật kèm chả quế."
+    },
+    {
+      "id": "ITEM_033",
+      "restaurant_id": "REST_004",
+      "canonical_dish_id": "CANON_029",
+      "name": "Bánh giò nóng thịt mộc nhĩ",
+      "price": 24000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh giò bột gạo mềm mịn gói lá chuối, nhân thịt băm mộc nhĩ ăn kèm giò chả."
+    },
+    {
+      "id": "ITEM_034",
+      "restaurant_id": "REST_004",
+      "canonical_dish_id": "CANON_034",
+      "name": "Bánh đúc nóng thịt băm",
+      "price": 34000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bột bánh đúc dẻo quánh chan nước mắm ngọt ấm, rắc thịt xào mộc nhĩ và hành phi."
+    },
+    {
+      "id": "ITEM_035",
+      "restaurant_id": "REST_004",
+      "canonical_dish_id": "CANON_013",
+      "name": "Xôi xéo Hà Nội",
+      "price": 29000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Xôi nếp dẻo thơm màu vàng nghệ, phủ đỗ xanh thái mỏng và hành phi giòn."
+    },
+    {
+      "id": "ITEM_036",
+      "restaurant_id": "REST_004",
+      "canonical_dish_id": "CANON_014",
+      "name": "Xôi khúc truyền thống",
+      "price": 24000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh khúc đậm đà hương lá khúc bọc nhân đậu xanh và thịt ba chỉ béo ngậy tiêu."
+    },
+    {
+      "id": "ITEM_037",
+      "restaurant_id": "REST_004",
+      "canonical_dish_id": "CANON_018",
+      "name": "Nem rán Hà Nội (Chả giò)",
+      "price": 64000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
+    },
+    {
+      "id": "ITEM_038",
+      "restaurant_id": "REST_004",
+      "canonical_dish_id": "CANON_005",
+      "name": "Bún chả Hà Nội",
+      "price": 54000,
+      "is_available": false,
+      "is_simulated": true,
+      "description": "Chả viên và chả miếng nướng than hoa ăn cùng bún tươi và nước chấm đu đủ cà rốt."
+    },
+    {
+      "id": "ITEM_039",
+      "restaurant_id": "REST_004",
+      "canonical_dish_id": "CANON_007",
+      "name": "Bún thang Hà Nội",
+      "price": 59000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Món bún cầu kỳ bậc nhất Hà thành với trứng tráng mỏng, thịt gà xé và giò lụa thái chỉ."
+    },
+    {
+      "id": "ITEM_040",
+      "restaurant_id": "REST_004",
+      "canonical_dish_id": "CANON_022",
+      "name": "Miến gà ta truyền thống",
+      "price": 49000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Miến dong mềm dai trong nước dùng luộc gà ngọt thanh."
+    },
+    {
+      "id": "ITEM_041",
+      "restaurant_id": "REST_005",
+      "canonical_dish_id": "CANON_066",
+      "name": "Cơm tấm sườn nướng mỡ hành",
+      "price": 60000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hạt gạo tấm thơm ăn kèm sườn cốt lết nướng mật ong than hoa và mỡ hành béo ngậy."
+    },
+    {
+      "id": "ITEM_042",
+      "restaurant_id": "REST_005",
+      "canonical_dish_id": "CANON_067",
+      "name": "Cơm tấm sườn bì chả trứng",
+      "price": 70000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Đĩa cơm tấm Sài Gòn đầy đủ sườn nướng, bì heo thính thơm, chả trứng hấp và trứng ốp la."
+    },
+    {
+      "id": "ITEM_043",
+      "restaurant_id": "REST_005",
+      "canonical_dish_id": "CANON_085",
+      "name": "Bún thịt nướng chả giò miền Nam",
+      "price": 60000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Tô bún đầy ắp thịt nướng sả, chả giò giòn tan, mỡ hành lạc rang và chan nước mắm ngọt."
+    },
+    {
+      "id": "ITEM_044",
+      "restaurant_id": "REST_005",
+      "canonical_dish_id": "CANON_083",
+      "name": "Thịt kho hột vịt nước dừa xiêm",
+      "price": 75000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt ba rọi thái vuông kho mềm rục cùng trứng vịt trong nước dừa xiêm trong veo ngọt mát."
+    },
+    {
+      "id": "ITEM_045",
+      "restaurant_id": "REST_005",
+      "canonical_dish_id": "CANON_082",
+      "name": "Cá lóc kho tộ Nam Bộ",
+      "price": 80000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá lóc đồng kho trong tộ đất kẹo sánh màu cánh gián, cay nồng tiêu sọ ăn với cơm nóng."
+    },
+    {
+      "id": "ITEM_046",
+      "restaurant_id": "REST_005",
+      "canonical_dish_id": "CANON_081",
+      "name": "Canh chua cá hú bắp chuối",
+      "price": 70000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh chua cá hú béo ngậy nấu cùng me, dọc mùng, đậu bắp và ngò ôm thơm ngát."
+    },
+    {
+      "id": "ITEM_047",
+      "restaurant_id": "REST_005",
+      "canonical_dish_id": "CANON_089",
+      "name": "Cơm cháy kho quẹt Nam Bộ",
+      "price": 70000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cơm cháy giòn rụm chấm nồi kho quẹt tôm khô tóp mỡ kẹo quánh và rau luộc ngũ sắc."
+    },
+    {
+      "id": "ITEM_048",
+      "restaurant_id": "REST_005",
+      "canonical_dish_id": "CANON_086",
+      "name": "Cơm chiên cá mặn Sài Gòn",
+      "price": 65000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cơm hạt tơi giòn rang cùng ức gà xé và cá mặn thơm nức mũi."
+    },
+    {
+      "id": "ITEM_049",
+      "restaurant_id": "REST_005",
+      "canonical_dish_id": "CANON_076",
+      "name": "Gỏi cuốn tôm thịt chấm tương đen",
+      "price": 45000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh tráng cuốn tôm luộc đỏ au, thịt ba chỉ, bún tươi và hẹ chấm tương đậu phộng béo bùi."
+    },
+    {
+      "id": "ITEM_050",
+      "restaurant_id": "REST_005",
+      "canonical_dish_id": "CANON_077",
+      "name": "Bì cuốn chấm nước mắm chua ngọt",
+      "price": 40000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bì heo trộn thính thơm cuốn cùng rau thơm tươi mát chấm nước mắm tỏi ớt."
+    },
+    {
+      "id": "ITEM_051",
+      "restaurant_id": "REST_006",
+      "canonical_dish_id": "CANON_036",
+      "name": "Bún bò Huế đặc biệt",
+      "price": 66000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Sợi bún to, nước dùng sả ruốc cay nồng thơm lừng kèm nạm bò và chả cua."
+    },
+    {
+      "id": "ITEM_052",
+      "restaurant_id": "REST_006",
+      "canonical_dish_id": "CANON_037",
+      "name": "Bún bò gân Huế",
+      "price": 71000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún bò gân Huế giòn sần sật ngấm trọn vị sa tế cay nồng."
+    },
+    {
+      "id": "ITEM_053",
+      "restaurant_id": "REST_006",
+      "canonical_dish_id": "CANON_040",
+      "name": "Bún thịt nướng kim tiền Huế",
+      "price": 51000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún tươi ăn kèm thịt nướng tẩm ướp đậm vị và nước lèo gan đậu phộng béo bùi."
+    },
+    {
+      "id": "ITEM_054",
+      "restaurant_id": "REST_006",
+      "canonical_dish_id": "CANON_045",
+      "name": "Cơm hến sông Hương",
+      "price": 46000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cơm nguội trộn hến xào cay xé lưỡi, da heo chiên giòn, bắp chuối và mắm ruốc."
+    },
+    {
+      "id": "ITEM_055",
+      "restaurant_id": "REST_006",
+      "canonical_dish_id": "CANON_046",
+      "name": "Bún hến Huế cay nồng",
+      "price": 46000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún trộn hến xào đậm đà chan nước luộc hến ngọt ấm ngập vị ớt cay."
+    },
+    {
+      "id": "ITEM_056",
+      "restaurant_id": "REST_006",
+      "canonical_dish_id": "CANON_053",
+      "name": "Nem lụi nướng sả Huế",
+      "price": 66000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt lợn quết dẻo cuốn củ sả nướng than hoa thơm lừng, chấm nước lèo mè đậu phộng."
+    },
+    {
+      "id": "ITEM_057",
+      "restaurant_id": "REST_006",
+      "canonical_dish_id": "CANON_062",
+      "name": "Gà kho sả ớt kiểu Huế",
+      "price": 71000,
+      "is_available": false,
+      "is_simulated": true,
+      "description": "Thịt gà ta kho săn đậm vị thơm nức mùi sả băm và ớt tươi cay bỏng."
+    },
+    {
+      "id": "ITEM_058",
+      "restaurant_id": "REST_006",
+      "canonical_dish_id": "CANON_064",
+      "name": "Chả bò Đà Nẵng tiêu hạt",
+      "price": 56000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Chả bò nguyên chất màu hồng tự nhiên, thơm mùi thì là và hạt tiêu cay dịu."
+    },
+    {
+      "id": "ITEM_059",
+      "restaurant_id": "REST_006",
+      "canonical_dish_id": "CANON_041",
+      "name": "Bánh bèo chén xứ Huế",
+      "price": 41000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh bèo dẻo mịn trong từng chén nhỏ, rắc tôm chấy, tóp mỡ giòn và chan mắm ớt."
+    },
+    {
+      "id": "ITEM_060",
+      "restaurant_id": "REST_006",
+      "canonical_dish_id": "CANON_042",
+      "name": "Bánh nậm lá dong",
+      "price": 41000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh nậm mềm mại bọc tôm thịt băm nhuyễn, thơm lừng mùi lá dong."
+    },
+    {
+      "id": "ITEM_061",
+      "restaurant_id": "REST_007",
+      "canonical_dish_id": "CANON_068",
+      "name": "Bánh mì thịt chả Sài Gòn",
+      "price": 30000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Ổ bánh mì giòn tan ngập pate gan béo ngậy, bơ vàng, thịt nguội, chả lụa và đồ chua."
+    },
+    {
+      "id": "ITEM_062",
+      "restaurant_id": "REST_007",
+      "canonical_dish_id": "CANON_069",
+      "name": "Bánh mì xíu mại trứng muối",
+      "price": 35000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Viên xíu mại thịt nạc bọc trứng muối thơm bùi ngập trong sốt cà chua sánh mịn."
+    },
+    {
+      "id": "ITEM_063",
+      "restaurant_id": "REST_007",
+      "canonical_dish_id": "CANON_018",
+      "name": "Nem rán Hà Nội (Chả giò)",
+      "price": 60000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
+    },
+    {
+      "id": "ITEM_064",
+      "restaurant_id": "REST_007",
+      "canonical_dish_id": "CANON_019",
+      "name": "Nem nướng Bắc Ninh",
+      "price": 40000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem chua nướng lá chuối thơm phức, vị chua cay bùi bùi chấm tương ớt."
+    },
+    {
+      "id": "ITEM_065",
+      "restaurant_id": "REST_007",
+      "canonical_dish_id": "CANON_094",
+      "name": "Bánh tráng nướng Đà Lạt Sài Gòn",
+      "price": 30000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh tráng nướng giòn trên than hồng phủ trứng cút, tép khô, hành lá và phô mai thơm ngậy."
+    },
+    {
+      "id": "ITEM_066",
+      "restaurant_id": "REST_007",
+      "canonical_dish_id": "CANON_095",
+      "name": "Bánh tráng trộn bò khô tắc ớt",
+      "price": 30000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh tráng mềm dai thấm vị sốt tắc me chua ngọt, khô bò đen và trứng cút béo ngậy."
+    },
+    {
+      "id": "ITEM_067",
+      "restaurant_id": "REST_007",
+      "canonical_dish_id": "CANON_064",
+      "name": "Chả bò Đà Nẵng tiêu hạt",
+      "price": 50000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Chả bò nguyên chất màu hồng tự nhiên, thơm mùi thì là và hạt tiêu cay dịu."
+    },
+    {
+      "id": "ITEM_068",
+      "restaurant_id": "REST_007",
+      "canonical_dish_id": "CANON_029",
+      "name": "Bánh giò nóng thịt mộc nhĩ",
+      "price": 20000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh giò bột gạo mềm mịn gói lá chuối, nhân thịt băm mộc nhĩ ăn kèm giò chả."
+    },
+    {
+      "id": "ITEM_069",
+      "restaurant_id": "REST_007",
+      "canonical_dish_id": "CANON_013",
+      "name": "Xôi xéo Hà Nội",
+      "price": 25000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Xôi nếp dẻo thơm màu vàng nghệ, phủ đỗ xanh thái mỏng và hành phi giòn."
+    },
+    {
+      "id": "ITEM_070",
+      "restaurant_id": "REST_007",
+      "canonical_dish_id": "CANON_097",
+      "name": "Bột chiên giòn trứng mỡ hành",
+      "price": 35000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Từng miếng bột gạo chiên xém cạnh vàng giòn đập cùng trứng gà, chấm nước tương ngọt và đu đủ bào."
+    },
+    {
+      "id": "ITEM_071",
+      "restaurant_id": "REST_008",
+      "canonical_dish_id": "CANON_009",
+      "name": "Bún riêu cua đồng",
+      "price": 41000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún riêu thơm mùi giấm bỗng, riêu cua béo ngậy kèm cà chua và rau sống."
+    },
+    {
+      "id": "ITEM_072",
+      "restaurant_id": "REST_008",
+      "canonical_dish_id": "CANON_008",
+      "name": "Bún ốc chuối đậu",
+      "price": 46000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún ốc thanh ngọt chua dịu vị dấm bỗng, đậu rán và chuối xanh bùi bùi."
+    },
+    {
+      "id": "ITEM_073",
+      "restaurant_id": "REST_008",
+      "canonical_dish_id": "CANON_020",
+      "name": "Bún mọc sườn chua",
+      "price": 46000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nước dùng sườn chua thanh vị dọc mùng và me/sấu, mọc giòn thịt nạc."
+    },
+    {
+      "id": "ITEM_074",
+      "restaurant_id": "REST_008",
+      "canonical_dish_id": "CANON_007",
+      "name": "Bún thang Hà Nội",
+      "price": 56000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Món bún cầu kỳ bậc nhất Hà thành với trứng tráng mỏng, thịt gà xé và giò lụa thái chỉ."
+    },
+    {
+      "id": "ITEM_075",
+      "restaurant_id": "REST_008",
+      "canonical_dish_id": "CANON_030",
+      "name": "Lẩu riêu cua bắp bò",
+      "price": 351000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nồi lẩu riêu cua vàng óng vị chua thanh nhúng bắp bò tươi và đậu mơ."
+    },
+    {
+      "id": "ITEM_076",
+      "restaurant_id": "REST_008",
+      "canonical_dish_id": "CANON_025",
+      "name": "Canh cua mồng tơi rau đay",
+      "price": 36000,
+      "is_available": false,
+      "is_simulated": true,
+      "description": "Canh riêu cua đồng nấu mồng tơi rau đay ăn kèm cà pháo giòn tan."
+    },
+    {
+      "id": "ITEM_077",
+      "restaurant_id": "REST_008",
+      "canonical_dish_id": "CANON_035",
+      "name": "Đậu phụ tẩm hành rán giòn",
+      "price": 31000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Đậu phụ rán vàng ruộm nhúng ngay vào bát mắm hành hoa thơm phức."
+    },
+    {
+      "id": "ITEM_078",
+      "restaurant_id": "REST_008",
+      "canonical_dish_id": "CANON_018",
+      "name": "Nem rán Hà Nội (Chả giò)",
+      "price": 61000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
+    },
+    {
+      "id": "ITEM_079",
+      "restaurant_id": "REST_008",
+      "canonical_dish_id": "CANON_026",
+      "name": "Canh chua cá lóc miền Bắc",
+      "price": 61000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh cá nấu dứa, cà chua và sấu hoặc dọc mùng thanh dịu."
+    },
+    {
+      "id": "ITEM_080",
+      "restaurant_id": "REST_008",
+      "canonical_dish_id": "CANON_027",
+      "name": "Nộm hoa chuối tai heo",
+      "price": 56000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hoa chuối giòn ngọt quyện tai heo sần sật và lạc rang thơm bùi."
+    },
+    {
+      "id": "ITEM_081",
+      "restaurant_id": "REST_009",
+      "canonical_dish_id": "CANON_038",
+      "name": "Mì Quảng tôm thịt",
+      "price": 47000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Mì sợi gạo vàng óng, nước nhưỡng đậm đà xâm xấp kèm bánh đa nướng giòn và lạc rang."
+    },
+    {
+      "id": "ITEM_082",
+      "restaurant_id": "REST_009",
+      "canonical_dish_id": "CANON_039",
+      "name": "Mì Quảng gà ta",
+      "price": 47000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Mì Quảng nấu cùng gà ta rim nghệ vàng thơm lừng đậm đà vị miền Trung."
+    },
+    {
+      "id": "ITEM_083",
+      "restaurant_id": "REST_009",
+      "canonical_dish_id": "CANON_044",
+      "name": "Bánh xèo miền Trung giòn rụm",
+      "price": 52000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh xèo cỡ nhỏ vỏ giòn tan, cuốn bánh tráng rau sống và chấm nước lèo bùi ngậy."
+    },
+    {
+      "id": "ITEM_084",
+      "restaurant_id": "REST_009",
+      "canonical_dish_id": "CANON_054",
+      "name": "Bánh tráng cuốn thịt heo Đà Nẵng",
+      "price": 82000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt heo hai đầu da luộc chín tới cuốn bánh tráng đại lộc, chấm mắm nêm đậm đà."
+    },
+    {
+      "id": "ITEM_085",
+      "restaurant_id": "REST_009",
+      "canonical_dish_id": "CANON_055",
+      "name": "Bún mắm nêm thịt quay Đà Nẵng",
+      "price": 52000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún tươi trộn heo quay da giòn rụm chan mắm nêm cá cơm ớt tỏi cay xé."
+    },
+    {
+      "id": "ITEM_086",
+      "restaurant_id": "REST_009",
+      "canonical_dish_id": "CANON_053",
+      "name": "Nem lụi nướng sả Huế",
+      "price": 62000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt lợn quết dẻo cuốn củ sả nướng than hoa thơm lừng, chấm nước lèo mè đậu phộng."
+    },
+    {
+      "id": "ITEM_087",
+      "restaurant_id": "REST_009",
+      "canonical_dish_id": "CANON_052",
+      "name": "Cao lầu Hội An",
+      "price": 57000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Sợi cao lầu màu tro ngâm nước giếng Bá Lễ ăn cùng xá xíu đậm vị và da heo chiên giòn."
+    },
+    {
+      "id": "ITEM_088",
+      "restaurant_id": "REST_009",
+      "canonical_dish_id": "CANON_065",
+      "name": "Mít non trộn tôm thịt",
+      "price": 57000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Mít non luộc xé tơi bùi bùi bóp tôm thịt, xúc bánh tráng nướng mè giòn rụm."
+    },
+    {
+      "id": "ITEM_089",
+      "restaurant_id": "REST_009",
+      "canonical_dish_id": "CANON_043",
+      "name": "Bánh bột lọc nhân tôm thịt",
+      "price": 42000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh lọc trong vắt thấy rõ con tôm đỏ au và thịt ba chỉ rim, dai ngon sần sật."
+    },
+    {
+      "id": "ITEM_090",
+      "restaurant_id": "REST_009",
+      "canonical_dish_id": "CANON_041",
+      "name": "Bánh bèo chén xứ Huế",
+      "price": 37000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh bèo dẻo mịn trong từng chén nhỏ, rắc tôm chấy, tóp mỡ giòn và chan mắm ớt."
+    },
+    {
+      "id": "ITEM_091",
+      "restaurant_id": "REST_010",
+      "canonical_dish_id": "CANON_017",
+      "name": "Bánh đa cua Hải Phòng",
+      "price": 53000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Sợi bánh đa đỏ dai mềm, nước dùng cua đồng béo ngậy kèm chả lá lốt thơm lừng."
+    },
+    {
+      "id": "ITEM_092",
+      "restaurant_id": "REST_010",
+      "canonical_dish_id": "CANON_016",
+      "name": "Cơm tấm sườn bì chả Hải Phòng",
+      "price": 58000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Phiên bản cơm tấm biến tấu miền Bắc với thịt nướng tẩm ướp đậm đà."
+    },
+    {
+      "id": "ITEM_093",
+      "restaurant_id": "REST_010",
+      "canonical_dish_id": "CANON_009",
+      "name": "Bún riêu cua đồng",
+      "price": 43000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún riêu thơm mùi giấm bỗng, riêu cua béo ngậy kèm cà chua và rau sống."
+    },
+    {
+      "id": "ITEM_094",
+      "restaurant_id": "REST_010",
+      "canonical_dish_id": "CANON_028",
+      "name": "Bánh tôm Hồ Tây",
+      "price": 53000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Tôm đất ngọt thịt trên đế khoai lang chiên vàng ruộm giòn tan."
+    },
+    {
+      "id": "ITEM_095",
+      "restaurant_id": "REST_010",
+      "canonical_dish_id": "CANON_021",
+      "name": "Miến lươn xào giòn",
+      "price": 68000,
+      "is_available": false,
+      "is_simulated": true,
+      "description": "Miến dong xào tơi mềm kết hợp lươn chiên giòn rụm và rau răm."
+    },
+    {
+      "id": "ITEM_096",
+      "restaurant_id": "REST_010",
+      "canonical_dish_id": "CANON_018",
+      "name": "Nem rán Hà Nội (Chả giò)",
+      "price": 63000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
+    },
+    {
+      "id": "ITEM_097",
+      "restaurant_id": "REST_010",
+      "canonical_dish_id": "CANON_025",
+      "name": "Canh cua mồng tơi rau đay",
+      "price": 38000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh riêu cua đồng nấu mồng tơi rau đay ăn kèm cà pháo giòn tan."
+    },
+    {
+      "id": "ITEM_098",
+      "restaurant_id": "REST_010",
+      "canonical_dish_id": "CANON_020",
+      "name": "Bún mọc sườn chua",
+      "price": 48000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nước dùng sườn chua thanh vị dọc mùng và me/sấu, mọc giòn thịt nạc."
+    },
+    {
+      "id": "ITEM_099",
+      "restaurant_id": "REST_010",
+      "canonical_dish_id": "CANON_024",
+      "name": "Cá kho làng Vũ Đại",
+      "price": 123000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá trắm đen kho niêu đất 14 tiếng ngấm trọn riềng gừng, xương nhừ thịt chắc."
+    },
+    {
+      "id": "ITEM_100",
+      "restaurant_id": "REST_010",
+      "canonical_dish_id": "CANON_006",
+      "name": "Bún đậu mắm tôm",
+      "price": 48000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún lá cắt miếng, đậu phụ rán giòn, thịt chân giò luộc và chả cốm chấm mắm tôm đánh sủi bọt."
+    },
+    {
+      "id": "ITEM_101",
+      "restaurant_id": "REST_011",
+      "canonical_dish_id": "CANON_070",
+      "name": "Hủ tiếu Nam Vang thập cẩm",
+      "price": 64000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hủ tiếu sợi dai nước dùng xương ngọt lịm với thịt băm, tôm tươi, trứng cút và tỏi phi."
+    },
+    {
+      "id": "ITEM_102",
+      "restaurant_id": "REST_011",
+      "canonical_dish_id": "CANON_071",
+      "name": "Hủ tiếu Nam Vang khô",
+      "price": 69000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hủ tiếu trộn sốt tương đen đậm vị kèm chén nước dùng súp nóng hổi."
+    },
+    {
+      "id": "ITEM_103",
+      "restaurant_id": "REST_011",
+      "canonical_dish_id": "CANON_072",
+      "name": "Hủ tiếu Sa Đéc sợi dai",
+      "price": 59000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Sợi hủ tiếu bột gạo Sa Đéc trứ danh dai mềm tự nhiên trong nước súp đậm đà."
+    },
+    {
+      "id": "ITEM_104",
+      "restaurant_id": "REST_011",
+      "canonical_dish_id": "CANON_073",
+      "name": "Hủ tiếu bò kho Sài Gòn",
+      "price": 69000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nạm gầu bò ninh mềm thơm ngát mùi hoa hồi quế thảo, ăn kèm hủ tiếu dai và rau húng."
+    },
+    {
+      "id": "ITEM_105",
+      "restaurant_id": "REST_011",
+      "canonical_dish_id": "CANON_088",
+      "name": "Bánh canh cua giò heo",
+      "price": 79000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Sợi bánh canh trong dai, nước súp cua sánh đỏ gạch ăn cùng thịt cua ngọt và khoanh giò."
+    },
+    {
+      "id": "ITEM_106",
+      "restaurant_id": "REST_011",
+      "canonical_dish_id": "CANON_076",
+      "name": "Gỏi cuốn tôm thịt chấm tương đen",
+      "price": 44000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh tráng cuốn tôm luộc đỏ au, thịt ba chỉ, bún tươi và hẹ chấm tương đậu phộng béo bùi."
+    },
+    {
+      "id": "ITEM_107",
+      "restaurant_id": "REST_011",
+      "canonical_dish_id": "CANON_080",
+      "name": "Bún nước lèo Sóc Trăng",
+      "price": 64000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nước lèo nấu từ mắm bò hóc và ngải bún thanh tao, không tanh, ngọt đậm đà tự nhiên."
+    },
+    {
+      "id": "ITEM_108",
+      "restaurant_id": "REST_011",
+      "canonical_dish_id": "CANON_090",
+      "name": "Cà ri gà nước cốt dừa",
+      "price": 69000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt gà và khoai lang hầm mềm trong nước súp cà ri béo ngậy cốt dừa, chấm bánh mì."
+    },
+    {
+      "id": "ITEM_109",
+      "restaurant_id": "REST_011",
+      "canonical_dish_id": "CANON_086",
+      "name": "Cơm chiên cá mặn Sài Gòn",
+      "price": 64000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cơm hạt tơi giòn rang cùng ức gà xé và cá mặn thơm nức mũi."
+    },
+    {
+      "id": "ITEM_110",
+      "restaurant_id": "REST_011",
+      "canonical_dish_id": "CANON_077",
+      "name": "Bì cuốn chấm nước mắm chua ngọt",
+      "price": 39000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bì heo trộn thính thơm cuốn cùng rau thơm tươi mát chấm nước mắm tỏi ớt."
+    },
+    {
+      "id": "ITEM_111",
+      "restaurant_id": "REST_012",
+      "canonical_dish_id": "CANON_050",
+      "name": "Cơm gà Tam Kỳ",
+      "price": 65000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cơm nấu nước luộc gà vàng ươm ăn cùng thịt gà ta xé phay bóp rau răm chua ngọt."
+    },
+    {
+      "id": "ITEM_112",
+      "restaurant_id": "REST_012",
+      "canonical_dish_id": "CANON_051",
+      "name": "Cơm gà Hội An",
+      "price": 65000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hạt cơm óng ả tơi xốp, gà xé thơm giòn kèm gỏi hành tây chua ngọt và tương ớt Hội An."
+    },
+    {
+      "id": "ITEM_113",
+      "restaurant_id": "REST_012",
+      "canonical_dish_id": "CANON_052",
+      "name": "Cao lầu Hội An",
+      "price": 60000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Sợi cao lầu màu tro ngâm nước giếng Bá Lễ ăn cùng xá xíu đậm vị và da heo chiên giòn."
+    },
+    {
+      "id": "ITEM_114",
+      "restaurant_id": "REST_012",
+      "canonical_dish_id": "CANON_039",
+      "name": "Mì Quảng gà ta",
+      "price": 50000,
+      "is_available": false,
+      "is_simulated": true,
+      "description": "Mì Quảng nấu cùng gà ta rim nghệ vàng thơm lừng đậm đà vị miền Trung."
+    },
+    {
+      "id": "ITEM_115",
+      "restaurant_id": "REST_012",
+      "canonical_dish_id": "CANON_062",
+      "name": "Gà kho sả ớt kiểu Huế",
+      "price": 70000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt gà ta kho săn đậm vị thơm nức mùi sả băm và ớt tươi cay bỏng."
+    },
+    {
+      "id": "ITEM_116",
+      "restaurant_id": "REST_012",
+      "canonical_dish_id": "CANON_022",
+      "name": "Miến gà ta truyền thống",
+      "price": 50000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Miến dong mềm dai trong nước dùng luộc gà ngọt thanh."
+    },
+    {
+      "id": "ITEM_117",
+      "restaurant_id": "REST_012",
+      "canonical_dish_id": "CANON_015",
+      "name": "Xôi gà nấm",
+      "price": 40000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Xôi dẻo ăn kèm gà ta xào nấm hương thơm nức."
+    },
+    {
+      "id": "ITEM_118",
+      "restaurant_id": "REST_012",
+      "canonical_dish_id": "CANON_040",
+      "name": "Bún thịt nướng kim tiền Huế",
+      "price": 50000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún tươi ăn kèm thịt nướng tẩm ướp đậm vị và nước lèo gan đậu phộng béo bùi."
+    },
+    {
+      "id": "ITEM_119",
+      "restaurant_id": "REST_012",
+      "canonical_dish_id": "CANON_053",
+      "name": "Nem lụi nướng sả Huế",
+      "price": 65000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt lợn quết dẻo cuốn củ sả nướng than hoa thơm lừng, chấm nước lèo mè đậu phộng."
+    },
+    {
+      "id": "ITEM_120",
+      "restaurant_id": "REST_012",
+      "canonical_dish_id": "CANON_064",
+      "name": "Chả bò Đà Nẵng tiêu hạt",
+      "price": 55000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Chả bò nguyên chất màu hồng tự nhiên, thơm mùi thì là và hạt tiêu cay dịu."
+    },
+    {
+      "id": "ITEM_121",
+      "restaurant_id": "REST_013",
+      "canonical_dish_id": "CANON_053",
+      "name": "Nem lụi nướng sả Huế",
+      "price": 66000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt lợn quết dẻo cuốn củ sả nướng than hoa thơm lừng, chấm nước lèo mè đậu phộng."
+    },
+    {
+      "id": "ITEM_122",
+      "restaurant_id": "REST_013",
+      "canonical_dish_id": "CANON_040",
+      "name": "Bún thịt nướng kim tiền Huế",
+      "price": 51000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún tươi ăn kèm thịt nướng tẩm ướp đậm vị và nước lèo gan đậu phộng béo bùi."
+    },
+    {
+      "id": "ITEM_123",
+      "restaurant_id": "REST_013",
+      "canonical_dish_id": "CANON_054",
+      "name": "Bánh tráng cuốn thịt heo Đà Nẵng",
+      "price": 86000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt heo hai đầu da luộc chín tới cuốn bánh tráng đại lộc, chấm mắm nêm đậm đà."
+    },
+    {
+      "id": "ITEM_124",
+      "restaurant_id": "REST_013",
+      "canonical_dish_id": "CANON_048",
+      "name": "Bún cá dầm Nha Trang",
+      "price": 56000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nước dùng trong vắt nấu từ cá biển tươi ngọt lịm kết hợp chả cá chiên giòn."
+    },
+    {
+      "id": "ITEM_125",
+      "restaurant_id": "REST_013",
+      "canonical_dish_id": "CANON_058",
+      "name": "Bún sứa Nha Trang",
+      "price": 61000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt sứa giòn sần sật mát lạnh trong nước dùng cá ngọt thanh."
+    },
+    {
+      "id": "ITEM_126",
+      "restaurant_id": "REST_013",
+      "canonical_dish_id": "CANON_043",
+      "name": "Bánh bột lọc nhân tôm thịt",
+      "price": 46000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh lọc trong vắt thấy rõ con tôm đỏ au và thịt ba chỉ rim, dai ngon sần sật."
+    },
+    {
+      "id": "ITEM_127",
+      "restaurant_id": "REST_013",
+      "canonical_dish_id": "CANON_041",
+      "name": "Bánh bèo chén xứ Huế",
+      "price": 41000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh bèo dẻo mịn trong từng chén nhỏ, rắc tôm chấy, tóp mỡ giòn và chan mắm ớt."
+    },
+    {
+      "id": "ITEM_128",
+      "restaurant_id": "REST_013",
+      "canonical_dish_id": "CANON_042",
+      "name": "Bánh nậm lá dong",
+      "price": 41000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh nậm mềm mại bọc tôm thịt băm nhuyễn, thơm lừng mùi lá dong."
+    },
+    {
+      "id": "ITEM_129",
+      "restaurant_id": "REST_013",
+      "canonical_dish_id": "CANON_056",
+      "name": "Bánh ram ít xứ Huế",
+      "price": 46000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Phần đế bánh ram chiên giòn rụm nâng đỡ viên bánh ít dẻo mềm nhân tôm thịt."
+    },
+    {
+      "id": "ITEM_130",
+      "restaurant_id": "REST_013",
+      "canonical_dish_id": "CANON_044",
+      "name": "Bánh xèo miền Trung giòn rụm",
+      "price": 56000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh xèo cỡ nhỏ vỏ giòn tan, cuốn bánh tráng rau sống và chấm nước lèo bùi ngậy."
+    },
+    {
+      "id": "ITEM_131",
+      "restaurant_id": "REST_014",
+      "canonical_dish_id": "CANON_013",
+      "name": "Xôi xéo Hà Nội",
+      "price": 25000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Xôi nếp dẻo thơm màu vàng nghệ, phủ đỗ xanh thái mỏng và hành phi giòn."
+    },
+    {
+      "id": "ITEM_132",
+      "restaurant_id": "REST_014",
+      "canonical_dish_id": "CANON_014",
+      "name": "Xôi khúc truyền thống",
+      "price": 20000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh khúc đậm đà hương lá khúc bọc nhân đậu xanh và thịt ba chỉ béo ngậy tiêu."
+    },
+    {
+      "id": "ITEM_133",
+      "restaurant_id": "REST_014",
+      "canonical_dish_id": "CANON_015",
+      "name": "Xôi gà nấm",
+      "price": 35000,
+      "is_available": false,
+      "is_simulated": true,
+      "description": "Xôi dẻo ăn kèm gà ta xào nấm hương thơm nức."
+    },
+    {
+      "id": "ITEM_134",
+      "restaurant_id": "REST_014",
+      "canonical_dish_id": "CANON_029",
+      "name": "Bánh giò nóng thịt mộc nhĩ",
+      "price": 20000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh giò bột gạo mềm mịn gói lá chuối, nhân thịt băm mộc nhĩ ăn kèm giò chả."
+    },
+    {
+      "id": "ITEM_135",
+      "restaurant_id": "REST_014",
+      "canonical_dish_id": "CANON_033",
+      "name": "Cháo sườn sụn Hà Nội",
+      "price": 30000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cháo bột gạo xay mịn như kem ăn kèm sườn sụn ninh mềm giòn sần sật và quẩy nóng."
+    },
+    {
+      "id": "ITEM_136",
+      "restaurant_id": "REST_014",
+      "canonical_dish_id": "CANON_034",
+      "name": "Bánh đúc nóng thịt băm",
+      "price": 30000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bột bánh đúc dẻo quánh chan nước mắm ngọt ấm, rắc thịt xào mộc nhĩ và hành phi."
+    },
+    {
+      "id": "ITEM_137",
+      "restaurant_id": "REST_014",
+      "canonical_dish_id": "CANON_011",
+      "name": "Bánh cuốn Thanh Trì",
+      "price": 30000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh cuốn tráng mỏng như cánh dán, thoa hành phi thơm, chấm nước mắm pha ấm."
+    },
+    {
+      "id": "ITEM_138",
+      "restaurant_id": "REST_014",
+      "canonical_dish_id": "CANON_012",
+      "name": "Bánh cuốn nhân thịt mộc nhĩ",
+      "price": 35000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh cuốn nóng cuốn thịt nạc băm và mộc nhĩ giòn sần sật kèm chả quế."
+    },
+    {
+      "id": "ITEM_139",
+      "restaurant_id": "REST_014",
+      "canonical_dish_id": "CANON_018",
+      "name": "Nem rán Hà Nội (Chả giò)",
+      "price": 60000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
+    },
+    {
+      "id": "ITEM_140",
+      "restaurant_id": "REST_014",
+      "canonical_dish_id": "CANON_035",
+      "name": "Đậu phụ tẩm hành rán giòn",
+      "price": 30000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Đậu phụ rán vàng ruộm nhúng ngay vào bát mắm hành hoa thơm phức."
+    },
+    {
+      "id": "ITEM_141",
+      "restaurant_id": "REST_015",
+      "canonical_dish_id": "CANON_008",
+      "name": "Bún ốc chuối đậu",
+      "price": 46000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún ốc thanh ngọt chua dịu vị dấm bỗng, đậu rán và chuối xanh bùi bùi."
+    },
+    {
+      "id": "ITEM_142",
+      "restaurant_id": "REST_015",
+      "canonical_dish_id": "CANON_020",
+      "name": "Bún mọc sườn chua",
+      "price": 46000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nước dùng sườn chua thanh vị dọc mùng và me/sấu, mọc giòn thịt nạc."
+    },
+    {
+      "id": "ITEM_143",
+      "restaurant_id": "REST_015",
+      "canonical_dish_id": "CANON_009",
+      "name": "Bún riêu cua đồng",
+      "price": 41000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún riêu thơm mùi giấm bỗng, riêu cua béo ngậy kèm cà chua và rau sống."
+    },
+    {
+      "id": "ITEM_144",
+      "restaurant_id": "REST_015",
+      "canonical_dish_id": "CANON_030",
+      "name": "Lẩu riêu cua bắp bò",
+      "price": 351000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nồi lẩu riêu cua vàng óng vị chua thanh nhúng bắp bò tươi và đậu mơ."
+    },
+    {
+      "id": "ITEM_145",
+      "restaurant_id": "REST_015",
+      "canonical_dish_id": "CANON_031",
+      "name": "Lẩu ếch măng cay",
+      "price": 321000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt ếch xào săn tẩm ướp đậm vị nhúng trong nước lẩu măng chua cay xé lưỡi."
+    },
+    {
+      "id": "ITEM_146",
+      "restaurant_id": "REST_015",
+      "canonical_dish_id": "CANON_021",
+      "name": "Miến lươn xào giòn",
+      "price": 66000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Miến dong xào tơi mềm kết hợp lươn chiên giòn rụm và rau răm."
+    },
+    {
+      "id": "ITEM_147",
+      "restaurant_id": "REST_015",
+      "canonical_dish_id": "CANON_027",
+      "name": "Nộm hoa chuối tai heo",
+      "price": 56000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hoa chuối giòn ngọt quyện tai heo sần sật và lạc rang thơm bùi."
+    },
+    {
+      "id": "ITEM_148",
+      "restaurant_id": "REST_015",
+      "canonical_dish_id": "CANON_035",
+      "name": "Đậu phụ tẩm hành rán giòn",
+      "price": 31000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Đậu phụ rán vàng ruộm nhúng ngay vào bát mắm hành hoa thơm phức."
+    },
+    {
+      "id": "ITEM_149",
+      "restaurant_id": "REST_015",
+      "canonical_dish_id": "CANON_018",
+      "name": "Nem rán Hà Nội (Chả giò)",
+      "price": 61000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
+    },
+    {
+      "id": "ITEM_150",
+      "restaurant_id": "REST_015",
+      "canonical_dish_id": "CANON_025",
+      "name": "Canh cua mồng tơi rau đay",
+      "price": 36000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh riêu cua đồng nấu mồng tơi rau đay ăn kèm cà pháo giòn tan."
+    },
+    {
+      "id": "ITEM_151",
+      "restaurant_id": "REST_016",
+      "canonical_dish_id": "CANON_030",
+      "name": "Lẩu riêu cua bắp bò",
+      "price": 352000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nồi lẩu riêu cua vàng óng vị chua thanh nhúng bắp bò tươi và đậu mơ."
+    },
+    {
+      "id": "ITEM_152",
+      "restaurant_id": "REST_016",
+      "canonical_dish_id": "CANON_031",
+      "name": "Lẩu ếch măng cay",
+      "price": 322000,
+      "is_available": false,
+      "is_simulated": true,
+      "description": "Thịt ếch xào săn tẩm ướp đậm vị nhúng trong nước lẩu măng chua cay xé lưỡi."
+    },
+    {
+      "id": "ITEM_153",
+      "restaurant_id": "REST_016",
+      "canonical_dish_id": "CANON_084",
+      "name": "Lẩu cá kèo lá giang",
+      "price": 252000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá kèo tươi roi rói thả vào nồi nước lẩu lá giang chua thanh dịu mát."
+    },
+    {
+      "id": "ITEM_154",
+      "restaurant_id": "REST_016",
+      "canonical_dish_id": "CANON_091",
+      "name": "Lẩu gà lá é đất phương Nam",
+      "price": 322000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nồi lẩu gà nước dùng trong the mát vị lá é và ớt hiểm cay nồng."
+    },
+    {
+      "id": "ITEM_155",
+      "restaurant_id": "REST_016",
+      "canonical_dish_id": "CANON_079",
+      "name": "Lẩu mắm cá linh bông điên điển",
+      "price": 282000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hương vị sông nước miền Tây mùa nước nổi với đủ loại cá tôm nhúng bông điên điển."
+    },
+    {
+      "id": "ITEM_156",
+      "restaurant_id": "REST_016",
+      "canonical_dish_id": "CANON_009",
+      "name": "Bún riêu cua đồng",
+      "price": 42000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bún riêu thơm mùi giấm bỗng, riêu cua béo ngậy kèm cà chua và rau sống."
+    },
+    {
+      "id": "ITEM_157",
+      "restaurant_id": "REST_016",
+      "canonical_dish_id": "CANON_025",
+      "name": "Canh cua mồng tơi rau đay",
+      "price": 37000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh riêu cua đồng nấu mồng tơi rau đay ăn kèm cà pháo giòn tan."
+    },
+    {
+      "id": "ITEM_158",
+      "restaurant_id": "REST_016",
+      "canonical_dish_id": "CANON_027",
+      "name": "Nộm hoa chuối tai heo",
+      "price": 57000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hoa chuối giòn ngọt quyện tai heo sần sật và lạc rang thơm bùi."
+    },
+    {
+      "id": "ITEM_159",
+      "restaurant_id": "REST_016",
+      "canonical_dish_id": "CANON_035",
+      "name": "Đậu phụ tẩm hành rán giòn",
+      "price": 32000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Đậu phụ rán vàng ruộm nhúng ngay vào bát mắm hành hoa thơm phức."
+    },
+    {
+      "id": "ITEM_160",
+      "restaurant_id": "REST_016",
+      "canonical_dish_id": "CANON_021",
+      "name": "Miến lươn xào giòn",
+      "price": 67000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Miến dong xào tơi mềm kết hợp lươn chiên giòn rụm và rau răm."
+    },
+    {
+      "id": "ITEM_161",
+      "restaurant_id": "REST_017",
+      "canonical_dish_id": "CANON_010",
+      "name": "Chả cá Lã Vọng",
+      "price": 153000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá lăng tẩm ướp xào lăn cùng thì là, hành hoa trên chảo mỡ nóng, ăn kèm bún và lạc rang."
+    },
+    {
+      "id": "ITEM_162",
+      "restaurant_id": "REST_017",
+      "canonical_dish_id": "CANON_024",
+      "name": "Cá kho làng Vũ Đại",
+      "price": 123000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá trắm đen kho niêu đất 14 tiếng ngấm trọn riềng gừng, xương nhừ thịt chắc."
+    },
+    {
+      "id": "ITEM_163",
+      "restaurant_id": "REST_017",
+      "canonical_dish_id": "CANON_026",
+      "name": "Canh chua cá lóc miền Bắc",
+      "price": 63000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh cá nấu dứa, cà chua và sấu hoặc dọc mùng thanh dịu."
+    },
+    {
+      "id": "ITEM_164",
+      "restaurant_id": "REST_017",
+      "canonical_dish_id": "CANON_048",
+      "name": "Bún cá dầm Nha Trang",
+      "price": 53000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nước dùng trong vắt nấu từ cá biển tươi ngọt lịm kết hợp chả cá chiên giòn."
+    },
+    {
+      "id": "ITEM_165",
+      "restaurant_id": "REST_017",
+      "canonical_dish_id": "CANON_049",
+      "name": "Bún chả cá Quy Nhơn",
+      "price": 53000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Chả cá biển quết dai đậm vị ăn cùng nước dùng nấu từ đầu cá và thơm cà."
+    },
+    {
+      "id": "ITEM_166",
+      "restaurant_id": "REST_017",
+      "canonical_dish_id": "CANON_061",
+      "name": "Cá nục kho sốt cà chua miền Trung",
+      "price": 63000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá nục biển tươi kho mềm rục xương cùng cà chua và ớt chỉ thiên cay nồng."
+    },
+    {
+      "id": "ITEM_167",
+      "restaurant_id": "REST_017",
+      "canonical_dish_id": "CANON_082",
+      "name": "Cá lóc kho tộ Nam Bộ",
+      "price": 78000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá lóc đồng kho trong tộ đất kẹo sánh màu cánh gián, cay nồng tiêu sọ ăn với cơm nóng."
+    },
+    {
+      "id": "ITEM_168",
+      "restaurant_id": "REST_017",
+      "canonical_dish_id": "CANON_084",
+      "name": "Lẩu cá kèo lá giang",
+      "price": 253000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá kèo tươi roi rói thả vào nồi nước lẩu lá giang chua thanh dịu mát."
+    },
+    {
+      "id": "ITEM_169",
+      "restaurant_id": "REST_017",
+      "canonical_dish_id": "CANON_021",
+      "name": "Miến lươn xào giòn",
+      "price": 68000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Miến dong xào tơi mềm kết hợp lươn chiên giòn rụm và rau răm."
+    },
+    {
+      "id": "ITEM_170",
+      "restaurant_id": "REST_017",
+      "canonical_dish_id": "CANON_018",
+      "name": "Nem rán Hà Nội (Chả giò)",
+      "price": 63000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
+    },
+    {
+      "id": "ITEM_171",
+      "restaurant_id": "REST_018",
+      "canonical_dish_id": "CANON_088",
+      "name": "Bánh canh cua giò heo",
+      "price": 79000,
+      "is_available": false,
+      "is_simulated": true,
+      "description": "Sợi bánh canh trong dai, nước súp cua sánh đỏ gạch ăn cùng thịt cua ngọt và khoanh giò."
+    },
+    {
+      "id": "ITEM_172",
+      "restaurant_id": "REST_018",
+      "canonical_dish_id": "CANON_047",
+      "name": "Bánh canh cá lóc Quảng Trị",
+      "price": 49000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Sợi bánh canh bột gạo/bột lọc dai dai cùng cá lóc rim cay nồng vị tiêu ớt."
+    },
+    {
+      "id": "ITEM_173",
+      "restaurant_id": "REST_018",
+      "canonical_dish_id": "CANON_059",
+      "name": "Bánh căn mực Phan Thiết",
+      "price": 54000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh căn nướng khuôn đất giòn đáy, nhân mực cơm tươi rói chấm mắm cá nục kho."
+    },
+    {
+      "id": "ITEM_174",
+      "restaurant_id": "REST_018",
+      "canonical_dish_id": "CANON_092",
+      "name": "Ốc hương xào bơ tỏi",
+      "price": 99000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Ốc hương giòn sần sật đẫm sốt bơ tỏi vàng óng thơm ngậy, chấm bánh mì nóng giòn."
+    },
+    {
+      "id": "ITEM_175",
+      "restaurant_id": "REST_018",
+      "canonical_dish_id": "CANON_093",
+      "name": "Càng ghẹ rang muối ớt",
+      "price": 124000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Càng ghẹ chắc nịch phủ lớp muối ớt sấy khô đỏ au cay xé lưỡi."
+    },
+    {
+      "id": "ITEM_176",
+      "restaurant_id": "REST_018",
+      "canonical_dish_id": "CANON_028",
+      "name": "Bánh tôm Hồ Tây",
+      "price": 54000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Tôm đất ngọt thịt trên đế khoai lang chiên vàng ruộm giòn tan."
+    },
+    {
+      "id": "ITEM_177",
+      "restaurant_id": "REST_018",
+      "canonical_dish_id": "CANON_075",
+      "name": "Bánh khọt tôm tít Vũng Tàu",
+      "price": 59000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Vỏ bánh chiên vàng rộm giòn tan rưới mỡ hành nước cốt dừa, nhân tôm tươi ngọt chấm mắm chua ngọt."
+    },
+    {
+      "id": "ITEM_178",
+      "restaurant_id": "REST_018",
+      "canonical_dish_id": "CANON_078",
+      "name": "Bún mắm miền Tây đặc sản",
+      "price": 74000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Nước dùng nấu từ mắm cá linh, cá sặc nồng nàn ăn kèm heo quay, tôm mực và rau đắng, bông súng."
+    },
+    {
+      "id": "ITEM_179",
+      "restaurant_id": "REST_018",
+      "canonical_dish_id": "CANON_079",
+      "name": "Lẩu mắm cá linh bông điên điển",
+      "price": 284000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Hương vị sông nước miền Tây mùa nước nổi với đủ loại cá tôm nhúng bông điên điển."
+    },
+    {
+      "id": "ITEM_180",
+      "restaurant_id": "REST_018",
+      "canonical_dish_id": "CANON_058",
+      "name": "Bún sứa Nha Trang",
+      "price": 59000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt sứa giòn sần sật mát lạnh trong nước dùng cá ngọt thanh."
+    },
+    {
+      "id": "ITEM_181",
+      "restaurant_id": "REST_019",
+      "canonical_dish_id": "CANON_094",
+      "name": "Bánh tráng nướng Đà Lạt Sài Gòn",
+      "price": 35000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh tráng nướng giòn trên than hồng phủ trứng cút, tép khô, hành lá và phô mai thơm ngậy."
+    },
+    {
+      "id": "ITEM_182",
+      "restaurant_id": "REST_019",
+      "canonical_dish_id": "CANON_095",
+      "name": "Bánh tráng trộn bò khô tắc ớt",
+      "price": 35000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh tráng mềm dai thấm vị sốt tắc me chua ngọt, khô bò đen và trứng cút béo ngậy."
+    },
+    {
+      "id": "ITEM_183",
+      "restaurant_id": "REST_019",
+      "canonical_dish_id": "CANON_097",
+      "name": "Bột chiên giòn trứng mỡ hành",
+      "price": 40000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Từng miếng bột gạo chiên xém cạnh vàng giòn đập cùng trứng gà, chấm nước tương ngọt và đu đủ bào."
+    },
+    {
+      "id": "ITEM_184",
+      "restaurant_id": "REST_019",
+      "canonical_dish_id": "CANON_098",
+      "name": "Chè bà ba nước cốt dừa",
+      "price": 30000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Món chè trứ danh Nam Bộ béo ngậy cốt dừa nấu từ khoai lang, khoai mì, đậu xanh và phổ tai."
+    },
+    {
+      "id": "ITEM_185",
+      "restaurant_id": "REST_019",
+      "canonical_dish_id": "CANON_099",
+      "name": "Chè bưởi An Giang",
+      "price": 30000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cùi bưởi giòn sần sật không chút vị đắng kết hợp đỗ xanh ninh mềm và nước cốt dừa sánh mịn."
+    },
+    {
+      "id": "ITEM_186",
+      "restaurant_id": "REST_019",
+      "canonical_dish_id": "CANON_076",
+      "name": "Gỏi cuốn tôm thịt chấm tương đen",
+      "price": 45000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh tráng cuốn tôm luộc đỏ au, thịt ba chỉ, bún tươi và hẹ chấm tương đậu phộng béo bùi."
+    },
+    {
+      "id": "ITEM_187",
+      "restaurant_id": "REST_019",
+      "canonical_dish_id": "CANON_077",
+      "name": "Bì cuốn chấm nước mắm chua ngọt",
+      "price": 40000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bì heo trộn thính thơm cuốn cùng rau thơm tươi mát chấm nước mắm tỏi ớt."
+    },
+    {
+      "id": "ITEM_188",
+      "restaurant_id": "REST_019",
+      "canonical_dish_id": "CANON_041",
+      "name": "Bánh bèo chén xứ Huế",
+      "price": 40000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh bèo dẻo mịn trong từng chén nhỏ, rắc tôm chấy, tóp mỡ giòn và chan mắm ớt."
+    },
+    {
+      "id": "ITEM_189",
+      "restaurant_id": "REST_019",
+      "canonical_dish_id": "CANON_043",
+      "name": "Bánh bột lọc nhân tôm thịt",
+      "price": 45000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Bánh lọc trong vắt thấy rõ con tôm đỏ au và thịt ba chỉ rim, dai ngon sần sật."
+    },
+    {
+      "id": "ITEM_190",
+      "restaurant_id": "REST_019",
+      "canonical_dish_id": "CANON_056",
+      "name": "Bánh ram ít xứ Huế",
+      "price": 45000,
+      "is_available": false,
+      "is_simulated": true,
+      "description": "Phần đế bánh ram chiên giòn rụm nâng đỡ viên bánh ít dẻo mềm nhân tôm thịt."
+    },
+    {
+      "id": "ITEM_191",
+      "restaurant_id": "REST_020",
+      "canonical_dish_id": "CANON_089",
+      "name": "Cơm cháy kho quẹt Nam Bộ",
+      "price": 71000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cơm cháy giòn rụm chấm nồi kho quẹt tôm khô tóp mỡ kẹo quánh và rau luộc ngũ sắc."
+    },
+    {
+      "id": "ITEM_192",
+      "restaurant_id": "REST_020",
+      "canonical_dish_id": "CANON_082",
+      "name": "Cá lóc kho tộ Nam Bộ",
+      "price": 81000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá lóc đồng kho trong tộ đất kẹo sánh màu cánh gián, cay nồng tiêu sọ ăn với cơm nóng."
+    },
+    {
+      "id": "ITEM_193",
+      "restaurant_id": "REST_020",
+      "canonical_dish_id": "CANON_024",
+      "name": "Cá kho làng Vũ Đại",
+      "price": 126000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá trắm đen kho niêu đất 14 tiếng ngấm trọn riềng gừng, xương nhừ thịt chắc."
+    },
+    {
+      "id": "ITEM_194",
+      "restaurant_id": "REST_020",
+      "canonical_dish_id": "CANON_023",
+      "name": "Thịt kho tàu nước dừa miền Bắc",
+      "price": 71000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt ba chỉ kho trứng cút màu cánh gián đậm đà ăn cùng cơm nóng."
+    },
+    {
+      "id": "ITEM_195",
+      "restaurant_id": "REST_020",
+      "canonical_dish_id": "CANON_083",
+      "name": "Thịt kho hột vịt nước dừa xiêm",
+      "price": 76000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Thịt ba rọi thái vuông kho mềm rục cùng trứng vịt trong nước dừa xiêm trong veo ngọt mát."
+    },
+    {
+      "id": "ITEM_196",
+      "restaurant_id": "REST_020",
+      "canonical_dish_id": "CANON_025",
+      "name": "Canh cua mồng tơi rau đay",
+      "price": 41000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh riêu cua đồng nấu mồng tơi rau đay ăn kèm cà pháo giòn tan."
+    },
+    {
+      "id": "ITEM_197",
+      "restaurant_id": "REST_020",
+      "canonical_dish_id": "CANON_026",
+      "name": "Canh chua cá lóc miền Bắc",
+      "price": 66000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh cá nấu dứa, cà chua và sấu hoặc dọc mùng thanh dịu."
+    },
+    {
+      "id": "ITEM_198",
+      "restaurant_id": "REST_020",
+      "canonical_dish_id": "CANON_081",
+      "name": "Canh chua cá hú bắp chuối",
+      "price": 71000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Canh chua cá hú béo ngậy nấu cùng me, dọc mùng, đậu bắp và ngò ôm thơm ngát."
+    },
+    {
+      "id": "ITEM_199",
+      "restaurant_id": "REST_020",
+      "canonical_dish_id": "CANON_061",
+      "name": "Cá nục kho sốt cà chua miền Trung",
+      "price": 66000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Cá nục biển tươi kho mềm rục xương cùng cà chua và ớt chỉ thiên cay nồng."
+    },
+    {
+      "id": "ITEM_200",
+      "restaurant_id": "REST_020",
+      "canonical_dish_id": "CANON_060",
+      "name": "Mực cơm rim mặn ngọt Quy Nhơn",
+      "price": 91000,
+      "is_available": true,
+      "is_simulated": true,
+      "description": "Mực cơm tươi rim óng ánh vị tỏi ớt đường mắm, ăn hao cơm cực kỳ."
+    }
+  ]
+}
