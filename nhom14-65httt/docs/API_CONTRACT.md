@@ -1,6 +1,6 @@
 # Hợp đồng API Vị Việt
 
-Tài liệu hiện mô tả auth F.8 và các API quán, thực đơn, tìm kiếm, đơn COD, đánh giá, khẩu vị, tracking trong F.10. OpenAPI tại `http://localhost:8000/docs` phản ánh request/response đang chạy.
+Tài liệu hiện mô tả auth F.8 và các API quán, thực đơn, tìm kiếm, đơn COD, đánh giá, khẩu vị, tracking trong F.10. OpenAPI tại `http://localhost:8000/docs` phản ánh request/response đang chạy; tài liệu JSON được phục vụ tại `/openapi.json`.
 
 Frontend đã có types và tám hàm gọi GET công khai cho quán, thực đơn, danh mục, tìm kiếm ở F.11.1; xem [bảng hàm API frontend](../src/frontend/README.md#api-công-khai-đã-chuẩn-bị--f111). Chúng dùng chung API client auth nhưng đặt `authenticated: false`; màn hình nghiệp vụ sẽ được nối ở F.12.
 
@@ -487,6 +487,8 @@ Ghi năm câu trả lời cùng transaction, rollback khi lỗi; khóa hàng Use
 
 POST `/api/v1/tracking/events` yêu cầu Bearer access token vai trò `customer`. Body gồm `events`, mảng 1–100 sự kiện. Mỗi sự kiện cần `event_id` và `session_id` là UUID v4, `event_type` thuộc sáu mã bên dưới, `occurred_at` là thời điểm có múi giờ. `request_id`, `menu_item_id`, `value` chỉ dùng theo ngữ cảnh. ID người dùng, thời điểm tiếp nhận và cờ mô phỏng lấy từ máy chủ; body không nhận trường thừa.
 
+Định nghĩa từng loại sự kiện, trường phân tích, quy tắc idempotency và giới hạn quản lý phiên được ghi trong [từ điển sự kiện](EVENT_CATALOG.md).
+
 ```json
 {
   "events": [
@@ -521,4 +523,4 @@ Sự kiện mới chỉ được nhận nếu `occurred_at` nằm trong 24 giờ
 | 409 | `IMPRESSION_NOT_DISPLAYED` / `EVENT_ID_CONFLICT` | Chưa hiển thị trước click/feedback; dùng lại ID khác nội dung hoặc xung đột ghi |
 | 422 | `VALIDATION_ERROR` | Body, UUID, mã sự kiện, ngữ cảnh hoặc số lượng sai |
 
-API sinh request/danh sách gợi ý và giao diện gửi sự kiện sẽ tích hợp ở phần riêng; API này chỉ tiếp nhận request đã được tạo hợp lệ. Không đổi migration `001`. Kiểm thử hiện dùng SQLite tạm; chưa xác nhận hành vi cạnh tranh trên PostgreSQL thực tế.
+API sinh request/danh sách gợi ý và giao diện gửi sự kiện sẽ tích hợp ở phần riêng; API này chỉ tiếp nhận request đã được tạo hợp lệ. `session_id` hiện là mã tương quan, chưa có bảng Session hoặc endpoint quản lý trạng thái phiên. Không đổi migration `001`. Kiểm thử hiện dùng SQLite tạm; chưa xác nhận hành vi cạnh tranh trên PostgreSQL thực tế.
