@@ -465,6 +465,28 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - Sáu Playwright search/maps/catalog đạt với Edge/API kiểm soát (ba search được chạy lại sau khi sửa thao tác mở form tọa độ trong test). Bao phủ gộp quán, đổi lựa chọn/trang/vị trí, kết quả rỗng, liên kết chỉ đường và responsive 360/390/768/1280px; đã xem ảnh mobile. TypeScript/lint/build đạt. Chưa kiểm chứng backend hoặc nhà cung cấp bản đồ trực tiếp.
 - Vitest chưa được kiểm chứng lại do giới hạn native binding đã ghi ở F.12.22. Đây vẫn là bản đồ một quán được chọn, chưa phải bản đồ tổng quan nhiều marker, geocoding hay chọn điểm. Toàn bộ giao diện chưa hoàn tất. Chưa stage/commit/push.
 
+## Hạ tầng PostgreSQL và kiểm thử kết nối (1.2.1–1.2.3)
+
+Hoàn thiện cấu hình an toàn cho PostgreSQL local trên Docker Compose và bổ sung kiểm thử tích hợp kết nối PostgreSQL 16 thật (giữ nguyên các mốc F.5–F.12 đã ghi nhận):
+
+- **Commit `a4554ed`** (`fix(nhom14-65httt): rang buoc cong postgres vao localhost`) – File: `docker-compose.yml`. Giới hạn cổng publish của service `db` thành `127.0.0.1:${POSTGRES_PORT:-5432}:5432`, giữ khả năng tùy chỉnh `POSTGRES_PORT` và giữ nguyên kết nối nội bộ `db:5432`.
+- **Commit `548b0b6`** (`fix(nhom14-65httt): yeu cau cau hinh mat khau postgres`) – File: `docker-compose.yml`, `.env.example`. Loại bỏ fallback mật khẩu `changeme` trong Compose bằng `${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}`, để trống `POSTGRES_PASSWORD=` kèm hướng dẫn trong `.env.example`, giữ nguyên volume `pgdata` và không sửa `.env` thực tế.
+- **Commit `5a32ea6`** (`feat(nhom14-65httt): bo sung kiem thu ket noi PostgreSQL thuc te`) – File: `src/backend/pyproject.toml`, `src/backend/tests/test_postgresql_connection.py`. Đăng ký pytest marker `postgresql` và bổ sung 8 test case opt-in (`RUN_POSTGRES_TESTS=1`) chỉ dùng truy vấn đọc: kiểm tra dialect `postgresql`/`psycopg2`, kết nối thật, `SELECT 1`, phiên bản major 16 (`server_version_num`), `SessionLocal`, vòng đời `get_db` gọi `Session.close` (luồng bình thường và khi có ngoại lệ), và rollback transaction đọc.
+
+### Kết quả kiểm thử đã xác nhận
+
+- Xác thực cấu hình Compose bằng `docker-compose config --quiet` (v5.5.1): thoát `0` khi có `POSTGRES_PASSWORD` hợp lệ; thoát `1` với thông báo `required variable POSTGRES_PASSWORD is missing a value: POSTGRES_PASSWORD is required` khi thiếu hoặc để trống mật khẩu trong file env.
+- `pytest --markers` xác nhận marker `@pytest.mark.postgresql` đã được đăng ký.
+- `python -m pytest tests/test_postgresql_connection.py -q -rs` (không đặt `RUN_POSTGRES_TESTS=1`): **8 skipped**.
+- `RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_connection.py -v` trong môi trường sandbox của Agent (không có quyền mở kết nối tới Docker engine và cổng 5432): **1 passed** (`test_engine_uses_postgresql_dialect`), **7 failed** (`OperationalError: Permission denied`), xác nhận khi opt-in bị lỗi kết nối thì test fail rõ ràng, không skip và không fallback SQLite.
+- `ruff check` và `ruff format --check` trên `tests/test_postgresql_connection.py`: đạt (`All checks passed!`, `1 file already formatted`).
+
+### Nội dung chưa kiểm chứng và bước tiếp theo
+
+- **Chưa kiểm chứng trong môi trường Agent:** chưa xác nhận 8/8 test PostgreSQL pass trên PostgreSQL 16 đang chạy bằng Docker Desktop (do hạn chế quyền truy cập Docker engine và cổng TCP 5432 trong sandbox); chưa hoàn tất chạy lại toàn bộ regression `pytest tests/ -m "not postgresql" -q` trong lượt này.
+- **Không đánh đồng phạm vi:** bộ test kết nối chỉ đọc **không** chứng minh đã nghiệm thu toàn bộ stack Docker Compose, Alembic migration trên PostgreSQL thật, khóa hàng cạnh tranh, race condition hay tính nguyên tử của giao dịch đơn hàng.
+- **Bước tiếp theo:** chạy xác nhận 8/8 test PostgreSQL và toàn bộ regression trên máy Windows (Git Bash) với Docker Desktop đang chạy theo [hướng dẫn cài đặt](HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash) và [README backend](../src/backend/README.md#postgresql-integration-tests); sau đó tiếp tục kiểm chứng Alembic migration trên PostgreSQL thật và các hạng mục hạ tầng kế tiếp.
+
 ## Dọn bản nháp cục bộ
 
 - Theo yêu cầu người dùng, chỉ dọn bản nháp khi bản chính tương ứng đã được tích hợp, kiểm thử, commit và không có thay đổi chưa commit.
@@ -473,3 +495,93 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - DB rỗng dùng để sinh migration ở `.runtime/migration-generation/` đã được dọn sau khi sinh xong. Các bản nháp migration cũ chưa được dùng hoặc chép đè vào migration hiện tại.
 - Không xóa toàn bộ `.runtime/` trong lúc công cụ ở đó vẫn phục vụ kiểm thử; không thêm bản nháp vào commit.
 - Đã dọn sáu file backend auth nháp sau khi bản chính được commit tại `dd97505` và không còn thay đổi chưa commit. Frontend auth mới tích hợp chưa commit nên bản nháp frontend tiếp tục được giữ; mã chạy chính không phụ thuộc chúng.
+
+
+## Tổng kết đợt hoàn thiện Infrastructure – Backend và Docker
+
+Mục này tổng hợp kết quả triển khai 24 commit Infrastructure cá nhân (trên nhánh `Dinh-Van-Manh`) trước khi đồng bộ và mở Pull Request tích hợp vào `nhom14-65httt`. Hoàn thành đợt Infrastructure không đồng nghĩa toàn bộ dự án đã hoàn tất. Các mốc F.5–F.12, bảng tiến độ ban đầu và nhật ký của thành viên khác phía trên được giữ nguyên.
+
+### Tóm tắt triển khai theo nhóm
+
+- **A. Cấu hình PostgreSQL:** PostgreSQL 16 trên Docker Compose; ràng buộc cổng publish vào `127.0.0.1:${POSTGRES_PORT:-5432}:5432`; bắt buộc cấu hình `POSTGRES_PASSWORD` (bỏ fallback `changeme`); đồng bộ nội suy `POSTGRES_DB`/`POSTGRES_USER`/`POSTGRES_PASSWORD` giữa `db` và `backend`; phân biệt kết nối local (`localhost:<POSTGRES_PORT>`) với mạng nội bộ Docker (`db:5432`, buộc `DATABASE_URL=""`); bảo toàn persistent volume `pgdata`.
+- **B. Backend Docker image:** tối ưu layer cài đặt runtime dependencies trong `src/backend/Dockerfile` (chỉ `COPY requirements.txt` trước `pip install`); sửa lỗi `IndexError: 3` khi đọc cấu hình trong `/app/app/config.py` và bảo toàn tương thích local/Docker cho `.env` và `DATA_DIR`; bổ sung regression tests cấu hình; mở rộng `.dockerignore`; chạy container bằng non-root `appuser` (`UID/GID 10001`, `PYTHONDONTWRITEBYTECODE=1`); bổ sung smoke test cho image độc lập (`scripts/smoke_backend_image.sh`).
+- **C. Tích hợp Docker Compose:** bổ sung Docker healthcheck cho `backend` (`GET /health` bằng `urllib.request`); cấu hình `frontend` chờ `backend` `service_healthy`; khắc phục `src/frontend/package-lock.json` (bổ sung 27 gói optional `esbuild@0.28.2` cho `npm ci` trong `node:20-alpine` mà không đổi phiên bản dependency hiện có); bổ sung smoke test tích hợp toàn stack (`scripts/smoke_compose.sh`).
+- **D. Database readiness và connection timeout:** giữ `GET /health` độc lập cho liveness; bổ sung `check_database_readiness()` (`SELECT 1`) và `GET /ready` (`200` / `503`, không yêu cầu JWT, không lộ credentials/raw exception); bổ sung unit/API tests (`test_readiness.py`) và PostgreSQL integration tests (`test_postgresql_readiness.py`); tích hợp kiểm tra `/ready` vào `scripts/smoke_compose.sh`; bổ sung `POSTGRES_CONNECT_TIMEOUT` (mặc định `3` giây, hợp lệ `2`–`30` giây) cho `postgresql`/`postgresql+psycopg2` và bảo toàn tương thích SQLite (`test_database_timeout.py`).
+- **E. Developer tooling (`Makefile`):** bổ sung `test-infra`, `test-readiness`, `test-postgres`, `smoke-backend`, `smoke-compose`; hỗ trợ override `PYTHON`, `BASH`, `IMAGE`; chuẩn hóa `$(PYTHON) -m pip|pytest|ruff` cho các target local; hoàn thiện `.PHONY` (`build-frontend`); bổ sung kiểm tra tham số bắt buộc (`msg` ở `migrate-new`, `input` ở `load-vifoodrec`) và guard kiểm tra tồn tại module thực tế cho `seed`, `load-vifoodrec`, `etl`.
+- **F. Tài liệu:** đồng bộ `.env.example`, [hướng dẫn cài đặt](HUONG_DAN_CAI_DAT.md#chạy-bằng-docker) và [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure) theo implementation thực tế, gồm hướng dẫn GNU Make và lệnh thay thế khi không có Make.
+
+### Truy vết commit Infrastructure (24 commit)
+
+| Hạng mục | Commit hash | Nội dung triển khai | Trạng thái implementation |
+| :--- | :--- | :--- | :--- |
+| A. Cấu hình PostgreSQL | `a4554ed`, `548b0b6`, `5a32ea6`, `e9a270b` | Ràng buộc cổng PostgreSQL vào `127.0.0.1`; bắt buộc `POSTGRES_PASSWORD`; bổ sung kiểm thử kết nối PostgreSQL opt-in; đồng bộ cấu hình PostgreSQL giữa `db` và `backend` | Đã triển khai |
+| B. Backend Docker image | `88c207a`, `b7bd7ea`, `274bf22`, `2504229`, `d7aacc1`, `e5dfb01` | Tối ưu layer `requirements.txt`; sửa lỗi đọc `.env`/`DATA_DIR` trong Docker; regression tests `test_config.py`; tối ưu `.dockerignore`; non-root `appuser` (`10001:10001`); `scripts/smoke_backend_image.sh` | Đã triển khai |
+| C. Tích hợp Docker Compose | `520a11b`, `837fd6b`, `ac098fb`, `60f1359` | Backend Docker healthcheck; hotfix `package-lock.json` cho frontend `npm ci`; `frontend` chờ `backend` `service_healthy`; `scripts/smoke_compose.sh` | Đã triển khai |
+| D. Readiness và timeout | `011812c`, `b5d4908`, `a5fc086`, `872e11e`, `2f8711b` | `check_database_readiness()` & `GET /ready`; unit/API tests `test_readiness.py`; integration tests `test_postgresql_readiness.py`; tích hợp `/ready` vào `smoke_compose.sh`; cấu hình `POSTGRES_CONNECT_TIMEOUT` & `test_database_timeout.py` | Đã triển khai |
+| E. Developer tooling | `005ac7c`, `cd74042`, `3948655` | Bổ sung `test-infra`/`test-readiness`/`test-postgres`, `smoke-backend`/`smoke-compose`, biến `PYTHON`/`BASH`/`IMAGE`, chuẩn hóa `.PHONY`, validate tham số và guard module chưa tích hợp | Đã triển khai |
+| F. Tài liệu | `0aa4009`, `a3ff874` | Cập nhật `.env.example`, `HUONG_DAN_CAI_DAT.md` và `src/backend/README.md` về PostgreSQL, readiness, timeout, Makefile và smoke tests | Đã triển khai |
+
+### Bằng chứng kiểm thử
+
+| Nhóm kiểm thử | Nguồn / File | Trạng thái xác minh | Ghi chú bằng chứng |
+| :--- | :--- | :--- | :--- |
+| Configuration tests | `tests/test_config.py` | Đã xác minh trực tiếp | Chạy bằng `.venv` đạt cùng `test_database_timeout.py` (tổng 42 passed, 0 failed); Ruff check/format đạt |
+| Backend health tests | `tests/test_health.py` | Chưa xác minh độc lập trong Agent | `FastAPI TestClient`/`anyio` bị chặn socket trong Windows sandbox Agent; developer xác nhận hoàn thành trước khi commit, chưa có log đính kèm |
+| Database readiness tests | `tests/test_readiness.py` | Xác minh một phần trong Agent | 11/17 ca (10 unit test + OpenAPI) đạt 11 passed và Ruff đạt trong Agent; 6 ca dùng `TestClient` bị chặn bởi sandbox (developer xác nhận hoàn thành) |
+| Database timeout tests | `tests/test_database_timeout.py` | Đã xác minh trực tiếp | Đạt trong lượt chạy 42 passed cùng `test_config.py`; Ruff check/format đạt (không chạm DB thật) |
+| PostgreSQL connection integration tests | `tests/test_postgresql_connection.py` | Chỉ xác minh skip mode & Ruff trong Agent | Skip mode: 8 skipped; opt-in trong sandbox bị `Permission denied` cổng 5432 (1 passed dialect, 7 failed kết nối); runtime với PostgreSQL thật do developer chạy ngoài sandbox, chưa có log đính kèm |
+| PostgreSQL readiness integration tests | `tests/test_postgresql_readiness.py` | Chỉ xác minh skip mode & Ruff trong Agent | Skip mode: 4 skipped; Ruff check/format đạt; runtime `RUN_POSTGRES_TESTS=1` chưa chạy trong Agent (cần chạy ngoài sandbox) |
+| Backend Docker image smoke test | `scripts/smoke_backend_image.sh` | Chỉ xác minh tĩnh trong Agent | Thuần LF, Python nhúng hợp lệ (`ast.parse`); `bash -n` (`STATUS_DLL_INIT_FAILED`) và Docker Engine pipe bị chặn trong sandbox (developer xác nhận hoàn thành) |
+| Docker Compose integration smoke test | `scripts/smoke_compose.sh` | Chỉ xác minh tĩnh & unit harness trong Agent | Thuần LF, Python/JS nhúng hợp lệ, 7/7 ca mô phỏng `check_backend_http_readiness()` đạt; runtime Compose và `bash -n` bị chặn trong sandbox (developer xác nhận hoàn thành) |
+| Makefile target verification | `Makefile` | Chỉ xác minh tĩnh trong Agent | Kiểm tra tĩnh đạt 22/22 target `.PHONY`, TAB, `## help`, cân bằng cú pháp; `make.exe` bị chặn trong sandbox (`Illegal System DLL Relocation`) |
+| Documentation consistency | `.env.example`, `HUONG_DAN_CAI_DAT.md`, `src/backend/README.md` | Đã xác minh trực tiếp | Đối chiếu biến `config.py`, target `Makefile`, đường dẫn file, 33/33 liên kết/anchor và cân bằng code fence đều đạt |
+
+### Lệnh tái lập nghiệm thu
+
+Các lệnh sau dùng để thành viên khác tái lập kiểm thử (chạy từ thư mục `nhom14-65httt/` trong Git Bash; đây là hướng dẫn tái lập, không phải tuyên bố Agent đã thực thi trong lượt cập nhật tài liệu này):
+
+```bash
+make SHELL=bash help
+make SHELL=bash test-infra
+make SHELL=bash test-postgres
+make SHELL=bash smoke-backend
+make SHELL=bash smoke-compose
+```
+
+Điều kiện tiên quyết: GNU Make và Bash khả dụng; đã kích hoạt virtual environment `src/backend/.venv` (hoặc truyền `PYTHON=...`) cho `test-infra`/`test-postgres`; PostgreSQL local đang chạy và `.env` hợp lệ cho `test-postgres`; image `nhom14-65httt-backend:latest` đã tồn tại cho `smoke-backend`; stack Docker Compose đang chạy cho `smoke-compose`. Lưu ý **image freshness**: `smoke-backend` chỉ kiểm chứng bản image hiện có, cần chạy `docker compose build backend` nếu mã nguồn mới thay đổi. Xem chi tiết và lệnh thay thế khi không có GNU Make tại [hướng dẫn cài đặt](HUONG_DAN_CAI_DAT.md#sử-dụng-gnu-make-và-kiểm-thử-smoke-docker) và [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure).
+
+### Giới hạn kỹ thuật và hạng mục cần kiểm chứng tiếp
+
+- `GET /health` chỉ kiểm tra FastAPI liveness; `GET /ready` chỉ xác nhận kết nối `SELECT 1`, không chứng minh schema đã migrate hoặc toàn bộ API nghiệp vụ hoạt động.
+- `POSTGRES_CONNECT_TIMEOUT` chỉ giới hạn quá trình thiết lập kết nối `psycopg2`, không phải hard deadline cho toàn bộ HTTP request, chưa áp dụng `statement_timeout` toàn cục và không thay đổi `pool_timeout`.
+- Các kiểm thử kết nối/readiness hiện tại là truy vấn đọc tuần tự, không đánh đồng với kiểm thử tranh chấp đồng thời (concurrency), khóa hàng hay rollback giao dịch ghi.
+- `smoke_backend_image.sh` chỉ kiểm thử image độc lập (`--network none`), không thay thế `smoke_compose.sh`; cấu hình Docker Compose hiện tại phục vụ môi trường development, chưa phải production-ready deployment.
+- Qua đối chiếu source tree hiện tại, ba module `scripts.seed`, `scripts.load_vifoodrec` và `app.etl.run_etl` chưa tồn tại (đã có guard trong `Makefile`). Hoàn thiện Infrastructure không đồng nghĩa AI, ETL, BI, Power BI hay dashboard đã hoàn thành.
+- **Cần kiểm chứng tiếp theo:** chưa có bằng chứng chạy `alembic upgrade head`/`check` trên PostgreSQL 16 thật và chưa chạy lại toàn bộ regression suite (>1100 test) sau đợt thay đổi này.
+
+### Checklist nghiệm thu Infrastructure
+
+*(Tách trạng thái implementation khỏi runtime verification và bước tích hợp PR):*
+
+- [x] Cấu hình PostgreSQL an toàn, đồng bộ `db`/`backend` (implementation hoàn tất; runtime xác nhận ngoài sandbox).
+- [x] Backend Docker image tối ưu layer, `.dockerignore`, sửa cấu hình Docker và chạy non-root `appuser` (implementation hoàn tất).
+- [x] Docker Compose orchestration: backend healthcheck, `frontend` chờ `backend` healthy, hotfix `package-lock.json` (implementation hoàn tất).
+- [x] Endpoints `GET /health` (liveness) và `GET /ready` (database readiness) (implementation hoàn tất).
+- [x] Cấu hình `POSTGRES_CONNECT_TIMEOUT` kèm tương thích SQLite (implementation và unit tests hoàn tất).
+- [x] Automated Infrastructure tests (`test_config`, `test_readiness`, `test_database_timeout`, `test_postgresql_connection`, `test_postgresql_readiness`) (implementation hoàn tất; phần `TestClient`/PostgreSQL thật cần xác nhận ngoài sandbox).
+- [x] Docker smoke tests (`scripts/smoke_backend_image.sh`, `scripts/smoke_compose.sh`) (implementation hoàn tất; runtime cần xác nhận trên Docker Desktop).
+- [x] Makefile developer tooling và safety guards (implementation hoàn tất; chạy thực tế `make` cần xác nhận ngoài sandbox).
+- [x] Tài liệu cài đặt, cấu hình và kiểm thử (`.env.example`, `HUONG_DAN_CAI_DAT.md`, `src/backend/README.md`, `TIEN_DO_TRIEN_KHAI.md`) (đã đồng bộ và xác minh tĩnh).
+- [ ] Đồng bộ nhánh cá nhân với `origin/nhom14-65httt` mới nhất trước khi mở Pull Request.
+- [ ] Mở Pull Request, review và merge vào nhánh tích hợp `nhom14-65httt`.
+
+### Định hướng giai đoạn tiếp theo
+
+Các hạng mục sau cần được audit trên source tree hiện tại để xác định đúng phần còn thiếu (không xây dựng lại các module đã tồn tại):
+
+- Rà soát Backend Core và các SQLAlchemy models hiện có.
+- Kiểm chứng Alembic migration `001` (`upgrade head`, `current`, `check`) trên PostgreSQL 16 thật.
+- Đối chiếu schema PostgreSQL thực tế với [ERD](ERD.md) và [từ điển dữ liệu](TU_DIEN_DU_LIEU.md).
+- Rà soát transaction, foreign keys, constraints và indexes cho các luồng nghiệp vụ trọng yếu.
+- Kiểm thử tích hợp nghiệp vụ Auth, Authorization và Orders (bao gồm cạnh tranh/khóa hàng trên PostgreSQL).
+- Phối hợp tích hợp AI, seed/ViFoodRec và ETL/BI với các thành viên phụ trách.
