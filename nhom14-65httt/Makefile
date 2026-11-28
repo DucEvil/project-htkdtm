@@ -1,6 +1,6 @@
 .PHONY: help dev dev-db stop smoke-backend smoke-compose migrate migrate-new migrate-check migrate-status \
         seed load-vifoodrec test test-infra test-postgres test-readiness etl lint-backend lint-frontend \
-        install-backend install-frontend
+        install-backend install-frontend build-frontend
 
 PYTHON ?= python
 BASH ?= bash
@@ -28,13 +28,13 @@ smoke-compose: ## Chạy smoke test tích hợp Docker Compose đang chạy
 
 # --- Backend (migration/seed dùng container; cài đặt/test dùng môi trường local) ---
 install-backend: ## Cài gói Python
-	cd src/backend && pip install -r requirements.txt -r requirements-dev.txt
+	cd src/backend && $(PYTHON) -m pip install -r requirements.txt -r requirements-dev.txt
 
 migrate: ## Chạy migration lên bản mới nhất
 	docker compose exec backend alembic upgrade head
 
 migrate-new: ## Tạo migration mới (msg="mô tả")
-	docker compose exec backend alembic revision --autogenerate -m "$(msg)"
+	$(if $(strip $(msg)),docker compose exec backend alembic revision --autogenerate -m '$(subst ','\'',$(strip $(msg)))',$(error Thieu tham so msg. Cach dung: make migrate-new msg="add order index"))
 
 migrate-check: ## Kiểm tra schema hiện tại so với models
 	docker compose exec backend alembic check
@@ -43,13 +43,13 @@ migrate-status: ## Xem revision hiện tại của cơ sở dữ liệu
 	docker compose exec backend alembic current
 
 seed: ## Nạp dữ liệu mẫu
-	docker compose exec backend python -m scripts.seed
+	$(if $(wildcard src/backend/scripts/seed.py src/backend/scripts/seed/__init__.py),docker compose exec backend python -m scripts.seed,$(error Module scripts.seed chua ton tai trong src/backend/scripts/. Khong the chay seed))
 
-load-vifoodrec: ## Nhập dữ liệu ViFoodRec
-	docker compose exec backend python -m scripts.load_vifoodrec $(input)
+load-vifoodrec: ## Nhập dữ liệu ViFoodRec (input="đường_dẫn")
+	$(if $(strip $(input)),$(if $(wildcard src/backend/scripts/load_vifoodrec.py src/backend/scripts/load_vifoodrec/__init__.py),docker compose exec backend python -m scripts.load_vifoodrec '$(subst ','\'',$(strip $(input)))',$(error Module scripts.load_vifoodrec chua ton tai trong src/backend/scripts/. Khong the chay load-vifoodrec)),$(error Thieu tham so input. Cach dung: make load-vifoodrec input="path/to/vifoodrec"))
 
 test: ## Chạy toàn bộ test backend
-	cd src/backend && python -m pytest tests/ -v
+	cd src/backend && $(PYTHON) -m pytest tests/ -v
 
 test-infra: ## Chạy kiểm thử hạ tầng backend (không cần PostgreSQL/Docker)
 	cd src/backend && $(PYTHON) -m pytest tests/test_config.py tests/test_health.py tests/test_readiness.py tests/test_database_timeout.py -q
@@ -61,10 +61,10 @@ test-postgres: ## Chạy kiểm thử tích hợp PostgreSQL thật (opt-in)
 	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest tests/test_postgresql_connection.py tests/test_postgresql_readiness.py -q
 
 etl: ## Chạy ETL
-	docker compose exec backend python -m app.etl.run_etl
+	$(if $(wildcard src/backend/app/etl/run_etl.py src/backend/app/etl/run_etl/__init__.py),docker compose exec backend python -m app.etl.run_etl,$(error Module app.etl.run_etl chua ton tai trong src/backend/app/etl/. Khong the chay etl))
 
 lint-backend: ## Kiểm tra lint backend
-	cd src/backend && ruff check . && ruff format --check .
+	cd src/backend && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check .
 
 # --- Frontend (chạy ngoài Docker) ---
 install-frontend: ## Cài gói npm
