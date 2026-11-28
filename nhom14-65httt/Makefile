@@ -1,7 +1,10 @@
-.PHONY: help dev dev-db stop migrate migrate-new migrate-check migrate-status seed load-vifoodrec test \
-        test-infra test-postgres test-readiness etl lint-backend lint-frontend install-backend install-frontend
+.PHONY: help dev dev-db stop smoke-backend smoke-compose migrate migrate-new migrate-check migrate-status \
+        seed load-vifoodrec test test-infra test-postgres test-readiness etl lint-backend lint-frontend \
+        install-backend install-frontend
 
 PYTHON ?= python
+BASH ?= bash
+IMAGE ?=
 
 help: ## Hiển thị trợ giúp
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -16,6 +19,12 @@ dev-db: ## Chỉ khởi động PostgreSQL
 
 stop: ## Dừng tất cả container
 	docker compose down
+
+smoke-backend: ## Chạy smoke test cho backend Docker image (IMAGE=tên_image)
+	$(BASH) scripts/smoke_backend_image.sh "$(IMAGE)"
+
+smoke-compose: ## Chạy smoke test tích hợp Docker Compose đang chạy
+	$(BASH) scripts/smoke_compose.sh
 
 # --- Backend (migration/seed dùng container; cài đặt/test dùng môi trường local) ---
 install-backend: ## Cài gói Python
