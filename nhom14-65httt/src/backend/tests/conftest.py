@@ -17,6 +17,11 @@ from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredi
 from app.restaurants import service
 from app.restaurants.models import Restaurant, RestaurantMembership
 from app.users.models import User
+from tests.postgres_test_support import (
+    OPT_IN_ENV_VAR,
+    is_postgres_tests_enabled,
+    managed_postgres_test_db,
+)
 
 
 @pytest.fixture
@@ -148,3 +153,12 @@ def menu_api(restaurant_api):
         db.add_all([MenuItemIngredient(menu_item_id=1, ingredient_id=i) for i in (1, 2)])
         db.commit()
     yield client, engine
+
+
+@pytest.fixture
+def postgres_test_db():
+    """Function-scoped isolated temporary PostgreSQL 16 test database (opt-in only)."""
+    if not is_postgres_tests_enabled():
+        pytest.skip(f"Set {OPT_IN_ENV_VAR}=1 to run PostgreSQL integration fixture tests.")
+    with managed_postgres_test_db() as test_db:
+        yield test_db
