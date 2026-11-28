@@ -221,30 +221,55 @@ python -m alembic check
 
 Khi revision đã được commit/áp dụng, thay đổi schema bằng revision kế tiếp thay vì sửa hoặc sinh lại `001`. Xem hướng dẫn cài đặt để chạy migration local/Docker. [ERD](../../docs/ERD.md) và [từ điển dữ liệu](../../docs/TU_DIEN_DU_LIEU.md) ở F.7 đối chiếu đủ 15 bảng, các cột và ràng buộc hiện có.
 
-## PostgreSQL Integration Tests
+## Liveness, Readiness và Kiểm thử Infrastructure
 
-Bộ kiểm thử tự động hiện có trong `tests/` chủ yếu dùng SQLite tạm để chạy nhanh và độc lập. Để kiểm chứng kết nối thực tế tới PostgreSQL 16 local (xem [hướng dẫn chạy PostgreSQL bằng Docker](../../docs/HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash)), backend bổ sung `tests/test_postgresql_connection.py` tái sử dụng trực tiếp `app.database.engine`, `SessionLocal`, `get_db` và cấu hình `app.config.settings`.
+### Liveness và Database Readiness
 
-- **Pytest marker:** `postgresql` đã được đăng ký trong `pyproject.toml` (`[tool.pytest.ini_options]`).
-- **Cơ chế opt-in:** toàn bộ test trong file chỉ chạy khi biến môi trường `RUN_POSTGRES_TESTS=1`. Nếu chưa đặt hoặc đặt giá trị khác `1`, tất cả test PostgreSQL sẽ bị **skip** với lý do rõ ràng để không làm hỏng luồng kiểm thử local thông thường.
-- **Hành vi khi có lỗi:** khi đã bật `RUN_POSTGRES_TESTS=1`, nếu dialect không phải PostgreSQL, host không thuộc `localhost`/`127.0.0.1`/`::1`, hoặc không kết nối/xác thực được tới PostgreSQL, test sẽ **fail** rõ ràng — không skip để che giấu lỗi và không âm thầm fallback về SQLite.
-- **Phạm vi và an toàn dữ liệu:** 8 test case hiện tại chỉ thực hiện truy vấn đọc (`SELECT 1`, `SHOW server_version_num`), kiểm tra phiên bản PostgreSQL major 16, kiểm tra `SessionLocal`, xác minh `get_db` gọi `Session.close` ở cả luồng bình thường lẫn khi phát sinh ngoại lệ, và kiểm tra rollback transaction đọc giúp session dùng lại được. Không ghi dữ liệu, không đổi schema và không chạy Alembic.
-- **Giới hạn:** bộ test này **chưa** kiểm thử tính nguyên tử của đơn hàng, race condition, khóa hàng cạnh tranh hay rollback dữ liệu ghi trên PostgreSQL.
+- `GET /health`: trả HTTP `200` `{"status": "ok"}`, chỉ kiểm tra FastAPI liveness và không truy vấn database.
+- `GET /ready`: không yêu cầu JWT, thực hiện truy vấn đọc `SELECT 1` qua `app.database.engine` (không thay đổi dữ liệu):
+  - Trả HTTP `200` và `{"status": "ready", "database": "ok"}` khi database khả dụng.
+  - Trả HTTP `503` và `{"status": "not_ready", "database": "unavailable"}` khi gặp `SQLAlchemyError` (không lộ credentials hay raw exception).
+  - `/ready` chỉ xác nhận khả năng kết nối database, không chứng minh schema đã migrate hoặc toàn bộ API nghiệp vụ hoạt động. Vite dev server hiện chưa proxy `/ready`.
+- `POSTGRES_CONNECT_TIMEOUT` (mặc định `3` giây, hợp lệ `2`–`30` giây): chỉ áp dụng cho PostgreSQL `psycopg2` (không áp dụng cho SQLite), chỉ giới hạn thời gian thiết lập kết nối — không phải hard deadline cho toàn bộ HTTP request, không đặt `statement_timeout` và không đổi `pool_timeout`.
 
-Chạy từ **Git Bash** (sau khi đã khởi động PostgreSQL và cấu hình `.env`):
+### Kiểm thử Infrastructure (không cần PostgreSQL/Docker)
+
+Bốn file unit/API test kiểm tra cấu hình, liveness, readiness và timeout không cần PostgreSQL thật:
+
+- `tests/test_config.py`: đường dẫn `.env`, `DATA_DIR` trên local/Docker và validate `Settings`.
+- `tests/test_health.py`: `/health`, `X-Request-ID`, error envelope, CORS, `database_url`.
+- `tests/test_readiness.py`: unit test `check_database_readiness()` và API test `GET /ready` (`200`/`503`, an toàn log/response).
+- `tests/test_database_timeout.py`: `build_connect_args()` cho PostgreSQL `psycopg2`, độ ưu tiên `connect_args` và tương thích SQLite.
+
+### PostgreSQL Integration Tests
+
+Bộ kiểm thử tự động còn lại trong `tests/` chủ yếu dùng SQLite tạm để chạy nhanh và độc lập. Để kiểm chứng thực tế với PostgreSQL 16 local (xem [hướng dẫn chạy PostgreSQL bằng Docker](../../docs/HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash)), backend cung cấp hai file integration test tái sử dụng trực tiếp `app.database.engine`, `SessionLocal`, `get_db` và `app.config.settings`:
+
+- `tests/test_postgresql_connection.py`: dialect/driver, kết nối thật, `SELECT 1`, phiên bản major 16, `SessionLocal`, vòng đời `get_db` và rollback transaction đọc.
+- `tests/test_postgresql_readiness.py`: `check_database_readiness()`, `GET /ready` (`200`), kiểm tra không rò rỉ connection qua các lần gọi tuần tự, lỗi xác thực thật (`503`) bằng temporary engine và khôi phục engine.
+
+Quy ước và giới hạn:
+
+- **Pytest marker & opt-in:** marker `postgresql` đã đăng ký trong `pyproject.toml`; toàn bộ test chỉ chạy khi đặt `RUN_POSTGRES_TESTS=1` (mặc định bị **skip** để không ảnh hưởng luồng test local). Khi đã opt-in mà cấu hình sai hoặc không kết nối được PostgreSQL local, test sẽ **fail** rõ ràng, không fallback SQLite.
+- **An toàn dữ liệu:** chỉ dùng truy vấn đọc, không thay đổi schema hay dữ liệu nghiệp vụ. Riêng negative authentication test trong `test_postgresql_readiness.py` có thể sinh log xác thực thất bại trong PostgreSQL local. Bộ test này **chưa** kiểm thử tính nguyên tử đơn hàng, race condition, khóa hàng cạnh tranh hay rollback dữ liệu ghi.
+
+Chạy bằng **Makefile** (từ thư mục `nhom14-65httt/`, trên Windows Git Bash thêm `SHELL=bash` khi cần; xem thêm [hướng dẫn Makefile và smoke Docker](../../docs/HUONG_DAN_CAI_DAT.md#sử-dụng-gnu-make-và-kiểm-thử-smoke-docker)):
 
 ```bash
-cd nhom14-65httt/src/backend
+make test-infra
+make test-readiness
+make test-postgres
+```
+
+Hoặc chạy trực tiếp bằng Python khi không có GNU Make (từ `nhom14-65httt/src/backend/`):
+
+```bash
 source .venv/Scripts/activate
 
-python -m pytest tests/test_postgresql_connection.py -q -rs
-
-RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_connection.py -v
-
+python -m pytest tests/test_config.py tests/test_health.py tests/test_readiness.py tests/test_database_timeout.py -q
+python -m pytest tests/test_readiness.py -q
+RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_connection.py tests/test_postgresql_readiness.py -v
 python -m pytest tests/ -m "not postgresql" -q
-
-python -m ruff check tests/test_postgresql_connection.py
-python -m ruff format --check tests/test_postgresql_connection.py
 ```
 
 ## Phạm vi dự kiến
