@@ -275,10 +275,49 @@ def check_backend_http_health() -> None:
     print(f"[PASS] {step}")
 
 
+def check_backend_http_readiness() -> None:
+    step = "Backend HTTP readiness endpoint"
+    try:
+        with urllib.request.urlopen(
+            "http://127.0.0.1:8000/ready",
+            timeout=HTTP_TIMEOUT_SECONDS,
+        ) as response:
+            status_code = response.status
+            content_type = (response.headers.get("Content-Type") or "").lower()
+            body = response.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        fail(step, f"HTTP status ky vong 200, thuc te {exc.code}.")
+    except TimeoutError:
+        fail(step, f"Qua thoi gian cho {HTTP_TIMEOUT_SECONDS}s khi goi GET /ready.")
+    except (urllib.error.URLError, OSError) as exc:
+        reason = getattr(exc, "reason", None)
+        if isinstance(reason, TimeoutError):
+            fail(step, f"Qua thoi gian cho {HTTP_TIMEOUT_SECONDS}s khi goi GET /ready.")
+        fail(step, f"Khong ket noi duoc GET http://127.0.0.1:8000/ready ({type(exc).__name__}).")
+
+    if status_code != 200:
+        fail(step, f"HTTP status ky vong 200, thuc te {status_code}.")
+
+    if "application/json" not in content_type:
+        fail(step, f"Content-Type khong phai application/json (thuc te: '{content_type}').")
+
+    try:
+        payload = json.loads(body)
+    except json.JSONDecodeError:
+        fail(step, "Phan hoi /ready khong phai JSON hop le.")
+
+    if payload != {"status": "ready", "database": "ok"}:
+        fail(step, "JSON phan hoi /ready khong khop contract mong doi.")
+
+    print(f"[PASS] {step}")
+
+
 def main() -> None:
     check_backend_user()
     check_postgres_connection_and_identity()
     check_backend_http_health()
+    check_backend_http_readiness()
 
 
 if __name__ == "__main__":
