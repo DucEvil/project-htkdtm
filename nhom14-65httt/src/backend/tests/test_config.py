@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 from sqlalchemy.engine import make_url
 
 from app.config import (
@@ -18,6 +19,7 @@ SETTINGS_ENV_VARS = (
     "POSTGRES_DB",
     "POSTGRES_USER",
     "POSTGRES_PASSWORD",
+    "POSTGRES_CONNECT_TIMEOUT",
     "DATABASE_URL",
     "DATA_DIR",
     "SECRET_KEY",
@@ -247,3 +249,29 @@ def test_database_url_built_from_postgres_components(clean_settings_env):
     assert parsed.username == "demo_user"
     assert parsed.password == "dummy_value"
     assert parsed.database == "demo_db"
+
+
+# --- Group F: PostgreSQL connection timeout settings ---
+
+
+def test_postgres_connect_timeout_default_is_three(clean_settings_env):
+    loaded = Settings(_env_file=None)
+    assert loaded.POSTGRES_CONNECT_TIMEOUT == 3
+
+
+@pytest.mark.parametrize(("raw_value", "expected"), [("2", 2), ("5", 5), ("30", 30)])
+def test_postgres_connect_timeout_override_from_env(
+    monkeypatch, clean_settings_env, raw_value, expected
+):
+    monkeypatch.setenv("POSTGRES_CONNECT_TIMEOUT", raw_value)
+    loaded = Settings(_env_file=None)
+    assert loaded.POSTGRES_CONNECT_TIMEOUT == expected
+
+
+@pytest.mark.parametrize("raw_value", ["1", "0", "-5", "31", "abc", "3.5"])
+def test_postgres_connect_timeout_rejects_invalid_values(
+    monkeypatch, clean_settings_env, raw_value
+):
+    monkeypatch.setenv("POSTGRES_CONNECT_TIMEOUT", raw_value)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)

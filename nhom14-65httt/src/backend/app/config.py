@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = "viviet"
     POSTGRES_USER: str = "viviet"
     POSTGRES_PASSWORD: str = "changeme"
+    POSTGRES_CONNECT_TIMEOUT: int = Field(default=3, ge=2, le=30)
     DATABASE_URL: str = ""
     DATA_DIR: Path = _resolve_default_data_dir(_CONFIG_PATH)
 
