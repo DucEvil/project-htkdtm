@@ -1,5 +1,7 @@
-.PHONY: help dev dev-db stop migrate migrate-new migrate-check migrate-status seed load-vifoodrec test etl \
-        lint-backend lint-frontend install-backend install-frontend
+.PHONY: help dev dev-db stop migrate migrate-new migrate-check migrate-status seed load-vifoodrec test \
+        test-infra test-postgres test-readiness etl lint-backend lint-frontend install-backend install-frontend
+
+PYTHON ?= python
 
 help: ## Hiển thị trợ giúp
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -39,6 +41,15 @@ load-vifoodrec: ## Nhập dữ liệu ViFoodRec
 
 test: ## Chạy toàn bộ test backend
 	cd src/backend && python -m pytest tests/ -v
+
+test-infra: ## Chạy kiểm thử hạ tầng backend (không cần PostgreSQL/Docker)
+	cd src/backend && $(PYTHON) -m pytest tests/test_config.py tests/test_health.py tests/test_readiness.py tests/test_database_timeout.py -q
+
+test-readiness: ## Chạy kiểm thử database readiness (unit và API)
+	cd src/backend && $(PYTHON) -m pytest tests/test_readiness.py -q
+
+test-postgres: ## Chạy kiểm thử tích hợp PostgreSQL thật (opt-in)
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest tests/test_postgresql_connection.py tests/test_postgresql_readiness.py -q
 
 etl: ## Chạy ETL
 	docker compose exec backend python -m app.etl.run_etl
