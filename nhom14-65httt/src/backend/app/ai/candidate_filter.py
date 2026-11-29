@@ -64,9 +64,13 @@ class CandidateFilter:
                 continue
 
             # 2. Kiem tra quan co nhan don va da duyet chua
-            accepting = getattr(restaurant, "is_accepting_orders", None)
+            accepting = getattr(restaurant, "accepting_orders", None)
+            if accepting is None:
+                accepting = getattr(restaurant, "is_accepting_orders", None)
             if accepting is None and isinstance(restaurant, dict):
-                accepting = restaurant.get("is_accepting_orders", True)
+                accepting = restaurant.get(
+                    "accepting_orders", restaurant.get("is_accepting_orders", True)
+                )
             if not accepting:
                 continue
 
