@@ -340,3 +340,21 @@ def test_opening_hours_rejects_naive_datetime():
     restaurant = Restaurant(opens_at=time(0), closes_at=time(0))
     with pytest.raises(ValueError):
         service.is_open(restaurant, datetime(2026, 11, 26))
+
+
+def test_restaurant_operations_are_registered_with_expected_openapi_security(restaurant_api):
+    client, _ = restaurant_api
+    paths = client.get("/openapi.json").json()["paths"]
+    expected = {
+        ROOT + "/restaurants/": {"get": False},
+        ROOT + "/restaurants/{restaurant_id}": {"get": False},
+        ROOT + "/vendor/restaurant": {"get": True, "post": True, "put": True},
+        ROOT + "/admin/restaurants": {"get": True},
+        ROOT + "/admin/restaurants/{restaurant_id}/approve": {"patch": True},
+        ROOT + "/admin/restaurants/{restaurant_id}/suspend": {"patch": True},
+    }
+
+    for path, methods in expected.items():
+        assert set(paths[path]) == set(methods)
+        for method, requires_authentication in methods.items():
+            assert bool(paths[path][method].get("security")) is requires_authentication
