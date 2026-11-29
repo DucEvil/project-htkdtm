@@ -1,0 +1,2375 @@
+{
+  "source_dataset": "ViFoodRec",
+  "version_commit": "126caa3a8b58708a09b2b2e119ff4923b6f06d82",
+  "total_mapped_dishes": 100,
+  "mappings": [
+    {
+      "canonical_dish_id": "CANON_001",
+      "canonical_dish_name": "Phở bò tái",
+      "vifoodrec_id": "VFR_PHO_01",
+      "vifoodrec_original_name": "Phở bò tái",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "beef"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_002",
+      "canonical_dish_name": "Phở bò chín",
+      "vifoodrec_id": "VFR_PHO_02",
+      "vifoodrec_original_name": "Phở bò chín",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "beef"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_003",
+      "canonical_dish_name": "Phở bò tái lăn",
+      "vifoodrec_id": "VFR_PHO_03",
+      "vifoodrec_original_name": "Phở bò tái lăn",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "beef"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_004",
+      "canonical_dish_name": "Phở gà ta",
+      "vifoodrec_id": "VFR_PHO_04",
+      "vifoodrec_original_name": "Phở gà ta",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_005",
+      "canonical_dish_name": "Bún chả Hà Nội",
+      "vifoodrec_id": "VFR_BUN_01",
+      "vifoodrec_original_name": "Bún chả Hà Nội",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_006",
+      "canonical_dish_name": "Bún đậu mắm tôm",
+      "vifoodrec_id": "VFR_BUN_02",
+      "vifoodrec_original_name": "Bún đậu mắm tôm",
+      "region": "north",
+      "spiciness_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_007",
+      "canonical_dish_name": "Bún thang Hà Nội",
+      "vifoodrec_id": "VFR_BUN_03",
+      "vifoodrec_original_name": "Bún thang Hà Nội",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [
+        "egg",
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_008",
+      "canonical_dish_name": "Bún ốc chuối đậu",
+      "vifoodrec_id": "VFR_BUN_04",
+      "vifoodrec_original_name": "Bún ốc chuối đậu",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_009",
+      "canonical_dish_name": "Bún riêu cua đồng",
+      "vifoodrec_id": "VFR_BUN_05",
+      "vifoodrec_original_name": "Bún riêu cua đồng",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_010",
+      "canonical_dish_name": "Chả cá Lã Vọng",
+      "vifoodrec_id": "VFR_CHA_01",
+      "vifoodrec_original_name": "Chả cá Lã Vọng",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood",
+        "peanut"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_011",
+      "canonical_dish_name": "Bánh cuốn Thanh Trì",
+      "vifoodrec_id": "VFR_BANH_01",
+      "vifoodrec_original_name": "Bánh cuốn Thanh Trì",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_012",
+      "canonical_dish_name": "Bánh cuốn nhân thịt mộc nhĩ",
+      "vifoodrec_id": "VFR_BANH_02",
+      "vifoodrec_original_name": "Bánh cuốn nhân thịt mộc nhĩ",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_013",
+      "canonical_dish_name": "Xôi xéo Hà Nội",
+      "vifoodrec_id": "VFR_XOI_01",
+      "vifoodrec_original_name": "Xôi xéo Hà Nội",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast"
+      ],
+      "allergens": [],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_014",
+      "canonical_dish_name": "Xôi khúc truyền thống",
+      "vifoodrec_id": "VFR_XOI_02",
+      "vifoodrec_original_name": "Xôi khúc truyền thống",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "dinner"
+      ],
+      "allergens": [
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_015",
+      "canonical_dish_name": "Xôi gà nấm",
+      "vifoodrec_id": "VFR_XOI_03",
+      "vifoodrec_original_name": "Xôi gà nấm",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_016",
+      "canonical_dish_name": "Cơm tấm sườn bì chả Hải Phòng",
+      "vifoodrec_id": "VFR_COM_01",
+      "vifoodrec_original_name": "Cơm tấm sườn bì chả Hải Phòng",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "egg",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_017",
+      "canonical_dish_name": "Bánh đa cua Hải Phòng",
+      "vifoodrec_id": "VFR_BANH_03",
+      "vifoodrec_original_name": "Bánh đa cua Hải Phòng",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_018",
+      "canonical_dish_name": "Nem rán Hà Nội (Chả giò)",
+      "vifoodrec_id": "VFR_NEM_01",
+      "vifoodrec_original_name": "Nem rán Hà Nội (Chả giò)",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "egg",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_019",
+      "canonical_dish_name": "Nem nướng Bắc Ninh",
+      "vifoodrec_id": "VFR_NEM_02",
+      "vifoodrec_original_name": "Nem nướng Bắc Ninh",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "snack",
+        "dinner"
+      ],
+      "allergens": [
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_020",
+      "canonical_dish_name": "Bún mọc sườn chua",
+      "vifoodrec_id": "VFR_BUN_06",
+      "vifoodrec_original_name": "Bún mọc sườn chua",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_021",
+      "canonical_dish_name": "Miến lươn xào giòn",
+      "vifoodrec_id": "VFR_MIEN_01",
+      "vifoodrec_original_name": "Miến lươn xào giòn",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_022",
+      "canonical_dish_name": "Miến gà ta truyền thống",
+      "vifoodrec_id": "VFR_MIEN_02",
+      "vifoodrec_original_name": "Miến gà ta truyền thống",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_023",
+      "canonical_dish_name": "Thịt kho tàu nước dừa miền Bắc",
+      "vifoodrec_id": "VFR_KHO_01",
+      "vifoodrec_original_name": "Thịt kho tàu nước dừa miền Bắc",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "egg",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_024",
+      "canonical_dish_name": "Cá kho làng Vũ Đại",
+      "vifoodrec_id": "VFR_KHO_02",
+      "vifoodrec_original_name": "Cá kho làng Vũ Đại",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood",
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_025",
+      "canonical_dish_name": "Canh cua mồng tơi rau đay",
+      "vifoodrec_id": "VFR_CANH_01",
+      "vifoodrec_original_name": "Canh cua mồng tơi rau đay",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_026",
+      "canonical_dish_name": "Canh chua cá lóc miền Bắc",
+      "vifoodrec_id": "VFR_CANH_02",
+      "vifoodrec_original_name": "Canh chua cá lóc miền Bắc",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_027",
+      "canonical_dish_name": "Nộm hoa chuối tai heo",
+      "vifoodrec_id": "VFR_NOM_01",
+      "vifoodrec_original_name": "Nộm hoa chuối tai heo",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "peanut"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_028",
+      "canonical_dish_name": "Bánh tôm Hồ Tây",
+      "vifoodrec_id": "VFR_BANH_04",
+      "vifoodrec_original_name": "Bánh tôm Hồ Tây",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "snack",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_029",
+      "canonical_dish_name": "Bánh giò nóng thịt mộc nhĩ",
+      "vifoodrec_id": "VFR_BANH_05",
+      "vifoodrec_original_name": "Bánh giò nóng thịt mộc nhĩ",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": [
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_030",
+      "canonical_dish_name": "Lẩu riêu cua bắp bò",
+      "vifoodrec_id": "VFR_LAU_01",
+      "vifoodrec_original_name": "Lẩu riêu cua bắp bò",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "dinner"
+      ],
+      "allergens": [
+        "beef",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_031",
+      "canonical_dish_name": "Lẩu ếch măng cay",
+      "vifoodrec_id": "VFR_LAU_02",
+      "vifoodrec_original_name": "Lẩu ếch măng cay",
+      "region": "north",
+      "spiciness_level": 2,
+      "meal_times": [
+        "dinner"
+      ],
+      "allergens": [],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_032",
+      "canonical_dish_name": "Cơm rang dưa bò",
+      "vifoodrec_id": "VFR_COM_02",
+      "vifoodrec_original_name": "Cơm rang dưa bò",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "beef"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_033",
+      "canonical_dish_name": "Cháo sườn sụn Hà Nội",
+      "vifoodrec_id": "VFR_CHAO_01",
+      "vifoodrec_original_name": "Cháo sườn sụn Hà Nội",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "snack",
+        "dinner"
+      ],
+      "allergens": [
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_034",
+      "canonical_dish_name": "Bánh đúc nóng thịt băm",
+      "vifoodrec_id": "VFR_BANH_06",
+      "vifoodrec_original_name": "Bánh đúc nóng thịt băm",
+      "region": "north",
+      "spiciness_level": 1,
+      "meal_times": [
+        "snack",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_035",
+      "canonical_dish_name": "Đậu phụ tẩm hành rán giòn",
+      "vifoodrec_id": "VFR_CHAY_01",
+      "vifoodrec_original_name": "Đậu phụ tẩm hành rán giòn",
+      "region": "north",
+      "spiciness_level": 0,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [],
+      "dietary": [
+        "vegetarian"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_036",
+      "canonical_dish_name": "Bún bò Huế đặc biệt",
+      "vifoodrec_id": "VFR_BBH_01",
+      "vifoodrec_original_name": "Bún bò Huế đặc biệt",
+      "region": "central",
+      "spiciness_level": 3,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "beef",
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_037",
+      "canonical_dish_name": "Bún bò gân Huế",
+      "vifoodrec_id": "VFR_BBH_02",
+      "vifoodrec_original_name": "Bún bò gân Huế",
+      "region": "central",
+      "spiciness_level": 3,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "beef",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_038",
+      "canonical_dish_name": "Mì Quảng tôm thịt",
+      "vifoodrec_id": "VFR_MIQ_01",
+      "vifoodrec_original_name": "Mì Quảng tôm thịt",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood",
+        "peanut",
+        "egg"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_039",
+      "canonical_dish_name": "Mì Quảng gà ta",
+      "vifoodrec_id": "VFR_MIQ_02",
+      "vifoodrec_original_name": "Mì Quảng gà ta",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "peanut"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_040",
+      "canonical_dish_name": "Bún thịt nướng kim tiền Huế",
+      "vifoodrec_id": "VFR_BTN_01",
+      "vifoodrec_original_name": "Bún thịt nướng kim tiền Huế",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "peanut",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_041",
+      "canonical_dish_name": "Bánh bèo chén xứ Huế",
+      "vifoodrec_id": "VFR_BBE_01",
+      "vifoodrec_original_name": "Bánh bèo chén xứ Huế",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "snack",
+        "breakfast"
+      ],
+      "allergens": [
+        "seafood",
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_042",
+      "canonical_dish_name": "Bánh nậm lá dong",
+      "vifoodrec_id": "VFR_BNA_01",
+      "vifoodrec_original_name": "Bánh nậm lá dong",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "snack",
+        "breakfast"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_043",
+      "canonical_dish_name": "Bánh bột lọc nhân tôm thịt",
+      "vifoodrec_id": "VFR_BLO_01",
+      "vifoodrec_original_name": "Bánh bột lọc nhân tôm thịt",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "snack",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood",
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_044",
+      "canonical_dish_name": "Bánh xèo miền Trung giòn rụm",
+      "vifoodrec_id": "VFR_BXE_01",
+      "vifoodrec_original_name": "Bánh xèo miền Trung giòn rụm",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood",
+        "peanut"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_045",
+      "canonical_dish_name": "Cơm hến sông Hương",
+      "vifoodrec_id": "VFR_CHE_01",
+      "vifoodrec_original_name": "Cơm hến sông Hương",
+      "region": "central",
+      "spiciness_level": 3,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [
+        "seafood",
+        "peanut",
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_046",
+      "canonical_dish_name": "Bún hến Huế cay nồng",
+      "vifoodrec_id": "VFR_BHE_01",
+      "vifoodrec_original_name": "Bún hến Huế cay nồng",
+      "region": "central",
+      "spiciness_level": 3,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [
+        "seafood",
+        "peanut",
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_047",
+      "canonical_dish_name": "Bánh canh cá lóc Quảng Trị",
+      "vifoodrec_id": "VFR_BCA_01",
+      "vifoodrec_original_name": "Bánh canh cá lóc Quảng Trị",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "breakfast",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_048",
+      "canonical_dish_name": "Bún cá dầm Nha Trang",
+      "vifoodrec_id": "VFR_BCA_02",
+      "vifoodrec_original_name": "Bún cá dầm Nha Trang",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_049",
+      "canonical_dish_name": "Bún chả cá Quy Nhơn",
+      "vifoodrec_id": "VFR_BCA_03",
+      "vifoodrec_original_name": "Bún chả cá Quy Nhơn",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_050",
+      "canonical_dish_name": "Cơm gà Tam Kỳ",
+      "vifoodrec_id": "VFR_CGA_01",
+      "vifoodrec_original_name": "Cơm gà Tam Kỳ",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_051",
+      "canonical_dish_name": "Cơm gà Hội An",
+      "vifoodrec_id": "VFR_CGA_02",
+      "vifoodrec_original_name": "Cơm gà Hội An",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_052",
+      "canonical_dish_name": "Cao lầu Hội An",
+      "vifoodrec_id": "VFR_CAL_01",
+      "vifoodrec_original_name": "Cao lầu Hội An",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "gluten"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_053",
+      "canonical_dish_name": "Nem lụi nướng sả Huế",
+      "vifoodrec_id": "VFR_NLU_01",
+      "vifoodrec_original_name": "Nem lụi nướng sả Huế",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "peanut"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_054",
+      "canonical_dish_name": "Bánh tráng cuốn thịt heo Đà Nẵng",
+      "vifoodrec_id": "VFR_BTC_01",
+      "vifoodrec_original_name": "Bánh tráng cuốn thịt heo Đà Nẵng",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_055",
+      "canonical_dish_name": "Bún mắm nêm thịt quay Đà Nẵng",
+      "vifoodrec_id": "VFR_BMN_01",
+      "vifoodrec_original_name": "Bún mắm nêm thịt quay Đà Nẵng",
+      "region": "central",
+      "spiciness_level": 3,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood",
+        "peanut"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_056",
+      "canonical_dish_name": "Bánh ram ít xứ Huế",
+      "vifoodrec_id": "VFR_BRI_01",
+      "vifoodrec_original_name": "Bánh ram ít xứ Huế",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "snack",
+        "breakfast"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_057",
+      "canonical_dish_name": "Bánh hỏi lòng heo Quy Nhơn",
+      "vifoodrec_id": "VFR_BHO_01",
+      "vifoodrec_original_name": "Bánh hỏi lòng heo Quy Nhơn",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_058",
+      "canonical_dish_name": "Bún sứa Nha Trang",
+      "vifoodrec_id": "VFR_BSU_01",
+      "vifoodrec_original_name": "Bún sứa Nha Trang",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_059",
+      "canonical_dish_name": "Bánh căn mực Phan Thiết",
+      "vifoodrec_id": "VFR_BCA_04",
+      "vifoodrec_original_name": "Bánh căn mực Phan Thiết",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "dinner",
+        "breakfast"
+      ],
+      "allergens": [
+        "seafood",
+        "egg"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_060",
+      "canonical_dish_name": "Mực cơm rim mặn ngọt Quy Nhơn",
+      "vifoodrec_id": "VFR_MUC_01",
+      "vifoodrec_original_name": "Mực cơm rim mặn ngọt Quy Nhơn",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_061",
+      "canonical_dish_name": "Cá nục kho sốt cà chua miền Trung",
+      "vifoodrec_id": "VFR_CAN_01",
+      "vifoodrec_original_name": "Cá nục kho sốt cà chua miền Trung",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_062",
+      "canonical_dish_name": "Gà kho sả ớt kiểu Huế",
+      "vifoodrec_id": "VFR_GAK_01",
+      "vifoodrec_original_name": "Gà kho sả ớt kiểu Huế",
+      "region": "central",
+      "spiciness_level": 3,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_063",
+      "canonical_dish_name": "Canh chua cá bớp miền Trung",
+      "vifoodrec_id": "VFR_CAC_01",
+      "vifoodrec_original_name": "Canh chua cá bớp miền Trung",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_064",
+      "canonical_dish_name": "Chả bò Đà Nẵng tiêu hạt",
+      "vifoodrec_id": "VFR_CBO_01",
+      "vifoodrec_original_name": "Chả bò Đà Nẵng tiêu hạt",
+      "region": "central",
+      "spiciness_level": 1,
+      "meal_times": [
+        "snack",
+        "breakfast"
+      ],
+      "allergens": [
+        "beef"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_065",
+      "canonical_dish_name": "Mít non trộn tôm thịt",
+      "vifoodrec_id": "VFR_MIT_01",
+      "vifoodrec_original_name": "Mít non trộn tôm thịt",
+      "region": "central",
+      "spiciness_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood",
+        "peanut"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_066",
+      "canonical_dish_name": "Cơm tấm sườn nướng mỡ hành",
+      "vifoodrec_id": "VFR_CTA_01",
+      "vifoodrec_original_name": "Cơm tấm sườn nướng mỡ hành",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_067",
+      "canonical_dish_name": "Cơm tấm sườn bì chả trứng",
+      "vifoodrec_id": "VFR_CTA_02",
+      "vifoodrec_original_name": "Cơm tấm sườn bì chả trứng",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "egg",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_068",
+      "canonical_dish_name": "Bánh mì thịt chả Sài Gòn",
+      "vifoodrec_id": "VFR_BMI_01",
+      "vifoodrec_original_name": "Bánh mì thịt chả Sài Gòn",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "snack"
+      ],
+      "allergens": [
+        "gluten",
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_069",
+      "canonical_dish_name": "Bánh mì xíu mại trứng muối",
+      "vifoodrec_id": "VFR_BMI_02",
+      "vifoodrec_original_name": "Bánh mì xíu mại trứng muối",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "dinner"
+      ],
+      "allergens": [
+        "gluten",
+        "pork",
+        "egg"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_070",
+      "canonical_dish_name": "Hủ tiếu Nam Vang thập cẩm",
+      "vifoodrec_id": "VFR_HTI_01",
+      "vifoodrec_original_name": "Hủ tiếu Nam Vang thập cẩm",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood",
+        "egg"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_071",
+      "canonical_dish_name": "Hủ tiếu Nam Vang khô",
+      "vifoodrec_id": "VFR_HTI_02",
+      "vifoodrec_original_name": "Hủ tiếu Nam Vang khô",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood",
+        "egg"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_072",
+      "canonical_dish_name": "Hủ tiếu Sa Đéc sợi dai",
+      "vifoodrec_id": "VFR_HTI_03",
+      "vifoodrec_original_name": "Hủ tiếu Sa Đéc sợi dai",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_073",
+      "canonical_dish_name": "Hủ tiếu bò kho Sài Gòn",
+      "vifoodrec_id": "VFR_HTI_04",
+      "vifoodrec_original_name": "Hủ tiếu bò kho Sài Gòn",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "beef"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_074",
+      "canonical_dish_name": "Bánh xèo miền Tây khổng lồ",
+      "vifoodrec_id": "VFR_BXE_02",
+      "vifoodrec_original_name": "Bánh xèo miền Tây khổng lồ",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_075",
+      "canonical_dish_name": "Bánh khọt tôm tít Vũng Tàu",
+      "vifoodrec_id": "VFR_BKH_01",
+      "vifoodrec_original_name": "Bánh khọt tôm tít Vũng Tàu",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "snack",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_076",
+      "canonical_dish_name": "Gỏi cuốn tôm thịt chấm tương đen",
+      "vifoodrec_id": "VFR_GCU_01",
+      "vifoodrec_original_name": "Gỏi cuốn tôm thịt chấm tương đen",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "snack",
+        "lunch"
+      ],
+      "allergens": [
+        "seafood",
+        "pork",
+        "peanut"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_077",
+      "canonical_dish_name": "Bì cuốn chấm nước mắm chua ngọt",
+      "vifoodrec_id": "VFR_BCU_01",
+      "vifoodrec_original_name": "Bì cuốn chấm nước mắm chua ngọt",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "snack",
+        "lunch"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_078",
+      "canonical_dish_name": "Bún mắm miền Tây đặc sản",
+      "vifoodrec_id": "VFR_BMA_01",
+      "vifoodrec_original_name": "Bún mắm miền Tây đặc sản",
+      "region": "south",
+      "spiciness_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_079",
+      "canonical_dish_name": "Lẩu mắm cá linh bông điên điển",
+      "vifoodrec_id": "VFR_LMA_01",
+      "vifoodrec_original_name": "Lẩu mắm cá linh bông điên điển",
+      "region": "south",
+      "spiciness_level": 2,
+      "meal_times": [
+        "dinner"
+      ],
+      "allergens": [
+        "seafood",
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_080",
+      "canonical_dish_name": "Bún nước lèo Sóc Trăng",
+      "vifoodrec_id": "VFR_BNL_01",
+      "vifoodrec_original_name": "Bún nước lèo Sóc Trăng",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch"
+      ],
+      "allergens": [
+        "seafood",
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_081",
+      "canonical_dish_name": "Canh chua cá hú bắp chuối",
+      "vifoodrec_id": "VFR_CCH_01",
+      "vifoodrec_original_name": "Canh chua cá hú bắp chuối",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_082",
+      "canonical_dish_name": "Cá lóc kho tộ Nam Bộ",
+      "vifoodrec_id": "VFR_CKH_01",
+      "vifoodrec_original_name": "Cá lóc kho tộ Nam Bộ",
+      "region": "south",
+      "spiciness_level": 2,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood",
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_083",
+      "canonical_dish_name": "Thịt kho hột vịt nước dừa xiêm",
+      "vifoodrec_id": "VFR_TKH_01",
+      "vifoodrec_original_name": "Thịt kho hột vịt nước dừa xiêm",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "egg",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_084",
+      "canonical_dish_name": "Lẩu cá kèo lá giang",
+      "vifoodrec_id": "VFR_LCK_01",
+      "vifoodrec_original_name": "Lẩu cá kèo lá giang",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_085",
+      "canonical_dish_name": "Bún thịt nướng chả giò miền Nam",
+      "vifoodrec_id": "VFR_BTN_02",
+      "vifoodrec_original_name": "Bún thịt nướng chả giò miền Nam",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "peanut",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_086",
+      "canonical_dish_name": "Cơm chiên cá mặn Sài Gòn",
+      "vifoodrec_id": "VFR_CCA_01",
+      "vifoodrec_original_name": "Cơm chiên cá mặn Sài Gòn",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood",
+        "egg"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_087",
+      "canonical_dish_name": "Bánh tằm bì nước cốt dừa",
+      "vifoodrec_id": "VFR_BTA_01",
+      "vifoodrec_original_name": "Bánh tằm bì nước cốt dừa",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "snack",
+        "breakfast"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_088",
+      "canonical_dish_name": "Bánh canh cua giò heo",
+      "vifoodrec_id": "VFR_BCU_02",
+      "vifoodrec_original_name": "Bánh canh cua giò heo",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_089",
+      "canonical_dish_name": "Cơm cháy kho quẹt Nam Bộ",
+      "vifoodrec_id": "VFR_CCH_02",
+      "vifoodrec_original_name": "Cơm cháy kho quẹt Nam Bộ",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "pork",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_090",
+      "canonical_dish_name": "Cà ri gà nước cốt dừa",
+      "vifoodrec_id": "VFR_CRI_01",
+      "vifoodrec_original_name": "Cà ri gà nước cốt dừa",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "gluten"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_091",
+      "canonical_dish_name": "Lẩu gà lá é đất phương Nam",
+      "vifoodrec_id": "VFR_LGA_01",
+      "vifoodrec_original_name": "Lẩu gà lá é đất phương Nam",
+      "region": "south",
+      "spiciness_level": 2,
+      "meal_times": [
+        "dinner"
+      ],
+      "allergens": [],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_092",
+      "canonical_dish_name": "Ốc hương xào bơ tỏi",
+      "vifoodrec_id": "VFR_OCH_01",
+      "vifoodrec_original_name": "Ốc hương xào bơ tỏi",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "dinner",
+        "snack"
+      ],
+      "allergens": [
+        "seafood",
+        "dairy",
+        "gluten"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_093",
+      "canonical_dish_name": "Càng ghẹ rang muối ớt",
+      "vifoodrec_id": "VFR_CGH_01",
+      "vifoodrec_original_name": "Càng ghẹ rang muối ớt",
+      "region": "south",
+      "spiciness_level": 3,
+      "meal_times": [
+        "dinner",
+        "snack"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_094",
+      "canonical_dish_name": "Bánh tráng nướng Đà Lạt Sài Gòn",
+      "vifoodrec_id": "VFR_BTN_03",
+      "vifoodrec_original_name": "Bánh tráng nướng Đà Lạt Sài Gòn",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "snack"
+      ],
+      "allergens": [
+        "egg",
+        "pork"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_095",
+      "canonical_dish_name": "Bánh tráng trộn bò khô tắc ớt",
+      "vifoodrec_id": "VFR_BTT_01",
+      "vifoodrec_original_name": "Bánh tráng trộn bò khô tắc ớt",
+      "region": "south",
+      "spiciness_level": 2,
+      "meal_times": [
+        "snack"
+      ],
+      "allergens": [
+        "beef",
+        "egg",
+        "peanut",
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_096",
+      "canonical_dish_name": "Cháo cá lóc rau đắng",
+      "vifoodrec_id": "VFR_CCA_02",
+      "vifoodrec_original_name": "Cháo cá lóc rau đắng",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "breakfast",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_097",
+      "canonical_dish_name": "Bột chiên giòn trứng mỡ hành",
+      "vifoodrec_id": "VFR_BCH_01",
+      "vifoodrec_original_name": "Bột chiên giòn trứng mỡ hành",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "snack",
+        "dinner"
+      ],
+      "allergens": [
+        "egg",
+        "gluten"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_098",
+      "canonical_dish_name": "Chè bà ba nước cốt dừa",
+      "vifoodrec_id": "VFR_CHE_02",
+      "vifoodrec_original_name": "Chè bà ba nước cốt dừa",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "snack"
+      ],
+      "allergens": [
+        "peanut"
+      ],
+      "dietary": [
+        "vegetarian"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_099",
+      "canonical_dish_name": "Chè bưởi An Giang",
+      "vifoodrec_id": "VFR_CHE_03",
+      "vifoodrec_original_name": "Chè bưởi An Giang",
+      "region": "south",
+      "spiciness_level": 0,
+      "meal_times": [
+        "snack"
+      ],
+      "allergens": [],
+      "dietary": [
+        "vegetarian"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    },
+    {
+      "canonical_dish_id": "CANON_100",
+      "canonical_dish_name": "Gỏi củ hủ dừa tôm thịt",
+      "vifoodrec_id": "VFR_GCH_01",
+      "vifoodrec_original_name": "Gỏi củ hủ dừa tôm thịt",
+      "region": "south",
+      "spiciness_level": 1,
+      "meal_times": [
+        "lunch",
+        "dinner"
+      ],
+      "allergens": [
+        "seafood",
+        "pork",
+        "peanut"
+      ],
+      "dietary": [
+        "all"
+      ],
+      "provenance": {
+        "source": "ViFoodRec",
+        "repository": "https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System",
+        "verified": true
+      }
+    }
+  ]
+}

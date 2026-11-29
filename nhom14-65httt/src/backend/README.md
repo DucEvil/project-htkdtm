@@ -151,7 +151,7 @@ Service đã tạo snapshot từ menu, tính tổng, kiểm tra cùng quán/kh�
 
 `orders/router.py` có 11 thao tác customer/vendor dưới `/api/v1`: POST/GET `/orders/`, GET `/orders/{order_id}`, PATCH cancel; GET `/vendor/orders`, GET chi tiết và PATCH confirm/reject/preparing/delivering/complete. Danh sách trả mảng phân trang, chỉ đơn của khách/quán từ membership. Chi tiết body/response/mã lỗi ở [API contract F.10.5](../../docs/API_CONTRACT.md#đơn-cod-và-chống-gửi-lặp--f105).
 
-Body tạo gồm restaurant_id, items (menu_item_id/quantity/expected_price), địa chỉ/tọa độ giao, session_id và idempotency_key UUID v4. Backend xác minh giá và lưu snapshot/tổng tiền từ DB. Mã gửi lặp cùng khách/cùng payload trong dưới 24 giờ trả đơn cũ 200; khác payload/chủ sở hữu hoặc hết hạn trả 409, không tái sử dụng key. Khóa hàng khách/quán/món khi DB hỗ trợ; UNIQUE xử lý tranh chấp key, rollback khi lỗi. Chưa có frontend đơn hàng, review hoặc kiểm chứng cạnh tranh PostgreSQL thực tế.
+Body tạo gồm restaurant_id, items (menu_item_id/quantity/expected_price), địa chỉ/tọa độ giao, session_id và idempotency_key UUID v4. Backend xác minh giá và lưu snapshot/tổng tiền từ DB. Mã gửi lặp cùng khách/cùng payload trong dưới 24 giờ trả đơn cũ 200; khác payload/chủ sở hữu hoặc hết hạn trả 409, không tái sử dụng key. Khóa hàng khách/quán/món khi DB hỗ trợ; UNIQUE xử lý tranh chấp key, rollback khi lỗi. Hành vi idempotency, khóa hàng và rollback tạo đơn đã được kiểm chứng ở tầng service trên PostgreSQL 16 thật (`tests/test_postgresql_order_idempotency.py`); kiểm thử HTTP API vẫn chạy trên SQLite tạm.
 
 ### Chuyển trạng thái và lịch sử đơn
 
@@ -161,7 +161,7 @@ Body tạo gồm restaurant_id, items (menu_item_id/quantity/expected_price), đ
 
 Từ chối bắt buộc lý do trim 1–500 ký tự; các thao tác khác không nhận lý do ở phiên bản này. Service khóa hàng Order khi DB hỗ trợ, UPDATE có điều kiện trạng thái cũ rồi ghi OrderStatusHistory cùng transaction. Chỉ commit khi cả hai thành công; lỗi nghiệp vụ/DB rollback. Không thay tổng tiền, snapshot hoặc dữ liệu giao hàng. Các quán tạm ngừng/đóng cửa vẫn có thể xử lý đơn đã tồn tại; điều kiện nhận đơn mới được kiểm tra trong create_order.
 
-Service sở hữu commit/rollback nên không ghép các thay đổi không liên quan vào cùng session. Service tạo đơn ghi lịch sử pending cùng lúc tạo đơn; transition_order không tự bổ sung lịch sử cũ còn thiếu. Chưa có UI hoặc kiểm chứng khóa hàng cạnh tranh trên PostgreSQL.
+Service sở hữu commit/rollback nên không ghép các thay đổi không liên quan vào cùng session. Service tạo đơn ghi lịch sử pending cùng lúc tạo đơn; transition_order không tự bổ sung lịch sử cũ còn thiếu. Tranh chấp chuyển trạng thái, làm mới stale ORM state (`populate_existing=True`) và rollback nguyên tử đã được kiểm chứng ở tầng service trên PostgreSQL 16 thật (`tests/test_postgresql_order_transitions.py`); chưa có giao diện xử lý đơn vendor trên frontend.
 
 ## Model đánh giá món đã bổ sung
 
@@ -217,9 +217,120 @@ python -m alembic check
 
 `migration_support.py` so sánh các giá trị mặc định JSON dạng literal khi kiểm tra schema PostgreSQL, tránh phép so sánh bằng không được hỗ trợ cho kiểu `json`. Các kiểu dữ liệu khác vẫn do Alembic so sánh.
 
-Đã kiểm thử nâng/hạ/nâng lại, schema lệch model, dữ liệu/constraint trên DB tạo từ migration và sinh SQL PostgreSQL offline. Chưa chạy PostgreSQL hoặc Docker thực tế trong môi trường này. Các bài test chỉ dùng DB tạm. Hạ về `base` sẽ xóa các bảng và dữ liệu, chỉ dùng trên DB kiểm thử có thể bỏ; không chạy trên DB cần giữ dữ liệu.
+Đã kiểm thử nâng/hạ/nâng lại, schema lệch model, dữ liệu/constraint trên cả SQLite tạm (`tests/test_migrations.py`) lẫn PostgreSQL 16 thật qua database tạm cô lập (`tests/test_postgresql_migrations.py`, `tests/test_postgresql_constraints.py`). Các bài test chỉ dùng DB tạm và không tác động tới database ứng dụng `viviet`. Hạ về `base` sẽ xóa các bảng và dữ liệu, chỉ dùng trên DB kiểm thử có thể bỏ; không chạy trên DB cần giữ dữ liệu.
 
 Khi revision đã được commit/áp dụng, thay đổi schema bằng revision kế tiếp thay vì sửa hoặc sinh lại `001`. Xem hướng dẫn cài đặt để chạy migration local/Docker. [ERD](../../docs/ERD.md) và [từ điển dữ liệu](../../docs/TU_DIEN_DU_LIEU.md) ở F.7 đối chiếu đủ 15 bảng, các cột và ràng buộc hiện có.
+
+## Liveness, Readiness và Kiểm thử Infrastructure
+
+### Liveness và Database Readiness
+
+- `GET /health`: trả HTTP `200` `{"status": "ok"}`, chỉ kiểm tra FastAPI liveness và không truy vấn database.
+- `GET /ready`: không yêu cầu JWT, thực hiện truy vấn đọc `SELECT 1` qua `app.database.engine` (không thay đổi dữ liệu):
+  - Trả HTTP `200` và `{"status": "ready", "database": "ok"}` khi database khả dụng.
+  - Trả HTTP `503` và `{"status": "not_ready", "database": "unavailable"}` khi gặp `SQLAlchemyError` (không lộ credentials hay raw exception).
+  - `/ready` chỉ xác nhận khả năng kết nối database, không chứng minh schema đã migrate hoặc toàn bộ API nghiệp vụ hoạt động. Vite dev server hiện chưa proxy `/ready`.
+- `POSTGRES_CONNECT_TIMEOUT` (mặc định `3` giây, hợp lệ `2`–`30` giây): chỉ áp dụng cho PostgreSQL `psycopg2` (không áp dụng cho SQLite), chỉ giới hạn thời gian thiết lập kết nối — không phải hard deadline cho toàn bộ HTTP request, không đặt `statement_timeout` và không đổi `pool_timeout`.
+
+### Kiểm thử Infrastructure (không cần PostgreSQL/Docker)
+
+Bốn file unit/API test kiểm tra cấu hình, liveness, readiness và timeout không cần PostgreSQL thật:
+
+- `tests/test_config.py`: đường dẫn `.env`, `DATA_DIR` trên local/Docker và validate `Settings`.
+- `tests/test_health.py`: `/health`, `X-Request-ID`, error envelope, CORS, `database_url`.
+- `tests/test_readiness.py`: unit test `check_database_readiness()` và API test `GET /ready` (`200`/`503`, an toàn log/response).
+- `tests/test_database_timeout.py`: `build_connect_args()` cho PostgreSQL `psycopg2`, độ ưu tiên `connect_args` và tương thích SQLite.
+
+### PostgreSQL Integration Tests
+
+Bộ kiểm thử tự động còn lại trong `tests/` chủ yếu dùng SQLite tạm để chạy nhanh và độc lập. Để kiểm chứng thực tế với PostgreSQL 16 local (xem [hướng dẫn chạy PostgreSQL bằng Docker](../../docs/HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash)), backend tách rõ **2 nhóm integration tests** (tổng 10 modules gắn marker `postgresql` và opt-in qua `RUN_POSTGRES_TESTS=1`) cùng 1 bộ unit tests cho safety guard:
+
+- **Nhóm A – Infrastructure PostgreSQL tests (2 modules, chỉ đọc trên cấu hình DB ứng dụng):**
+  - `tests/test_postgresql_connection.py`: dialect/driver, kết nối thật, `SELECT 1`, phiên bản major 16, `SessionLocal`, vòng đời `get_db` và rollback transaction đọc.
+  - `tests/test_postgresql_readiness.py`: `check_database_readiness()`, `GET /ready` (`200`), kiểm tra không rò rỉ connection qua các lần gọi tuần tự, lỗi xác thực thật (`503`) bằng temporary engine và khôi phục engine. *(Lưu ý: negative authentication test có thể ghi log xác thực thất bại trong PostgreSQL local.)*
+- **Nhóm B – Isolated Backend Core PostgreSQL tests (8 modules, tạo/migrate/ghi/xóa trên DB tạm cô lập):**
+  - `tests/test_postgresql_fixture.py`: xác minh fixture cô lập PostgreSQL 16 rỗng và dọn DB tạm sau thoát bình thường hoặc exception.
+  - `tests/test_postgresql_migrations.py`: `alembic upgrade head`, đối chiếu reflection 15 bảng với `Base.metadata`, `alembic check` (gồm JSON defaults), phát hiện drift cố ý, ORM persistence, `upgrade head` lặp và `downgrade base` → `upgrade head`.
+  - `tests/test_postgresql_constraints.py`: thực thi PK/UNIQUE (`23505`), FK đơn và đủ 3 composite FK (`23503`), CHECK (`23514`), NOT NULL (`23502`), `ON DELETE RESTRICT`, đủ 2 `ON DELETE CASCADE` và rollback/phục hồi transaction.
+  - `tests/test_postgresql_order_idempotency.py`: cạnh tranh tạo đơn cùng khách/cùng key/cùng payload, khác payload, khác khách (kích hoạt `23505` recovery), đảo thứ tự món và rollback nguyên tử khi ghi lịch sử lỗi.
+  - `tests/test_postgresql_order_transitions.py`: cạnh tranh hủy/xác nhận/từ chối/xác nhận trùng, chuyển trạng thái tương thích tuần tự, làm mới stale ORM state (`populate_existing=True`) và rollback nguyên tử trạng thái/lịch sử.
+  - `tests/test_postgresql_reviews_concurrency.py`: cạnh tranh đánh giá trùng, đánh giá đồng thời nhiều món, tranh chấp giữa `create_review()` và `transition_order(..., COMPLETED)`, và rollback CHECK `23514`.
+  - `tests/test_postgresql_preferences_concurrency.py`: tạo hồ sơ khẩu vị lần đầu đồng thời, cập nhật full replacement đồng thời, cô lập giữa hai customer và rollback CHECK `23514`.
+  - `tests/test_postgresql_tracking_concurrency.py`: batch giống hệt (recovery `23505`), cùng `event_id` khác payload, va chạm cross-customer, batch giao nhau một phần, tranh chấp `IMPRESSION`/`CLICK`, nhất quán `displayed_at`, rollback batch & `displayed_at`, và hai batch độc lập đồng thời.
+- **Safety guard unit tests (không cần PostgreSQL thật):** `tests/test_postgres_test_support.py` kiểm thử 80 trường hợp validate URL, `libpq` env guards, xác minh Docker Compose local, đặt tên DB tạm, OID ownership và cleanup bằng mock; chạy độc lập với nhóm PostgreSQL integration tests.
+
+#### Điều kiện tiên quyết và an toàn dữ liệu
+
+- PostgreSQL 16 local đang chạy (native loopback hoặc container `db` trong `nhom14-65httt/docker-compose.yml`), môi trường `.venv` đã cài đủ dependencies và `.env` cấu hình URL local hợp lệ (`postgresql://` hoặc `postgresql+psycopg2://` trên `localhost`/`127.0.0.1`/`::1`, không query parameters, không đặt biến ghi đè `libpq` như `PGHOST`, `PGPORT`, `PGDATABASE`, `PGSERVICE`, `PGOPTIONS`, ...).
+- Tài khoản PostgreSQL local cần có quyền `CREATE DATABASE` và quyền xóa database tạm do chính fixture tạo (không hướng dẫn cấp `SUPERUSER` hay tự động thay đổi role).
+- **Opt-in bắt buộc:** marker `postgresql` đã đăng ký trong `pyproject.toml`; toàn bộ 10 integration modules mặc định bị **skip** nếu `RUN_POSTGRES_TESTS` khác `"1"`. Khi đã opt-in mà sai cấu hình hoặc không xác minh được máy chủ PostgreSQL 16 local, fixture sẽ **fail closed** (không fallback SQLite).
+- Không chạy các bài test nhóm B lên remote database hoặc database ứng dụng `viviet`.
+
+#### Vòng đời database tạm (`postgres_test_db` & `postgres_migrated_db`)
+
+1. Xác minh opt-in `RUN_POSTGRES_TESTS=1`, validate URL local và danh tính máy chủ PostgreSQL 16 (loopback trực tiếp hoặc xác minh read-only Docker context local + container `db` thuộc đúng Compose project + cổng publish loopback + khớp `inet_server_addr()`).
+2. Sinh tên DB tạm duy nhất `viviet_test_<uuid4 hex>` (≤ 63 byte, từ chối mọi tên hệ thống/ứng dụng), chạy `CREATE DATABASE ... TEMPLATE template0` và lưu `oid` từ `pg_database`.
+3. `postgres_migrated_db` ràng buộc tạm `settings.DATABASE_URL` trong phạm vi hẹp `MonkeyPatch.context()` để chạy `alembic upgrade head` trên đúng DB tạm rồi khôi phục ngay `settings.DATABASE_URL`.
+4. Mỗi test chạy cô lập hoàn toàn ở function scope, đóng hết `Session`/`Connection` trước teardown.
+5. Trong `finally`, fixture đóng `test_engine`, xác minh lại `oid` khớp trong `pg_database` rồi chạy `DROP DATABASE` thuần (không dùng `WITH (FORCE)` hay `pg_terminate_backend`). Nếu teardown thất bại do còn kết nối mở, dừng lại và kiểm tra nguyên nhân thay vì xóa cưỡng bức hoặc xóa hàng loạt mọi database `viviet_test_*`.
+
+#### Kiến trúc kiểm thử đồng thời (bài học Commit 30–33)
+
+- Vì engine kiểm thử dùng `NullPool`, mỗi worker phải mở `with engine.connect() as conn:`, thiết lập `SET SESSION statement_timeout` và `SET SESSION lock_timeout` cục bộ trên connection đó (thuộc test harness, không phải global production timeout), đọc `SELECT pg_backend_pid()`, gọi `conn.commit()`, rồi bind `with Session(bind=conn) as session:` để giữ ổn định physical connection và backend PID xuyên suốt service call.
+- Tranh chấp khóa hàng (`SELECT ... FOR UPDATE`) được chứng minh xác định bằng `Event`/`Barrier`, listener `before_cursor_execute`/`after_cursor_execute` gắn đúng `Connection`, và truy vấn read-only `pg_blocking_pids()` trên observer connection độc lập, kết hợp xác minh SQLSTATE (`23505`, `23503`, `23514`, `23502`), đối chiếu trạng thái đã commit bằng `Session` mới và đóng toàn bộ worker trước khi gỡ event listener.
+
+#### Lệnh chạy kiểm thử (Makefile và pytest trực tiếp)
+
+Từ thư mục `nhom14-65httt/` với **GNU Make** (trên Windows Git Bash thêm `SHELL=bash` và kích hoạt `.venv` trước, xem [hướng dẫn cài đặt](../../docs/HUONG_DAN_CAI_DAT.md#sử-dụng-gnu-make-và-kiểm-thử-smoke-docker)):
+
+| Lệnh Make | Phạm vi |
+| :--- | :--- |
+| `make test-infra` | 4 bộ test hạ tầng backend không cần PostgreSQL/Docker |
+| `make test-readiness` | Unit & API tests cho database readiness |
+| `make test-postgres` | Nhóm A: 2 modules hạ tầng PostgreSQL (`connection`, `readiness`) |
+| `make test-postgres-schema` | Nhóm B: `fixture`, `migrations`, `constraints` |
+| `make test-postgres-orders` | Nhóm B: `order_idempotency`, `order_transitions` |
+| `make test-postgres-reviews` | Nhóm B: `reviews_concurrency` |
+| `make test-postgres-preferences` | Nhóm B: `preferences_concurrency` |
+| `make test-postgres-tracking` | Nhóm B: `tracking_concurrency` |
+| `make test-postgres-core` | Nhóm B: toàn bộ 8 modules Backend Core trong 1 tiến trình pytest (runtime dài) |
+| `make test-postgres-all` | Toàn bộ 10 modules PostgreSQL (nhóm A + nhóm B) trong 1 tiến trình pytest (runtime dài) |
+
+Ví dụ chạy focused targets trong Git Bash (từ `nhom14-65httt/`):
+
+```bash
+source src/backend/.venv/Scripts/activate
+make SHELL=bash test-postgres-schema
+make SHELL=bash test-postgres-orders
+make SHELL=bash test-postgres-reviews
+make SHELL=bash test-postgres-preferences
+make SHELL=bash test-postgres-tracking
+```
+
+*(Các target tổng hợp `test-postgres-core` và `test-postgres-all` tạo và migrate nhiều database tạm tuần tự nên thời gian chạy dài hơn; chỉ nên chạy khi nghiệm thu đợt lớn thay vì mỗi lần sửa nhỏ.)*
+
+Chạy trực tiếp bằng Python khi không có GNU Make (từ `nhom14-65httt/src/backend/`):
+
+```bash
+# Git Bash:
+source .venv/Scripts/activate
+python -m pytest tests/test_postgres_test_support.py -q
+python -m pytest tests/ -m "not postgresql" -q
+RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_connection.py tests/test_postgresql_readiness.py -v
+RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_migrations.py tests/test_postgresql_constraints.py -v
+```
+
+```powershell
+# PowerShell:
+.\.venv\Scripts\python.exe -m pytest tests/test_postgres_test_support.py -q
+$prev = $env:RUN_POSTGRES_TESTS
+try {
+    $env:RUN_POSTGRES_TESTS = '1'
+    .\.venv\Scripts\python.exe -m pytest tests/test_postgresql_order_idempotency.py tests/test_postgresql_order_transitions.py -v
+} finally {
+    if ($null -eq $prev) { Remove-Item Env:RUN_POSTGRES_TESTS -ErrorAction SilentlyContinue } else { $env:RUN_POSTGRES_TESTS = $prev }
+}
+```
 
 ## Phạm vi dự kiến
 

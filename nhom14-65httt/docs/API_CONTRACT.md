@@ -20,6 +20,23 @@ Nghiệp vụ đơn hàng dùng state machine E.2 và API COD ở F.10.5 bên d�
 - Lỗi theo dạng `{"error":{"code":"...","message":"...","details":{}}}`. Với 422, `details` là danh sách trường lỗi; không chứa giá trị input hoặc body mật khẩu. Mọi response có `X-Request-ID`.
 - Response đăng nhập/refresh có `Cache-Control: no-store`. Lỗi xác thực 401 có `WWW-Authenticate: Bearer`.
 
+## Liveness và Readiness (không dùng prefix `/api/v1`)
+
+Hai endpoint hạ tầng được mount trực tiếp ở root (`http://localhost:8000`) và gắn tag `health` trong OpenAPI (`/docs`):
+
+| Method | Đường dẫn | Quyền | Phản hồi |
+| :--- | :--- | :--- | :--- |
+| GET | `/health` | Công khai | HTTP `200`: `{"status": "ok"}` — chỉ kiểm tra FastAPI liveness, không truy vấn database |
+| GET | `/ready` | Công khai (không yêu cầu JWT) | HTTP `200`: `{"status": "ready", "database": "ok"}` khi `SELECT 1` thành công; HTTP `503`: `{"status": "not_ready", "database": "unavailable"}` khi kết nối DB thất bại |
+
+Chi tiết hợp đồng `/ready` (đối chiếu `app/main.py` và `app/database.py`):
+
+- Thực thi truy vấn chỉ đọc `SELECT 1` qua `app.database.engine` (không ghi dữ liệu nghiệp vụ).
+- Response `503` được trả trực tiếp qua `JSONResponse` (không bọc error envelope nghiệp vụ `{"error": ...}`), đồng thời khai báo ví dụ `503` trong OpenAPI; không bao giờ trả credentials hoặc raw database exception.
+- Chỉ xác nhận khả năng kết nối database tại thời điểm gọi; **không** chứng minh schema đã migrate hay toàn bộ business APIs hoạt động.
+- Không đồng nhất với Docker healthcheck của service `backend` (Docker healthcheck hiện gọi `GET /health`).
+- Vite dev server hiện proxy `/api` và `/health`, chưa cấu hình proxy cho `/ready`. Xem thêm tại [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure).
+
 ## `POST /auth/register`
 
 Không cần token. Tạo tài khoản và trả UserOut, không tự đăng nhập.
@@ -426,7 +443,7 @@ Quán phải approved, đang mở theo giờ Việt Nam và bật accepting_orde
 
 UNIQUE idempotency_key toàn hệ thống. Cùng khách, cùng nội dung trong vòng **dưới 24 giờ** kể từ tạo trả 200 với đơn đã có và trạng thái hiện tại; không tạo dòng món/lịch sử mới, không kiểm tra lại giá/khả dụng hiện tại. Hash payload gồm restaurant_id, items, địa chỉ đã trim, tọa độ và session_id; thứ tự các dòng món không ảnh hưởng. Giá kỳ vọng/số lượng/địa chỉ/session thay đổi là nội dung khác. Tọa độ -0 và 0 được coi như nhau.
 
-Key của khách khác hoặc payload khác trả 409 IDEMPOTENCY_CONFLICT, không tiết lộ đơn cũ. Từ đúng mốc 24 giờ trả 409 IDEMPOTENCY_EXPIRED; không xóa/reuse key hoặc tạo thêm đơn. Client phải kiểm tra lịch sử trước khi chủ động đặt mới bằng key mới. Lỗi trước commit không tiêu thụ key. Khóa hàng khách/quán/món khi DB hỗ trợ và UNIQUE bảo vệ khi ghi cạnh tranh; kiểm thử hiện có mô phỏng tranh chấp, chưa xác nhận chạy đồng thời PostgreSQL thực tế.
+Key của khách khác hoặc payload khác trả 409 IDEMPOTENCY_CONFLICT, không tiết lộ đơn cũ. Từ đúng mốc 24 giờ trả 409 IDEMPOTENCY_EXPIRED; không xóa/reuse key hoặc tạo thêm đơn. Client phải kiểm tra lịch sử trước khi chủ động đặt mới bằng key mới. Lỗi trước commit không tiêu thụ key. Khóa hàng khách/quán/món khi DB hỗ trợ và UNIQUE bảo vệ khi ghi cạnh tranh; hành vi idempotency, khóa hàng và rollback tạo đơn đã được kiểm chứng ở tầng service trên PostgreSQL 16 thật (xem [README backend](../src/backend/README.md#postgresql-integration-tests) và [tổng kết Backend Core](TIEN_DO_TRIEN_KHAI.md#tổng-kết-đợt-hoàn-thiện-backend-core--database--commit-2634)).
 
 ### Đọc và xử lý đơn
 
@@ -449,7 +466,7 @@ PATCH reject nhận `{"reason":"Hết nguyên liệu"}`, trim 1–500; các PATC
 | 409 | INVALID_STATE_TRANSITION / ORDER_STATE_CHANGED | Sai thứ tự hoặc trạng thái thay đổi cạnh tranh |
 | 422 | VALIDATION_ERROR | Body/query/path sai giới hạn/kiểu hoặc thiếu/thừa trường |
 
-Schema vẫn revision 001. API review được mô tả ở F.10.6; frontend F.12.4 có giỏ một quán, F.12.5 có `/checkout` customer gọi POST với expected_price, session/key UUID v4 và xác nhận địa chỉ/tọa độ. Retry lỗi chưa rõ kết quả giữ nguyên payload/key; 201/200 dùng OrderDetail từ server. Khi giá đổi yêu cầu khách đồng ý giá mới rồi gửi lại, không tự đặt; key conflict/expired có bước xem đơn gần đây và xác nhận trước khi bỏ yêu cầu cũ. Payload chờ lưu trong sessionStorage theo customer, localStorage chỉ giữ key. Frontend F.12.6 có /orders, /orders/:id cho customer, polling 15 giây khi tab hiện và đơn còn xử lý, PATCH hủy pending có xác nhận; lỗi hủy sẽ GET lại trạng thái. Chưa có giao diện xử lý đơn vendor hoặc thu phí trực tuyến. Backend vẫn kiểm tra khả dụng và tạo snapshot; chưa cam kết khóa hàng PostgreSQL trước khi kiểm chứng môi trường thật.
+Schema vẫn revision 001. API review được mô tả ở F.10.6; frontend F.12.4 có giỏ một quán, F.12.5 có `/checkout` customer gọi POST với expected_price, session/key UUID v4 và xác nhận địa chỉ/tọa độ. Retry lỗi chưa rõ kết quả giữ nguyên payload/key; 201/200 dùng OrderDetail từ server. Khi giá đổi yêu cầu khách đồng ý giá mới rồi gửi lại, không tự đặt; key conflict/expired có bước xem đơn gần đây và xác nhận trước khi bỏ yêu cầu cũ. Payload chờ lưu trong sessionStorage theo customer, localStorage chỉ giữ key. Frontend F.12.6 có /orders, /orders/:id cho customer, polling 15 giây khi tab hiện và đơn còn xử lý, PATCH hủy pending có xác nhận; lỗi hủy sẽ GET lại trạng thái. Chưa có giao diện xử lý đơn vendor hoặc thu phí trực tuyến. Khóa hàng đặt đơn và chuyển trạng thái ở tầng service đã được kiểm chứng trên PostgreSQL 16 thật; kiểm thử HTTP API (`TestClient`) vẫn chạy trên SQLite tạm và chưa chạy full browser E2E trên PostgreSQL.
 
 ## Đánh giá món đã mua — F.10.6
 
@@ -463,7 +480,7 @@ Schema vẫn revision 001. API review được mô tả ở F.10.6; frontend F.1
 
 Chỉ người mua đúng đơn ở trạng thái completed mới gửi được; món phải là OrderItem của **đơn đó**. Đơn ngoài quyền hoặc không tồn tại trả cùng 404, món không thuộc đơn trả 404; đơn chưa completed trả 409 `ORDER_NOT_COMPLETED`. Mỗi cặp order_id/menu_item_id được đánh giá tối đa một lần, gửi lại trả 409 `REVIEW_ALREADY_EXISTS` kể cả khi thay nội dung. Món có thể được đánh giá lại sau một đơn mua khác. API ghi cờ mô phỏng false; không liên quan feedback phù hợp của gợi ý.
 
-Response gồm `id`, `order_id`, `menu_item_id`, `snapshot_name`, `snapshot_price`, `rating`, `comment`, `created_at`. Tên/giá lấy từ OrderItem lúc mua, không bị đổi khi quán sửa thực đơn/ngừng bán. Không trả actor/user_id hoặc cờ mô phỏng. Review được lưu cùng transaction, rollback khi lỗi; UNIQUE ghép và FK ghép ở revision 001 bảo vệ chống trùng/món chưa mua ở tầng DB. Kiểm thử dùng SQLite tạm; chưa kiểm chứng PostgreSQL cạnh tranh thực tế. Frontend F.12.7 đã có ReviewForm trong chi tiết đơn completed: POST theo từng món, chỉ hiện thành công từ response hợp lệ, trùng trả thông báo trung lập và khóa gửi. Chưa có API liệt kê/đọc lại/sửa/xóa review; sau reload UI không biết sẵn review cũ và không tự hiển thị điểm/nhận xét chưa đọc được.
+Response gồm `id`, `order_id`, `menu_item_id`, `snapshot_name`, `snapshot_price`, `rating`, `comment`, `created_at`. Tên/giá lấy từ OrderItem lúc mua, không bị đổi khi quán sửa thực đơn/ngừng bán. Không trả actor/user_id hoặc cờ mô phỏng. Review được lưu cùng transaction, rollback khi lỗi; UNIQUE ghép và FK ghép ở revision 001 bảo vệ chống trùng/món chưa mua ở tầng DB. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; hành vi cạnh tranh đánh giá trùng, đánh giá đồng thời nhiều món, tranh chấp review/completion và rollback CHECK trên PostgreSQL 16 thật đã được kiểm chứng ở tầng service (`test_postgresql_reviews_concurrency.py`). Frontend F.12.7 đã có ReviewForm trong chi tiết đơn completed: POST theo từng món, chỉ hiện thành công từ response hợp lệ, trùng trả thông báo trung lập và khóa gửi. Chưa có API liệt kê/đọc lại/sửa/xóa review; sau reload UI không biết sẵn review cũ và không tự hiển thị điểm/nhận xét chưa đọc được.
 
 ## Hồ sơ khẩu vị — F.10.7
 
@@ -481,7 +498,7 @@ GET và PUT `/api/v1/preferences/` yêu cầu access token vai trò `customer`. 
 
 PUT yêu cầu đủ năm trường. Hai mức là số nguyên JSON: spice_level 0–3 (không/ít/vừa/rất cay), exploration_level 0–2 (món quen/cân bằng/khám phá); không nhận Boolean, thập phân hoặc chuỗi số. Ba danh sách cho phép rỗng, mỗi danh sách tối đa 100 chuỗi, mỗi chuỗi sau trim dài 1–100 ký tự. Loại trùng không phân biệt hoa/thường; vùng miền giữ cách viết đầu tiên, nguyên liệu chuyển chữ thường. Danh sách 101 phần tử bị từ chối dù trùng nhau. Trường thừa/thiếu, phần tử rỗng/sai kiểu và mức sai trả 422 `VALIDATION_ERROR`. GET/PUT chỉ trả đúng năm trường.
 
-Ghi năm câu trả lời cùng transaction, rollback khi lỗi; khóa hàng User và Preference khi DB hỗ trợ. PK user_id bảo đảm tối đa một hồ sơ; tranh chấp tạo lần đầu được xử lý sau rollback. Chưa kiểm tra danh sách thích/tránh giao nhau; lọc món cần tránh thuộc pipeline gợi ý riêng. API không lưu tọa độ hoặc lịch sử đồng ý điều khoản. Frontend F.12.1 đã có PreferencePage tại `/onboarding/taste`, lấy hồ sơ từ GET và gửi đủ năm câu qua PUT; checkbox đồng ý chỉ kiểm tra ở client, không gửi trường thêm vào API.
+Ghi năm câu trả lời cùng transaction, rollback khi lỗi; khóa hàng User và Preference khi DB hỗ trợ. PK user_id bảo đảm tối đa một hồ sơ; tranh chấp tạo lần đầu được xử lý sau rollback. Hành vi tạo lần đầu đồng thời, full replacement, cô lập giữa các customer và rollback CHECK đã được kiểm chứng ở tầng service trên PostgreSQL 16 thật (`test_postgresql_preferences_concurrency.py`), trong khi kiểm thử HTTP API (`TestClient`) vẫn chạy trên SQLite tạm. Chưa kiểm tra danh sách thích/tránh giao nhau; lọc món cần tránh thuộc pipeline gợi ý riêng. API không lưu tọa độ hoặc lịch sử đồng ý điều khoản. Frontend F.12.1 đã có PreferencePage tại `/onboarding/taste`, lấy hồ sơ từ GET và gửi đủ năm câu qua PUT; checkbox đồng ý chỉ kiểm tra ở client, không gửi trường thêm vào API.
 
 ## Ghi nhận sự kiện tương tác — F.10.8
 
@@ -523,4 +540,4 @@ Sự kiện mới chỉ được nhận nếu `occurred_at` nằm trong 24 giờ
 | 409 | `IMPRESSION_NOT_DISPLAYED` / `EVENT_ID_CONFLICT` | Chưa hiển thị trước click/feedback; dùng lại ID khác nội dung hoặc xung đột ghi |
 | 422 | `VALIDATION_ERROR` | Body, UUID, mã sự kiện, ngữ cảnh hoặc số lượng sai |
 
-API sinh request/danh sách gợi ý và giao diện gửi sự kiện sẽ tích hợp ở phần riêng; API này chỉ tiếp nhận request đã được tạo hợp lệ. `session_id` hiện là mã tương quan, chưa có bảng Session hoặc endpoint quản lý trạng thái phiên. Không đổi migration `001`. Kiểm thử hiện dùng SQLite tạm; chưa xác nhận hành vi cạnh tranh trên PostgreSQL thực tế.
+API sinh request/danh sách gợi ý và giao diện gửi sự kiện sẽ tích hợp ở phần riêng; API này chỉ tiếp nhận request đã được tạo hợp lệ. Không đổi migration `001`. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; hành vi deduplication, `IntegrityError` recovery (SQLSTATE `23505`), khóa hàng impression, nhất quán `displayed_at` và rollback batch nguyên tử đã được kiểm chứng ở tầng service trên PostgreSQL 16 thật (`test_postgresql_tracking_concurrency.py`, xem [tổng kết Backend Core](TIEN_DO_TRIEN_KHAI.md#tổng-kết-đợt-hoàn-thiện-backend-core--database--commit-2634)).
