@@ -87,7 +87,7 @@ Gán danh sách qua ORM sẽ bỏ khoảng trắng đầu/cuối và loại trù
 
 ## API ghi nhận tương tác
 
-`app/tracking/` có schema, service và POST `/api/v1/tracking/events` cho customer. Batch 1–100 sự kiện được ghi cùng transaction; `event_id` UUID v4 cho phép gửi lại cùng nội dung mà không tạo dòng trùng. Server đối chiếu chủ request, phiên và món trong danh sách gợi ý; chỉ ghi `displayed_at` khi nhận sự kiện `impression`. `session_id` là mã tương quan; chưa có bảng Session, endpoint quản lý trạng thái phiên hoặc kiểm tra cặp start/end. Xem [API contract F.10.8](../../docs/API_CONTRACT.md#ghi-nhận-sự-kiện-tương-tác--f108) và [từ điển sự kiện](../../docs/EVENT_CATALOG.md). API sinh gợi ý và giao diện phát sự kiện chưa có.
+`app/tracking/` có schema, service và POST `/api/v1/tracking/events` cho customer. Batch 1–100 sự kiện được ghi cùng transaction; `event_id` UUID v4 cho phép gửi lại cùng nội dung mà không tạo dòng trùng. Server đối chiếu chủ request, phiên và món trong danh sách gợi ý; chỉ ghi `displayed_at` khi nhận sự kiện `impression`. Xem [API contract F.10.8](../../docs/API_CONTRACT.md#ghi-nhận-sự-kiện-tương-tác--f108). API sinh gợi ý và giao diện phát sự kiện chưa có.
 
 ## Models quán và liên kết quản lý đã bổ sung
 
