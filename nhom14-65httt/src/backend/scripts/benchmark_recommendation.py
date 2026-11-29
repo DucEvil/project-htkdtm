@@ -1,0 +1,259 @@
+"""
+benchmark_recommendation.py – Đánh giá offline Precision@5 và độ trễ p95
+cho thuật toán content_v1 so với BaselineRecommender trên dữ liệu seed.
+
+Chạy từ thư mục src/backend:
+    python scripts/benchmark_recommendation.py
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import statistics
+import sys
+import time
+from pathlib import Path
+from typing import Dict, List, Set
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from app.ai.baseline import BaselineRecommender
+from app.ai.candidate_filter import CandidateFilter
+from app.ai.diversifier import Diversifier
+from app.ai.scorer import RecommendationScorer
+
+SEED_DIR = BACKEND_DIR.parent / "database" / "seed"
+
+# Tọa độ gốc: ĐH Thủy Lợi (175 Tây Sơn, Đống Đa, Hà Nội)
+BASE_LAT = 21.0084
+BASE_LNG = 105.8242
+
+
+def _load_json(filename: str) -> dict:
+    with (SEED_DIR / filename).open("r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def build_candidate_pool() -> List[dict]:
+    """Dựng danh sách menu_items_with_context từ JSON seed (20 quán, 200 món)."""
+    ing_data = _load_json("ingredients.json")
+    dishes_data = _load_json("canonical_dishes.json")
+    rest_data = _load_json("sample_restaurants.json")
+    menu_data = _load_json("sample_menu_items.json")
+
+    ing_code_to_name = {
+        item["id"]: item["name"].strip().lower()
+        for item in ing_data.get("common_ingredients", [])
+    }
+    dish_by_id = {d["id"]: d for d in dishes_data.get("canonical_dishes", [])}
+    rest_by_id = {r["id"]: r for r in rest_data.get("restaurants", [])}
+
+    # Gán id số nguyên và popularity mô phỏng cố định (seed=42) cho baseline
+    rng = random.Random(42)
+    rest_int_id = {rid: idx + 1 for idx, rid in enumerate(rest_by_id)}
+    dish_int_id = {did: idx + 1 for idx, did in enumerate(dish_by_id)}
+
+    pool: List[dict] = []
+    for idx, mi in enumerate(menu_data.get("menu_items", []), start=1):
+        rest = rest_by_id.get(mi["restaurant_id"])
+        dish = dish_by_id.get(mi["canonical_dish_id"])
+        if rest is None or dish is None:
+            continue
+
+        ing_names = [
+            ing_code_to_name.get(code, code) for code in dish.get("ingredients", [])
+        ]
+        # Lưu bản chuẩn hóa để CandidateFilter & FeatureEncoder sử dụng đồng nhất
+        pool.append(
+            {
+                "menu_item": {
+                    "id": idx,
+                    "name": mi["name"],
+                    "price": mi["price"],
+                    "is_available": mi.get("is_available", True),
+                },
+                "restaurant": {
+                    "id": rest_int_id[rest["id"]],
+                    "name": rest["name"],
+                    "latitude": rest["latitude"],
+                    "longitude": rest["longitude"],
+                    "delivery_radius_km": rest.get("delivery_radius_km", 5.0),
+                    "status": rest.get("status", "approved"),
+                    "is_accepting_orders": rest.get("is_accepting_orders", True),
+                },
+                "canonical_dish": {
+                    "id": dish_int_id[dish["id"]],
+                    "region": dish["region"],
+                    "spiciness_level": dish.get("spiciness_level", 0),
+                    "ingredients": ing_names,
+                    "allergens": dish.get("allergens", []),
+                },
+                "ingredients": ing_names,
+                "order_count": rng.randint(0, 120),
+                "view_count": rng.randint(10, 400),
+            }
+        )
+    return pool
+
+
+def build_test_profiles(n: int = 30) -> List[dict]:
+    """Sinh 30 hồ sơ khách hàng mô phỏng đa dạng vùng miền, độ cay và dị ứng."""
+    rng = random.Random(2026)
+    region_choices = [["north"], ["central"], ["south"], ["north", "central"], ["south", "north"]]
+    ing_pools = {
+        "north": ["thịt bò", "bánh phở", "thịt lợn", "bún tươi", "đậu phụ"],
+        "central": ["bún tươi", "thịt bò", "ớt", "tôm", "cá"],
+        "south": ["gạo / cơm", "thịt lợn", "tôm", "nước cốt dừa", "rau thơm (húng quế, ngò gai, kinh giới)"],
+    }
+    avoid_options = [[], ["peanut"], ["seafood"], ["beef"], ["pork"], ["gluten"]]
+
+    profiles: List[dict] = []
+    for i in range(n):
+        regions = region_choices[i % len(region_choices)]
+        primary_region = regions[0]
+        liked = rng.sample(ing_pools[primary_region], k=2)
+        avoided = avoid_options[i % len(avoid_options)]
+        # Tránh mâu thuẫn giữa liked và avoided
+        liked = [ing for ing in liked if ing not in avoided]
+
+        profiles.append(
+            {
+                "user_id": f"TEST_USER_{i + 1:02d}",
+                "lat": BASE_LAT + rng.uniform(-0.008, 0.008),
+                "lng": BASE_LNG + rng.uniform(-0.008, 0.008),
+                "regions": regions,
+                "spice_level": i % 4,
+                "liked_ingredients": liked,
+                "avoided_ingredients": avoided,
+            }
+        )
+    return profiles
+
+
+def flatten_for_ranking(filtered: List[dict]) -> List[dict]:
+    flat: List[dict] = []
+    for item in filtered:
+        mi = item["menu_item"]
+        rest = item["restaurant"]
+        canon = item["canonical_dish"]
+        flat.append(
+            {
+                "menu_item_id": mi["id"],
+                "restaurant_id": rest["id"],
+                "restaurant_name": rest["name"],
+                "canonical_dish_id": canon["id"],
+                "dish_name": mi["name"],
+                "price": mi["price"],
+                "distance_km": item["distance_km"],
+                "region": canon["region"],
+                "spiciness_level": canon["spiciness_level"],
+                "ingredients": item["ingredients"],
+                "allergens": canon.get("allergens", []),
+                "order_count": item.get("order_count", 0),
+                "view_count": item.get("view_count", 0),
+            }
+        )
+    return flat
+
+
+def is_relevant(item: dict, profile: dict) -> bool:
+    """
+    Tiêu chí relevant cho offline evaluation:
+      - Khớp vùng miền ưa thích CỦA user, VÀ
+      - Độ cay chênh lệch <= 1 cấp so với khẩu vị,
+      - Hoặc có ít nhất 1 nguyên liệu yêu thích + cùng vùng miền.
+    """
+    region_ok = item["region"] in profile["regions"]
+    spice_ok = abs(int(item["spiciness_level"]) - int(profile["spice_level"])) <= 1
+    ing_set: Set[str] = {s.lower() for s in item["ingredients"]}
+    liked_hit = any(ing.lower() in ing_set for ing in profile["liked_ingredients"])
+    return region_ok and (spice_ok or liked_hit)
+
+
+def percentile_95(values: List[float]) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    idx = min(len(ordered) - 1, int(0.95 * (len(ordered) - 1)))
+    return ordered[idx]
+
+
+def main() -> None:
+    pool = build_candidate_pool()
+    profiles = build_test_profiles(30)
+    scorer = RecommendationScorer()
+
+    content_p5_list: List[float] = []
+    baseline_p5_list: List[float] = []
+    latencies_ms: List[float] = []
+    allergen_leaks = 0
+
+    for prof in profiles:
+        t0 = time.perf_counter()
+
+        filtered = CandidateFilter.filter_candidates(
+            menu_items_with_context=pool,
+            user_lat=prof["lat"],
+            user_lng=prof["lng"],
+            max_radius_km=5.0,
+            avoided_ingredients=prof["avoided_ingredients"],
+            liked_regions=prof["regions"],
+        )
+        flat = flatten_for_ranking(filtered)
+        by_id = {c["menu_item_id"]: c for c in flat}
+
+        # content_v1
+        scored = scorer.score_candidates(flat, prof)
+        diversified = Diversifier.diversify(scored, top_k=5)
+        top_content = [by_id[c.menu_item_id] for c in diversified.items]
+
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        latencies_ms.append(elapsed_ms)
+
+        # Kiểm tra an toàn dị ứng
+        avoid_set = {a.lower() for a in prof["avoided_ingredients"]}
+        for item in top_content:
+            item_tags = {s.lower() for s in item["ingredients"] + item.get("allergens", [])}
+            if avoid_set & item_tags:
+                allergen_leaks += 1
+
+        # Baseline
+        top_base = BaselineRecommender.recommend(flat, top_k=5).items
+
+        if top_content:
+            rel_content = sum(1 for it in top_content if is_relevant(it, prof))
+            content_p5_list.append(rel_content / 5.0)
+        if top_base:
+            rel_base = sum(1 for it in top_base if is_relevant(it, prof))
+            baseline_p5_list.append(rel_base / 5.0)
+
+    avg_content_p5 = statistics.mean(content_p5_list)
+    avg_base_p5 = statistics.mean(baseline_p5_list)
+    diff_p5 = avg_content_p5 - avg_base_p5
+    p50_ms = statistics.median(latencies_ms)
+    p95_ms = percentile_95(latencies_ms)
+
+    print("=" * 60)
+    print("BÁO CÁO BENCHMARK GỢI Ý MÓN ĂN (30 HỒ SƠ TEST)")
+    print("=" * 60)
+    print(f"Candidate pool        : {len(pool)} món ăn từ 20 quán")
+    print(f"content_v1 Precision@5: {avg_content_p5:.4f} (Mục tiêu >= 0.60)")
+    print(f"Baseline   Precision@5: {avg_base_p5:.4f}")
+    print(f"Chênh lệch Precision@5: +{diff_p5:.4f} (Mục tiêu >= +0.05)")
+    print(f"Rò rỉ dị ứng          : {allergen_leaks} món")
+    print(f"Độ trễ p50            : {p50_ms:.2f} ms")
+    print(f"Độ trễ p95            : {p95_ms:.2f} ms (Mục tiêu < 2000 ms)")
+    print("=" * 60)
+
+    assert avg_content_p5 >= 0.60, f"Precision@5 chưa đạt >= 0.60: {avg_content_p5}"
+    assert diff_p5 >= 0.05, f"Chênh lệch so với baseline chưa đạt >= 0.05: {diff_p5}"
+    assert allergen_leaks == 0, f"Phát hiện rò rỉ dị ứng: {allergen_leaks}"
+    assert p95_ms < 2000.0, f"Độ trễ p95 vượt 2000 ms: {p95_ms}"
+    print("TẤT CẢ NGƯỠNG NGHIỆM THU ĐỀU ĐẠT!")
+
+
+if __name__ == "__main__":
+    main()
