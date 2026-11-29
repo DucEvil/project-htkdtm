@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
 from app.admin.router import router as admin_router
+from app.ai.router import router as ai_router
 from app.auth.router import router as auth_router
 from app.database import check_database_readiness
 from app.menu.router import router as menu_router
@@ -43,6 +44,7 @@ app.include_router(orders_router, prefix="/api/v1")
 app.include_router(reviews_router, prefix="/api/v1")
 app.include_router(preferences_router, prefix="/api/v1")
 app.include_router(tracking_router, prefix="/api/v1")
+app.include_router(ai_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["health"])
