@@ -585,3 +585,75 @@ Các hạng mục sau cần được audit trên source tree hiện tại để 
 - Rà soát transaction, foreign keys, constraints và indexes cho các luồng nghiệp vụ trọng yếu.
 - Kiểm thử tích hợp nghiệp vụ Auth, Authorization và Orders (bao gồm cạnh tranh/khóa hàng trên PostgreSQL).
 - Phối hợp tích hợp AI, seed/ViFoodRec và ETL/BI với các thành viên phụ trách.
+
+
+## Tổng kết đợt hoàn thiện Backend Core & Database – Commit 26–34
+
+Mục này tổng hợp kết quả đợt hoàn thiện Backend Core & Database (Commit 26–34 trên nhánh `Dinh-Van-Manh`, sau khi PR #16 của giai đoạn Infrastructure đã được merge vào `nhom14-65httt`). Các mốc lịch sử Infrastructure và F.5–F.12 phía trên được giữ nguyên phản ánh trạng thái tại từng thời điểm ghi nhận.
+
+### Truy vết commit Backend Core & Database (Commit 26–34)
+
+| Commit | Hash | Nội dung triển khai |
+| :--- | :--- | :--- |
+| Commit 26 | `6d552b1` | `fix(nhom14-65httt): ap dung connect timeout va dong engine trong alembic env` |
+| Commit 27 | `afcbc5a` | `feat(nhom14-65httt): xay dung fixture co lap database kiem thu postgres` |
+| Commit 28 | `92bbfd5` | `feat(nhom14-65httt): bo sung kiem thu alembic migration tren postgres thuc te` |
+| Commit 29 | `7766e0d` | `feat(nhom14-65httt): bo sung kiem thu rang buoc du lieu tren postgres thuc te` |
+| Commit 30 | `4c2d347` | `feat(nhom14-65httt): bo sung kiem thu idempotency va dat hang dong thoi tren postgres` |
+| Commit 31 | `fb1d136` | `feat(nhom14-65httt): bo sung kiem thu chuyen trang thai don hang dong thoi tren postgres` |
+| Commit 32 | `49cd29a` | `feat(nhom14-65httt): bo sung kiem thu danh gia va khau vi dong thoi tren postgres` |
+| Commit 33 | `9284217` | `feat(nhom14-65httt): bo sung kiem thu tracking transaction va concurrency tren postgres` |
+| Commit 34 | *(pending)* | `docs(nhom14-65httt): tong hop nghiem thu backend core va kiem thu postgres` |
+
+### Bằng chứng kiểm thử lịch sử (Commit 26–33)
+
+*(Các kết quả dưới đây là lịch sử nghiệm thu từng commit do Agent và developer xác nhận, tách biệt với các kiểm tra dry-run/collection/consistency thực hiện tại Commit 34 — không tính gộp các lần chạy lặp thành test mới):*
+
+| Commit | Phạm vi | Kết quả xác minh lịch sử | Nguồn bằng chứng |
+| :--- | :--- | :--- | :--- |
+| Commit 26 | `alembic/env.py` + `tests/test_migrations.py` | 30 passed (connect timeout + explicit `engine.dispose()`) | Agent trực tiếp chạy trong sandbox |
+| Commit 27 | `postgres_test_support.py`, `test_postgres_test_support.py`, `test_postgresql_fixture.py` | 80 safety unit tests passed (Agent); 30 existing migration tests regression (không tính test mới); 2 PostgreSQL 16 fixture runtime tests passed (sau sửa Docker bridge identity guard) | Agent (unit/Ruff) + Developer xác nhận runtime |
+| Commit 28 | `conftest.py` (`postgres_migrated_db`), `test_postgresql_migrations.py` | 8 PostgreSQL 16 migration runtime tests passed (`upgrade`, reflection 15 bảng, `alembic check`, drift, ORM types, repeated upgrade, `downgrade`/`upgrade` round-trip, isolation) | Developer xác nhận runtime |
+| Commit 29 | `test_postgresql_constraints.py` | 9 PostgreSQL 16 constraint runtime tests passed (tập hợp đại diện PK/UNIQUE, single & 3 composite FK, CHECK trọng yếu, NOT NULL, RESTRICT, 2 CASCADE, rollback) | Developer xác nhận runtime |
+| Commit 30 | `test_postgresql_order_idempotency.py` | Lần đầu 4 passed / 1 failed do test harness `NullPool` đổi physical connection/PID; sau khi sửa sang explicit `Connection` + `Session(bind=conn)`, 5 PostgreSQL 16 order idempotency/concurrency tests passed | Developer xác nhận runtime sau bản sửa |
+| Commit 31 | `test_postgresql_order_transitions.py` | 8 PostgreSQL 16 order state transition concurrency tests passed (cancel/confirm, confirm/reject, duplicate confirm, compatible transitions, stale ORM refresh, atomic rollback) | Developer xác nhận runtime |
+| Commit 32 | `test_postgresql_reviews_concurrency.py` (5) & `test_postgresql_preferences_concurrency.py` (4) | `9 passed, 1 warning in 205.41s`, exit code `0` (PASS ngay lần đầu) | Agent trực tiếp chạy qua official command approval |
+| Commit 33 | `test_postgresql_tracking_concurrency.py` (10) | `10 passed, 1 warning in 244.15s`, exit code `0` (PASS ngay lần đầu) | Agent trực tiếp chạy qua official command approval |
+
+### Phạm vi nghiệm thu Backend Core & Database
+
+- **Alembic & DB isolation:** đồng bộ `build_connect_args` và `engine.dispose()` trong `alembic/env.py`; fixture `postgres_test_db` và `postgres_migrated_db` với safety guard local/Docker Compose, OID ownership tracking và cleanup an toàn.
+- **Migration & Schema consistency:** kiểm chứng `upgrade head`, reflection 15 bảng OLTP, `alembic check` (gồm `migration_support.compare_server_default` cho JSON defaults), phát hiện drift cố ý, ORM types (`BIGINT`, `UUID`, `TIMESTAMPTZ`, `JSON`), repeated upgrade và `downgrade base` → `upgrade head`.
+- **Constraint enforcement:** kiểm chứng đại diện PK/UNIQUE (`23505`), single FK & đủ 3 composite FK (`23503`), CHECK trọng yếu (`23514`), NOT NULL (`23502`), `ON DELETE RESTRICT`, đủ 2 `ON DELETE CASCADE` và rollback/phục hồi kết nối.
+- **Transaction & Concurrency (tầng service):** Order idempotency & concurrent creation (gồm `23505` recovery & atomic rollback), Order state transitions (`FOR UPDATE`, `populate_existing=True` refresh, atomic rollback), Reviews concurrency (duplicate, multi-item, review vs completion, rollback), Preferences concurrency (first-time creation, full replacement, cross-user isolation, rollback), Tracking concurrency (identical-batch `23505` recovery, conflict, cross-customer isolation, partial-overlap rollback, impression/click contention, `displayed_at` consistency, atomic batch & `displayed_at` rollback).
+
+### Trạng thái Audit Findings (TASK 2.1)
+
+| Finding | Nội dung | Trạng thái | Ghi chú |
+| :--- | :--- | :--- | :--- |
+| `F-01` | Thiếu kiểm chứng Alembic migration trên PostgreSQL thật | **RESOLVED** | Đã xử lý trong phạm vi 8 migration tests + 9 constraint tests (Commit 28–29) |
+| `F-02` | `alembic/env.py` chưa dùng `build_connect_args` và chưa `engine.dispose()` | **RESOLVED** | Đã xử lý tại Commit 26 (`6d552b1`) |
+| `F-03` | Thiếu kiểm chứng transaction & concurrency trên PostgreSQL thật | **RESOLVED (phạm vi chính)** | Đã kiểm chứng Orders, Reviews, Preferences, Tracking tại Commit 30–33; còn residual limitations bên dưới (không tuyên bố toàn hệ thống deadlock-free) |
+| `F-04` | `API_CONTRACT.md` thiếu đặc tả `GET /ready` | **RESOLVED** | Đã bổ sung `/health` và `/ready` vào [API contract](API_CONTRACT.md#liveness-và-readiness-không-dùng-prefix-apiv1) tại Commit 34 |
+| `F-05` | Tiềm ẩn index dư thừa (`ix_order_items_order_id`, `ix_recommendation_impressions_request_id`, `ix_reviews_order_id`) | **DEFERRED** | Chưa xóa khi chưa có query plan / performance evidence |
+| `F-06` | `auth/service.py` xử lý rollback cho `SQLAlchemyError` tổng quát khi đăng ký | **DEFERRED TO AUTH PHASE** | Review transaction lifecycle trong giai đoạn Auth; chưa kết luận production defect |
+| `F-07` | Chưa có global `statement_timeout` production và chuẩn hóa migration template | **TECHNICAL DEBT / DEFERRED** | Không thay đổi cấu hình production trong đợt này |
+
+### Technical debt mới ghi nhận – Tracking lock-order inversion
+
+- **Phát hiện từ Commit 33 (static analysis):** Trong `app/tracking/service.py::ingest_events()`, các dòng `RecommendationImpression` được khóa bằng `SELECT ... FOR UPDATE` theo thứ tự xuất hiện của event trong `batch.events`. Hai batch đồng thời chứa cùng 2 impression theo thứ tự ngược nhau có khả năng tạo **lock-order inversion**.
+- **Trạng thái:** Potential concurrency issue qua phân tích tĩnh; **chưa có** runtime reproducer và **chưa xác nhận** PostgreSQL deadlock `SQLSTATE 40P01`.
+- **Đề xuất task riêng sau đợt này:** (1) tạo deterministic PostgreSQL reproducer; (2) xác minh lock cycle/deadlock thực tế; (3) thiết kế focused fix giữ nguyên ngữ nghĩa thứ tự xử lý `impression`/`click`/`feedback` (không sort máy móc toàn bộ `batch.events`); (4) bổ sung regression tests.
+
+### Giới hạn còn tồn tại
+
+- Chưa chạy full PostgreSQL regression cho toàn bộ >1.100 backend tests (HTTP `TestClient` tests hiện vẫn dùng SQLite tạm); chưa kiểm thử full browser E2E trên PostgreSQL thật.
+- Chưa chứng minh toàn hệ thống hoàn toàn thread-safe hoặc deadlock-free; chưa có performance/load test evidence.
+- Một số nhánh fallback `IntegrityError` bị ngăn bởi `FOR UPDATE` trên PostgreSQL (như duplicate-insert recovery của `create_review`/`save_preference` hoặc `ORDER_STATE_CHANGED` của `transition_order`) chưa được kích hoạt tự nhiên ở runtime PostgreSQL.
+- `StarletteDeprecationWarning` (`httpx` / `starlette.testclient`) là cảnh báo dependency có sẵn ngoài phạm vi Backend Core.
+- Bằng chứng dọn DB tạm dựa trên fixture teardown không lỗi (`DROP DATABASE` qua OID), không tương đương cuộc kiểm tra độc lập `pg_database` ngoài fixture; chưa có lượt rebuild Docker image mới trong Commit 34.
+
+### Bước tiếp theo
+
+- Mở Pull Request tích hợp nhánh `Dinh-Van-Manh` (Commit 26–34) vào `nhom14-65httt`.
+- Chuyển sang giai đoạn review/hardening **Auth & Authorization** (bao gồm `F-06`) và xử lý các hạng mục technical debt (`F-05`, `F-07`, tracking lock-order inversion) theo task riêng.

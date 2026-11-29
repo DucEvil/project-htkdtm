@@ -1,14 +1,25 @@
 .PHONY: help dev dev-db stop smoke-backend smoke-compose migrate migrate-new migrate-check migrate-status \
-        seed load-vifoodrec test test-infra test-postgres test-readiness etl lint-backend lint-frontend \
-        install-backend install-frontend build-frontend
+        seed load-vifoodrec test test-infra test-readiness test-postgres \
+        test-postgres-schema test-postgres-orders test-postgres-reviews test-postgres-preferences \
+        test-postgres-tracking test-postgres-core test-postgres-all \
+        etl lint-backend lint-frontend install-backend install-frontend build-frontend
 
 PYTHON ?= python
 BASH ?= bash
 IMAGE ?=
 
+POSTGRES_INFRA_TESTS := tests/test_postgresql_connection.py tests/test_postgresql_readiness.py
+POSTGRES_SCHEMA_TESTS := tests/test_postgresql_fixture.py tests/test_postgresql_migrations.py tests/test_postgresql_constraints.py
+POSTGRES_ORDER_TESTS := tests/test_postgresql_order_idempotency.py tests/test_postgresql_order_transitions.py
+POSTGRES_REVIEW_TESTS := tests/test_postgresql_reviews_concurrency.py
+POSTGRES_PREFERENCE_TESTS := tests/test_postgresql_preferences_concurrency.py
+POSTGRES_TRACKING_TESTS := tests/test_postgresql_tracking_concurrency.py
+POSTGRES_CORE_TESTS := $(POSTGRES_SCHEMA_TESTS) $(POSTGRES_ORDER_TESTS) $(POSTGRES_REVIEW_TESTS) $(POSTGRES_PREFERENCE_TESTS) $(POSTGRES_TRACKING_TESTS)
+POSTGRES_ALL_TESTS := $(POSTGRES_INFRA_TESTS) $(POSTGRES_CORE_TESTS)
+
 help: ## Hiển thị trợ giúp
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
+		awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-26s\033[0m %s\n", $$1, $$2}'
 
 # --- Docker ---
 dev: ## Khởi động toàn bộ (DB + backend + frontend)
@@ -57,8 +68,29 @@ test-infra: ## Chạy kiểm thử hạ tầng backend (không cần PostgreSQL/
 test-readiness: ## Chạy kiểm thử database readiness (unit và API)
 	cd src/backend && $(PYTHON) -m pytest tests/test_readiness.py -q
 
-test-postgres: ## Chạy kiểm thử tích hợp PostgreSQL thật (opt-in)
-	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest tests/test_postgresql_connection.py tests/test_postgresql_readiness.py -q
+test-postgres: ## Chạy kiểm thử tích hợp PostgreSQL hạ tầng (opt-in)
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_INFRA_TESTS) -q
+
+test-postgres-schema: ## Chạy kiểm thử fixture, Alembic migration và constraints trên PostgreSQL 16 (opt-in)
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_SCHEMA_TESTS) -q
+
+test-postgres-orders: ## Chạy kiểm thử Order idempotency và state transitions trên PostgreSQL 16 (opt-in)
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_ORDER_TESTS) -q
+
+test-postgres-reviews: ## Chạy kiểm thử Reviews concurrency trên PostgreSQL 16 (opt-in)
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_REVIEW_TESTS) -q
+
+test-postgres-preferences: ## Chạy kiểm thử Preferences concurrency trên PostgreSQL 16 (opt-in)
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_PREFERENCE_TESTS) -q
+
+test-postgres-tracking: ## Chạy kiểm thử Tracking transaction và concurrency trên PostgreSQL 16 (opt-in)
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_TRACKING_TESTS) -q
+
+test-postgres-core: ## Chạy toàn bộ 8 bộ kiểm thử Backend Core trên PostgreSQL 16 (opt-in)
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_CORE_TESTS) -q
+
+test-postgres-all: ## Chạy toàn bộ 10 bộ kiểm thử PostgreSQL (hạ tầng + Backend Core, opt-in)
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_ALL_TESTS) -q
 
 etl: ## Chạy ETL
 	$(if $(wildcard src/backend/app/etl/run_etl.py src/backend/app/etl/run_etl/__init__.py),docker compose exec backend python -m app.etl.run_etl,$(error Module app.etl.run_etl chua ton tai trong src/backend/app/etl/. Khong the chay etl))
