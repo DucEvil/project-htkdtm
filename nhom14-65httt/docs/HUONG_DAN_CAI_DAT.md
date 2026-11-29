@@ -143,7 +143,14 @@ docker compose exec backend python -m alembic check
 | `make test` / `make lint-backend` | Chạy toàn bộ pytest backend / kiểm tra Ruff local |
 | `make test-infra` | Chạy 4 bộ test hạ tầng backend không cần PostgreSQL/Docker |
 | `make test-readiness` | Chạy unit & API tests cho database readiness |
-| `make test-postgres` | Chạy 2 bộ PostgreSQL integration tests (tự bật `RUN_POSTGRES_TESTS=1`) |
+| `make test-postgres` | Chạy 2 bộ PostgreSQL integration tests hạ tầng (chỉ đọc trên cấu hình DB ứng dụng, tự bật `RUN_POSTGRES_TESTS=1`) |
+| `make test-postgres-schema` | Chạy 3 bộ test fixture, Alembic migration và constraints trên DB tạm PostgreSQL 16 |
+| `make test-postgres-orders` | Chạy 2 bộ test Order idempotency và state transitions trên DB tạm PostgreSQL 16 |
+| `make test-postgres-reviews` | Chạy bộ test Reviews concurrency trên DB tạm PostgreSQL 16 |
+| `make test-postgres-preferences` | Chạy bộ test Preferences concurrency trên DB tạm PostgreSQL 16 |
+| `make test-postgres-tracking` | Chạy bộ test Tracking transaction & concurrency trên DB tạm PostgreSQL 16 |
+| `make test-postgres-core` | Chạy toàn bộ 8 bộ test Backend Core trên DB tạm PostgreSQL 16 (runtime dài) |
+| `make test-postgres-all` | Chạy toàn bộ 10 bộ test PostgreSQL (2 hạ tầng + 8 Backend Core, runtime dài) |
 | `make smoke-backend` | Chạy smoke test trên backend Docker image độc lập (hỗ trợ `IMAGE=...`) |
 | `make smoke-compose` | Chạy smoke test tích hợp toàn bộ Docker Compose stack đang chạy |
 | `make migrate` / `make migrate-status` / `make migrate-check` | Nâng schema / xem revision / kiểm tra lệch schema trong container |
@@ -171,6 +178,20 @@ bash scripts/smoke_compose.sh
 - **Docker Compose smoke test** (`scripts/smoke_compose.sh`): yêu cầu stack đang chạy (không tự `up`/`stop`/`restart`), kiểm tra `db`/`backend`/`frontend`, đồng nhất cấu hình PostgreSQL, non-root user, kết nối SQLAlchemy thật (`SELECT 1`, `current_database()`, `current_user`), `GET /health`, `GET /ready`, frontend HTTP và Vite Proxy `/health`.
 
 Khi không có GNU Make, có thể chạy trực tiếp các bộ kiểm thử hạ tầng bằng Python (xem lệnh tương đương tại [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure)).
+
+### Kiểm thử nghiệm thu Backend Core trên PostgreSQL 16
+
+- **Điều kiện cần:** PostgreSQL 16 local đang chạy (`docker compose up -d db` hoặc cài native loopback), `.env` cấu hình đúng host local (`localhost`/`127.0.0.1`/`::1`), virtual environment `src/backend/.venv` đã cài đủ `requirements.txt` và `requirements-dev.txt`, và role PostgreSQL có quyền `CREATE DATABASE` để fixture tự tạo/xóa database tạm.
+- **Phân biệt hai nhóm test:**
+  - `make test-postgres` (2 modules hạ tầng) chỉ thực hiện truy vấn đọc trên cấu hình DB ứng dụng.
+  - Các target `test-postgres-schema`, `test-postgres-orders`, `test-postgres-reviews`, `test-postgres-preferences`, `test-postgres-tracking` (8 modules Backend Core) **có tạo/migrate/ghi/xóa** trên từng database tạm `viviet_test_<uuid4 hex>` riêng biệt, không chạm database ứng dụng `viviet` và không dùng dữ liệu thật.
+- **Opt-in:** toàn bộ 10 modules PostgreSQL mặc định bị skip khi `RUN_POSTGRES_TESTS` chưa đặt bằng `1`. Các target `make test-postgres*` tự đặt `RUN_POSTGRES_TESTS=1`; khi chạy trực tiếp bằng pytest cần đặt biến này trong Git Bash hoặc PowerShell (xem ví dụ chi tiết tại [README backend](../src/backend/README.md#postgresql-integration-tests)).
+- **Chạy focused vs aggregate:** ưu tiên chạy từng target nhỏ (`test-postgres-schema`, `test-postgres-orders`, ...) khi phát triển; chỉ chạy `test-postgres-core` hoặc `test-postgres-all` khi cần nghiệm thu tổng thể vì mỗi test tạo và migrate 1 database tạm riêng.
+- **Xử lý sự cố thường gặp:**
+  - *Lỗi kết nối / Docker identity guard:* kiểm tra `docker compose ps db`, `docker compose port db 5432` (phải bind trên `127.0.0.1`), đảm bảo không có biến ghi đè `PGHOST`/`PGPORT`/`PGSERVICE` hoặc remote Docker context.
+  - *Lỗi thiếu quyền `CREATE DATABASE`:* kiểm tra lại tài khoản DB local (không tự cấp `SUPERUSER` cho môi trường dùng chung).
+  - *Lỗi cleanup `DROP DATABASE`:* dừng lại kiểm tra session đang giữ kết nối thay vì dùng `DROP DATABASE ... WITH (FORCE)` hoặc `pg_terminate_backend`.
+- **Ghi chú tùy chọn cho Windows Antigravity:** nếu môi trường sandbox chặn PostgreSQL TCP, Docker Engine hoặc GNU Make, sử dụng cơ chế phê duyệt lệnh chính thức (command approval) cho đúng lệnh kiểm thử đã rà soát thay vì tắt sandbox toàn cục. Thành viên không dùng Antigravity chạy bình thường qua Git Bash hoặc PowerShell.
 
 ## Kiểm tra
 
