@@ -36,15 +36,16 @@ from app.ai.config import (
 )
 from app.ai.diversifier import Diversifier
 from app.ai.explainer import Explainer
-from app.ai.scorer import RecommendationScorer, ScoredCandidate
 from app.ai.schemas import (
     RecommendationRequestSchema,
     RecommendationResponseSchema,
     RecommendedItemSchema,
 )
+from app.ai.scorer import RecommendationScorer, ScoredCandidate
 from app.menu.models import CanonicalDish, MenuItem, MenuItemIngredient
 from app.orders.models import OrderItem
 from app.preferences.models import Preference
+from app.restaurants import service as restaurant_service
 from app.restaurants.models import Restaurant, RestaurantStatus
 from app.tracking.models import (
     EventType,
@@ -190,7 +191,7 @@ class RecommendationService:
 
     @staticmethod
     def _load_menu_context(db: Session) -> List[dict]:
-        """Truy vấn các MenuItem thuộc quán đã duyệt & đang nhận đơn."""
+        """Tải món đang bán tại quán đã duyệt, nhận đơn và đang mở cửa."""
         stmt = (
             select(MenuItem)
             .join(MenuItem.restaurant)
@@ -211,7 +212,10 @@ class RecommendationService:
         menu_items = db.scalars(stmt).all()
 
         context_list: List[dict] = []
+        now = restaurant_service.utcnow()
         for mi in menu_items:
+            if not restaurant_service.is_open(mi.restaurant, now):
+                continue
             link_ingredients = [
                 link.ingredient.name
                 for link in mi.ingredient_links
@@ -365,7 +369,7 @@ class RecommendationService:
                         request_id=request_uuid,
                         menu_item_id=item.menu_item_id,
                         rank=item.rank,
-                        displayed_at=now,
+                        displayed_at=None,
                         is_simulated=False,
                     )
                 )

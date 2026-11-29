@@ -26,7 +26,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.10.5 | Tạo đơn COD, idempotency và API đơn hàng | Có 11 thao tác API customer/vendor; UI customer ở F.12.5–F.12.6, vendor chưa có UI |
 | F.10.6 | Đánh giá món đã mua sau đơn hoàn tất | Có POST customer, 30 kiểm thử backend; ReviewForm ở F.12.7 |
 | F.10.7 | Hồ sơ khẩu vị năm câu hỏi | Có GET/PUT customer, 36 kiểm thử backend; PreferencePage ở F.12.1 |
-| F.10.8 | Tiếp nhận sự kiện tương tác | Có POST batch customer, 31 kiểm thử mới; chưa có API sinh gợi ý/UI |
+| F.10.8 | Tiếp nhận sự kiện tương tác | Có POST batch customer, idempotency và kiểm tra impression; API gợi ý backend đã có, UI gợi ý/tracking chưa có |
 | F.11.1 | Kiểu dữ liệu và API client công khai frontend | Có tám hàm đọc quán/món/danh mục/tìm kiếm, SearchPage dùng API ở F.12.2 |
 | F.11.2 | API client nghiệp vụ khách hàng | Có bảy hàm khẩu vị/đơn COD/đánh giá, UI đã nối ở F.12.1 và F.12.5–F.12.7 |
 | F.11.3 | API client chủ quán | Có 15 hàm hồ sơ/thực đơn/xử lý đơn; hồ sơ và thực đơn đã nối UI F.12.8–F.12.9, đơn chưa có UI |
@@ -42,7 +42,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.12.9 | Thực đơn và nguyên liệu vendor | Có /vendor/menu, tạo/sửa món, chọn món chuẩn/nguyên liệu thực tế phân trang và xác nhận ngừng bán |
 | F.10 còn lại | Các nghiệp vụ khác | Tiếp tục tách từng module để commit |
 | Phase 2 | Nghiệp vụ giao dịch, vendor/admin và giao diện | Có backend nghiệp vụ, frontend API, UI customer, hồ sơ/thực đơn vendor; đơn vendor và admin chưa có UI |
-| Phase 3 | AI, tracking và dữ liệu | Đã có model/API nhận tracking; AI, ETL và KPI chưa triển khai |
+| Phase 3 | AI, tracking và dữ liệu | Đã có API gợi ý và API nhận tracking; ETL/KPI chưa triển khai |
 | Phase 4 | ETL, BI, Power BI và đánh giá | Chưa đưa vào mã nguồn hiện tại |
 | Phase 5 | Tích hợp, kiểm thử và bàn giao | Chưa thực hiện |
 
@@ -253,7 +253,7 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 
 - Sau commit hồ sơ khẩu vị `b8aa5ff`, bổ sung `tracking/schemas.py`, `service.py`, `router.py` và mount POST `/api/v1/tracking/events` theo E.1/C.5; phần này để nhóm commit riêng.
 - Customer gửi batch 1–100 sự kiện với `event_id` UUID v4. Server gắn người dùng từ token, kiểm tra request thuộc đúng người/phiên và món thuộc danh sách gợi ý. `impression` đầu tiên mới ghi `displayed_at`; click/feedback yêu cầu hiển thị trước. Sự kiện mới chỉ nhận trong khoảng 24 giờ trước đến 5 phút sau; gửi lại cùng ID/nội dung được tính trùng, ID khác nội dung trả 409.
-- Ghi cả batch trong một transaction, rollback sự kiện và `displayed_at` khi lỗi. Có 31 ca kiểm thử API mới bao phủ quyền, ngữ cảnh sáu mã, thứ tự, idempotency, cửa sổ thời gian, rollback và OpenAPI. Không đổi schema/migration hoặc giao diện; API sinh gợi ý vẫn chờ phần AI, nên chưa có luồng người dùng tạo request thực tế.
+- Ghi cả batch trong một transaction, rollback sự kiện và `displayed_at` khi lỗi. Có 31 ca kiểm thử API ban đầu bao phủ quyền, ngữ cảnh sáu mã, thứ tự, idempotency, cửa sổ thời gian, rollback và OpenAPI. Không đổi schema/migration hoặc giao diện; API gợi ý backend hiện đã có, giao diện gợi ý/tracking chưa tích hợp.
 - Toàn bộ 1133 kiểm thử backend đạt trên SQLite tạm; Ruff/format và diff check đạt. Chưa kiểm chứng PostgreSQL thực tế; chưa stage/commit/push.
 
 ## Kiểu dữ liệu và API công khai frontend F.11.1
@@ -639,11 +639,11 @@ Mục này tổng hợp kết quả đợt hoàn thiện Backend Core & Database
 | `F-06` | `auth/service.py` xử lý rollback cho `SQLAlchemyError` tổng quát khi đăng ký | **DEFERRED TO AUTH PHASE** | Review transaction lifecycle trong giai đoạn Auth; chưa kết luận production defect |
 | `F-07` | Chưa có global `statement_timeout` production và chuẩn hóa migration template | **TECHNICAL DEBT / DEFERRED** | Không thay đổi cấu hình production trong đợt này |
 
-### Technical debt mới ghi nhận – Tracking lock-order inversion
+### Tracking lock-order inversion (đã xử lý)
 
-- **Phát hiện từ Commit 33 (static analysis):** Trong `app/tracking/service.py::ingest_events()`, các dòng `RecommendationImpression` được khóa bằng `SELECT ... FOR UPDATE` theo thứ tự xuất hiện của event trong `batch.events`. Hai batch đồng thời chứa cùng 2 impression theo thứ tự ngược nhau có khả năng tạo **lock-order inversion**.
-- **Trạng thái:** Potential concurrency issue qua phân tích tĩnh; **chưa có** runtime reproducer và **chưa xác nhận** PostgreSQL deadlock `SQLSTATE 40P01`.
-- **Đề xuất task riêng sau đợt này:** (1) tạo deterministic PostgreSQL reproducer; (2) xác minh lock cycle/deadlock thực tế; (3) thiết kế focused fix giữ nguyên ngữ nghĩa thứ tự xử lý `impression`/`click`/`feedback` (không sort máy móc toàn bộ `batch.events`); (4) bổ sung regression tests.
+- Phát hiện ban đầu từ Commit 33: các dòng `RecommendationImpression` từng được khóa theo thứ tự event trong batch, có thể gây lock-order inversion khi hai batch gửi cùng impression theo thứ tự ngược nhau.
+- Đã sửa bằng cách khóa tập impression hợp lệ theo `(request_id, menu_item_id)` ổn định, đồng thời giữ nguyên thứ tự xử lý event. Kiểm thử API xác nhận truy vấn khóa có thứ tự ổn định và click đứng trước impression vẫn bị từ chối, rollback nguyên batch.
+- Chưa có PostgreSQL runtime reproducer xác nhận `SQLSTATE 40P01` trước khi sửa; kiểm thử mới trên SQLite không thay thế bằng chứng deadlock-free tổng quát. Cần chạy regression PostgreSQL trước khi kết luận về hành vi cạnh tranh thực tế.
 
 ### Giới hạn còn tồn tại
 
@@ -656,4 +656,4 @@ Mục này tổng hợp kết quả đợt hoàn thiện Backend Core & Database
 ### Bước tiếp theo
 
 - Mở Pull Request tích hợp nhánh `Dinh-Van-Manh` (Commit 26–34) vào `nhom14-65httt`.
-- Chuyển sang giai đoạn review/hardening **Auth & Authorization** (bao gồm `F-06`) và xử lý các hạng mục technical debt (`F-05`, `F-07`, tracking lock-order inversion) theo task riêng.
+- Chuyển sang giai đoạn review/hardening **Auth & Authorization** (bao gồm `F-06`) và xử lý các hạng mục technical debt còn lại (`F-05`, `F-07`) theo task riêng.
