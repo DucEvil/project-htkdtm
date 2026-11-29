@@ -1,12 +1,15 @@
 """Fixture API quán dùng DB riêng được tạo bằng Alembic, không dùng DB ứng dụng."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime, time
 from pathlib import Path
+from typing import TypeVar
 
 import pytest
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from alembic import command
@@ -17,6 +20,19 @@ from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredi
 from app.restaurants import service
 from app.restaurants.models import Restaurant, RestaurantMembership
 from app.users.models import User
+from tests.postgres_test_support import (
+    OPT_IN_ENV_VAR,
+    RESERVED_DB_NAMES,
+    PostgresTestDatabase,
+    PostgresTestSafetyError,
+    is_postgres_tests_enabled,
+    managed_postgres_test_db,
+    validate_temp_db_name,
+)
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+ALEMBIC_INI_PATH = BACKEND_DIR / "alembic.ini"
+_T = TypeVar("_T")
 
 
 @pytest.fixture
@@ -148,3 +164,60 @@ def menu_api(restaurant_api):
         db.add_all([MenuItemIngredient(menu_item_id=1, ingredient_id=i) for i in (1, 2)])
         db.commit()
     yield client, engine
+
+
+def run_alembic_on_postgres_test_db(
+    test_db: PostgresTestDatabase,
+    action: Callable[[Config], _T],
+) -> _T:
+    """Safely bind Alembic to an isolated temporary PostgreSQL DB for a single command.
+
+    Temporarily overrides `settings.DATABASE_URL` inside a narrow `MonkeyPatch.context()`
+    using `URL.render_as_string(hide_password=False)`, verifies the target database name
+    before executing `action`, and always restores `settings.DATABASE_URL` afterward.
+    """
+    validate_temp_db_name(test_db.name)
+    if test_db.url.database != test_db.name or test_db.url.database in RESERVED_DB_NAMES:
+        raise PostgresTestSafetyError(
+            f"Refusing to run Alembic: URL database does not match temporary DB {test_db.name!r}."
+        )
+
+    with test_db.engine.connect() as conn:
+        current_db = conn.execute(text("SELECT current_database()")).scalar_one()
+    if current_db != test_db.name or current_db in RESERVED_DB_NAMES:
+        raise PostgresTestSafetyError(
+            f"Refusing to run Alembic: active connection database {current_db!r} "
+            f"does not match temporary DB {test_db.name!r}."
+        )
+
+    temp_url_str = test_db.url.render_as_string(hide_password=False)
+    cfg = Config(str(ALEMBIC_INI_PATH))
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(settings, "DATABASE_URL", temp_url_str)
+        effective_db = make_url(settings.database_url).database
+        if effective_db != test_db.name or effective_db in RESERVED_DB_NAMES:
+            raise PostgresTestSafetyError(
+                f"Refusing to run Alembic: effective settings database {effective_db!r} "
+                f"does not match temporary DB {test_db.name!r}."
+            )
+        return action(cfg)
+
+
+@pytest.fixture
+def postgres_test_db():
+    """Function-scoped isolated temporary PostgreSQL 16 test database (opt-in only)."""
+    if not is_postgres_tests_enabled():
+        pytest.skip(f"Set {OPT_IN_ENV_VAR}=1 to run PostgreSQL integration fixture tests.")
+    with managed_postgres_test_db() as test_db:
+        yield test_db
+
+
+@pytest.fixture
+def postgres_migrated_db(postgres_test_db: PostgresTestDatabase) -> PostgresTestDatabase:
+    """Function-scoped isolated PostgreSQL 16 database migrated to Alembic head (no seed)."""
+    run_alembic_on_postgres_test_db(
+        postgres_test_db,
+        lambda cfg: command.upgrade(cfg, "head"),
+    )
+    return postgres_test_db

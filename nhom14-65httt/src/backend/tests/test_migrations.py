@@ -4,6 +4,7 @@ from hashlib import sha256
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
@@ -14,7 +15,8 @@ from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from alembic import command
+from alembic import command, context
+from app import database
 from app.config import settings
 from app.database import Base
 from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient
@@ -282,11 +284,140 @@ def test_encoded_database_password_is_not_escaped_twice(tmp_path, monkeypatch):
 
     def capture(configuration, **kwargs):
         captured.append(configuration["sqlalchemy.url"])
-        return original(configuration | {"sqlalchemy.url": sqlite_url}, **kwargs)
+        return original(
+            configuration | {"sqlalchemy.url": sqlite_url},
+            **(kwargs | {"connect_args": {"check_same_thread": False}}),
+        )
 
     monkeypatch.setattr(sa, "engine_from_config", capture)
     command.upgrade(config(), "head")
     assert captured == [encoded_url]
+
+
+@pytest.mark.parametrize("timeout", [3, 9])
+def test_online_migration_passes_postgres_connect_timeout_and_null_pool(
+    tmp_path, monkeypatch, timeout
+):
+    pg_url = sa.URL.create(
+        "postgresql+psycopg2",
+        username="migration_test",
+        password="pw%@/secret",
+        host="localhost",
+        port=5432,
+        database="unused",
+    ).render_as_string(hide_password=False)
+    monkeypatch.setattr(settings, "DATABASE_URL", pg_url)
+    monkeypatch.setattr(settings, "POSTGRES_CONNECT_TIMEOUT", timeout)
+
+    sqlite_url = "sqlite:///" + (tmp_path / f"pg-timeout-{timeout}.db").as_posix()
+    original = sa.engine_from_config
+    captured = {}
+
+    def intercept(configuration, **kwargs):
+        captured["url"] = configuration["sqlalchemy.url"]
+        captured["poolclass"] = kwargs.get("poolclass")
+        captured["connect_args"] = kwargs.get("connect_args")
+        return original(
+            configuration | {"sqlalchemy.url": sqlite_url},
+            **(kwargs | {"connect_args": {"check_same_thread": False}}),
+        )
+
+    monkeypatch.setattr(sa, "engine_from_config", intercept)
+    command.upgrade(config(), "head")
+
+    assert captured["url"] == pg_url
+    assert captured["poolclass"] is sa.pool.NullPool
+    assert captured["connect_args"] == {"connect_timeout": timeout}
+
+
+def test_online_migration_passes_sqlite_connect_args_without_postgres_timeout(
+    tmp_path, monkeypatch
+):
+    sqlite_url = "sqlite:///" + (tmp_path / "sqlite-connect-args.db").as_posix()
+    monkeypatch.setattr(settings, "DATABASE_URL", sqlite_url)
+    original = sa.engine_from_config
+    captured_args = {}
+
+    def intercept(configuration, **kwargs):
+        captured_args["connect_args"] = kwargs.get("connect_args")
+        return original(configuration, **kwargs)
+
+    monkeypatch.setattr(sa, "engine_from_config", intercept)
+    command.upgrade(config(), "head")
+
+    assert captured_args["connect_args"] == {"check_same_thread": False}
+    assert "connect_timeout" not in captured_args["connect_args"]
+
+
+def test_online_migration_disposes_alembic_engine_on_success(tmp_path, monkeypatch):
+    sqlite_url = "sqlite:///" + (tmp_path / "dispose-success.db").as_posix()
+    monkeypatch.setattr(settings, "DATABASE_URL", sqlite_url)
+    original = sa.engine_from_config
+    dispose_calls = 0
+
+    def intercept(configuration, **kwargs):
+        eng = original(configuration, **kwargs)
+        real_dispose = eng.dispose
+
+        def counting_dispose(*d_args, **d_kwargs):
+            nonlocal dispose_calls
+            dispose_calls += 1
+            return real_dispose(*d_args, **d_kwargs)
+
+        monkeypatch.setattr(eng, "dispose", counting_dispose)
+        return eng
+
+    app_dispose = MagicMock()
+    monkeypatch.setattr(database.engine, "dispose", app_dispose)
+    monkeypatch.setattr(sa, "engine_from_config", intercept)
+
+    command.upgrade(config(), "head")
+
+    assert dispose_calls == 1
+    app_dispose.assert_not_called()
+
+
+def test_online_migration_disposes_engine_when_connect_fails(monkeypatch):
+    monkeypatch.setattr(
+        settings, "DATABASE_URL", "postgresql+psycopg2://test:test@localhost:5432/unused"
+    )
+    fake_engine = MagicMock(name="alembic_engine")
+    fake_engine.connect.side_effect = RuntimeError("connect-failed")
+    run_migrations_spy = MagicMock()
+
+    monkeypatch.setattr(sa, "engine_from_config", lambda *_a, **_kw: fake_engine)
+    monkeypatch.setattr(context, "run_migrations", run_migrations_spy)
+
+    with pytest.raises(RuntimeError, match="connect-failed"):
+        command.upgrade(config(), "head")
+
+    fake_engine.dispose.assert_called_once_with()
+    run_migrations_spy.assert_not_called()
+
+
+@pytest.mark.parametrize("fail_target", ["configure", "run_migrations"])
+def test_online_migration_disposes_engine_and_closes_connection_on_failure(
+    monkeypatch, fail_target
+):
+    monkeypatch.setattr(
+        settings, "DATABASE_URL", "postgresql+psycopg2://test:test@localhost:5432/unused"
+    )
+    fake_connection = MagicMock(name="connection")
+    fake_connection.dialect.name = "postgresql"
+    connect_cm = MagicMock(name="connect_cm")
+    connect_cm.__enter__.return_value = fake_connection
+    connect_cm.__exit__.return_value = False
+    fake_engine = MagicMock(name="alembic_engine")
+    fake_engine.connect.return_value = connect_cm
+
+    monkeypatch.setattr(sa, "engine_from_config", lambda *_a, **_kw: fake_engine)
+    monkeypatch.setattr(context, fail_target, MagicMock(side_effect=RuntimeError("migration-boom")))
+
+    with pytest.raises(RuntimeError, match="migration-boom"):
+        command.upgrade(config(), "head")
+
+    connect_cm.__exit__.assert_called_once()
+    fake_engine.dispose.assert_called_once_with()
 
 
 def test_postgresql_offline_sql_uses_portable_types_and_defaults(monkeypatch):
