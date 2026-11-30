@@ -14,16 +14,18 @@ import statistics
 import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Set
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.ai.baseline import BaselineRecommender
-from app.ai.candidate_filter import CandidateFilter
-from app.ai.diversifier import Diversifier
-from app.ai.scorer import RecommendationScorer
+from app.ai.baseline import BaselineRecommender  # noqa: E402
+from app.ai.candidate_filter import CandidateFilter  # noqa: E402
+from app.ai.diversifier import Diversifier  # noqa: E402
+from app.ai.scorer import RecommendationScorer  # noqa: E402
 
 SEED_DIR = BACKEND_DIR.parent / "database" / "seed"
 
@@ -37,7 +39,7 @@ def _load_json(filename: str) -> dict:
         return json.load(fh)
 
 
-def build_candidate_pool() -> List[dict]:
+def build_candidate_pool() -> list[dict]:
     """Dựng danh sách menu_items_with_context từ JSON seed (20 quán, 200 món)."""
     ing_data = _load_json("ingredients.json")
     dishes_data = _load_json("canonical_dishes.json")
@@ -56,7 +58,7 @@ def build_candidate_pool() -> List[dict]:
     rest_int_id = {rid: idx + 1 for idx, rid in enumerate(rest_by_id)}
     dish_int_id = {did: idx + 1 for idx, did in enumerate(dish_by_id)}
 
-    pool: List[dict] = []
+    pool: list[dict] = []
     for idx, mi in enumerate(menu_data.get("menu_items", []), start=1):
         rest = rest_by_id.get(mi["restaurant_id"])
         dish = dish_by_id.get(mi["canonical_dish_id"])
@@ -99,18 +101,24 @@ def build_candidate_pool() -> List[dict]:
     return pool
 
 
-def build_test_profiles(n: int = 30) -> List[dict]:
+def build_test_profiles(n: int = 30) -> list[dict]:
     """Sinh 30 hồ sơ khách hàng mô phỏng đa dạng vùng miền, độ cay và dị ứng."""
     rng = random.Random(2026)
     region_choices = [["north"], ["central"], ["south"], ["north", "central"], ["south", "north"]]
     ing_pools = {
         "north": ["thịt bò", "bánh phở", "thịt lợn", "bún tươi", "đậu phụ"],
         "central": ["bún tươi", "thịt bò", "ớt", "tôm", "cá"],
-        "south": ["gạo / cơm", "thịt lợn", "tôm", "nước cốt dừa", "rau thơm (húng quế, ngò gai, kinh giới)"],
+        "south": [
+            "gạo / cơm",
+            "thịt lợn",
+            "tôm",
+            "nước cốt dừa",
+            "rau thơm (húng quế, ngò gai, kinh giới)",
+        ],
     }
     avoid_options = [[], ["peanut"], ["seafood"], ["beef"], ["pork"], ["gluten"]]
 
-    profiles: List[dict] = []
+    profiles: list[dict] = []
     for i in range(n):
         regions = region_choices[i % len(region_choices)]
         primary_region = regions[0]
@@ -133,8 +141,8 @@ def build_test_profiles(n: int = 30) -> List[dict]:
     return profiles
 
 
-def flatten_for_ranking(filtered: List[dict]) -> List[dict]:
-    flat: List[dict] = []
+def flatten_for_ranking(filtered: list[dict]) -> list[dict]:
+    flat: list[dict] = []
     for item in filtered:
         mi = item["menu_item"]
         rest = item["restaurant"]
@@ -168,12 +176,12 @@ def is_relevant(item: dict, profile: dict) -> bool:
     """
     region_ok = item["region"] in profile["regions"]
     spice_ok = abs(int(item["spiciness_level"]) - int(profile["spice_level"])) <= 1
-    ing_set: Set[str] = {s.lower() for s in item["ingredients"]}
+    ing_set: set[str] = {s.lower() for s in item["ingredients"]}
     liked_hit = any(ing.lower() in ing_set for ing in profile["liked_ingredients"])
     return region_ok and (spice_ok or liked_hit)
 
 
-def percentile_95(values: List[float]) -> float:
+def percentile_95(values: list[float]) -> float:
     if not values:
         return 0.0
     ordered = sorted(values)
@@ -186,9 +194,9 @@ def main() -> None:
     profiles = build_test_profiles(30)
     scorer = RecommendationScorer()
 
-    content_p5_list: List[float] = []
-    baseline_p5_list: List[float] = []
-    latencies_ms: List[float] = []
+    content_p5_list: list[float] = []
+    baseline_p5_list: list[float] = []
+    latencies_ms: list[float] = []
     allergen_leaks = 0
 
     for prof in profiles:
