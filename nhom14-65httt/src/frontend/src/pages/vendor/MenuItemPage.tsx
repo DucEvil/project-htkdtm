@@ -32,6 +32,7 @@ import type { MenuItemDetail } from "../../types/menu";
 import type { RestaurantDetail } from "../../types/restaurant";
 import CatalogPicker from "../../components/menu/CatalogPicker";
 import DishImage from "../../components/menu/DishImage";
+import MenuImageUpload from "../../components/menu/MenuImageUpload";
 import "./menu.css";
 
 export default function MenuItemPage() {
@@ -114,6 +115,12 @@ function MenuEditor({
     [message, setMessage] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const [saved, setSaved] = useState<MenuItemDetail | null>(null);
+  const [imagePending, setImagePending] = useState(false);
+  const imagePendingRef = useRef(false);
+  const onImagePendingChange = useCallback((pending: boolean) => {
+    imagePendingRef.current = pending;
+    setImagePending(pending);
+  }, []);
   const active = useRef(false),
     lock = useRef(false);
   const formRef = useRef<HTMLFormElement>(null),
@@ -133,7 +140,7 @@ function MenuEditor({
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (lock.current || uncertain) return;
+    if (lock.current || uncertain || imagePendingRef.current) return;
     const checked = validateVendorMenu(form);
     setErrors(checked.errors);
     setMessage("");
@@ -277,6 +284,11 @@ function MenuEditor({
           )}
           <div className="vendor-menu-panel">
             <h2>Thông tin món tại quán</h2>
+            <MenuImageUpload
+              disabled={blocked}
+              onUpload={(url) => change("imageUrl", url)}
+              onPendingChange={onImagePendingChange}
+            />
             <label htmlFor="vendor-item-image">
               Đường dẫn ảnh món (không bắt buộc)
             </label>
@@ -292,14 +304,15 @@ function MenuEditor({
             />
             <p id="vendor-image-hint" className="vendor-menu-hint">
               Dán liên kết HTTPS trực tiếp đến ảnh bạn có quyền sử dụng. Để
-              trống để xóa ảnh. Ảnh được tải từ nơi lưu trữ bên ngoài.
+              trống để xóa ảnh. Bạn có thể giữ ảnh minh họa có sẵn; ảnh HTTPS sẽ
+              tải từ nơi lưu trữ bên ngoài.
             </p>
             {errors.imageUrl && (
               <p id="vendor-image-error" className="vendor-menu-error">
                 {errors.imageUrl}
               </p>
             )}
-            {form.imageUrl?.trim() && !errors.imageUrl && (
+            {form.imageUrl?.trim() && !errors.imageUrl && !imagePending && (
               <DishImage
                 src={form.imageUrl.trim()}
                 name={form.name || "đang chỉnh sửa"}
@@ -383,7 +396,7 @@ function MenuEditor({
               không phải cam kết an toàn dị ứng.
             </p>
           </div>
-          <button type="submit" className="button">
+          <button type="submit" className="button" disabled={imagePending}>
             {busy ? "Đang lưu món…" : item ? "Lưu thay đổi món" : "Tạo món"}
           </button>
         </fieldset>

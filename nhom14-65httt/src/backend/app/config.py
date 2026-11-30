@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     # Google Maps
     GOOGLE_MAPS_API_KEY: str = ""
 
+    # Cloudinary chỉ dùng phía backend, không xuất API secret ra frontend.
+    CLOUDINARY_CLOUD_NAME: str = ""
+    CLOUDINARY_API_KEY: str = ""
+    CLOUDINARY_API_SECRET: str = ""
+
     # AI
     RECOMMENDATION_ALGORITHM_VERSION: str = "content_v1"
 

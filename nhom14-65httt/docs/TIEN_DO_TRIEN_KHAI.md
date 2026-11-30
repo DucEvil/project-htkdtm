@@ -472,6 +472,44 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - 199 kiểm thử menu/migration và 99 kiểm thử search backend đạt; năm Playwright catalog/ảnh/vendorMenu đạt với API và ảnh kiểm soát. Xác nhận validation, lưu/xóa ảnh, giữ ảnh với client cũ, ảnh lỗi và bố cục 360/1280px; đã xem ảnh mobile. TypeScript/lint/frontend build và Ruff các file backend thay đổi đạt. Vitest chưa chạy lại do hạn chế native binding đã ghi ở F.12.22; ảnh kiểm thử chỉ là fixture, chưa chứng minh một nhà cung cấp ảnh thực tế.
 - Đã nâng SQLite local lên revision 002, alembic check không phát hiện lệch schema và khởi động lại backend. Tài khoản/dữ liệu hiện có được giữ; tài khoản admin local không đưa vào mã nguồn. Chưa commit/push. Toàn bộ giao diện dự án vẫn chưa hoàn tất.
 
+## Bộ dữ liệu demo local theo yêu cầu người dùng
+
+- Thêm scripts/seed.py và demo_data.py: 20 quán, 20 món chuẩn tự biên soạn, 200 món bán, 20 vendor và 36 nguyên liệu mới khi DB chưa có các tên tương ứng. Bản ghi mới gắn is_simulated; không nhận là dữ liệu ViFoodRec hoặc dữ liệu địa điểm thật. Không tạo admin/đơn/review/sự kiện giả.
+- Mỗi quán có 10 món, giá biến thiên hợp lệ, đầy đủ liên kết nguyên liệu, quán approved/nhận đơn/mở cả ngày cho demo. Vị trí mô phỏng quanh 21.0100, 105.8255; tìm kiếm bán kính 5 km. Không nạp ảnh chưa có nguồn; vendor thêm ảnh bằng luồng đã triển khai.
+- Nạp bằng một transaction, nhận diện vendor qua email và món chuẩn qua source_id demo; chạy lại chỉ thêm phần thiếu, giữ giá/ảnh/mật khẩu/trạng thái đã sửa. Tài khoản demo trùng tài khoản thật làm rollback. Mật khẩu sinh ngẫu nhiên và chỉ in cho tài khoản mới; không đưa vào tài liệu/Git. Không chạy seed đồng thời.
+- Hai test seed đạt: số lượng/liên kết, chạy lại không tạo trùng, giữ chỉnh sửa/admin và rollback khi xung đột. Ruff đạt. Đã sao lưu SQLite local trước khi nạp, chạy seed thật hai lần (lần hai tạo 0). API thật qua Vite trả 200 món và 21 quán trong phạm vi (20 quán mới + một quán có sẵn). Đã thử trình duyệt Edge với API thật: tìm kiếm hiển thị 12 món/trang, mở quán demo có 10 món, mobile 360px không tràn ngang. Không thay frontend trong lượt này.
+- Bộ demo chưa hoàn tất kế hoạch 100 món ViFoodRec, 30 người dùng, 100 đơn, ETL/BI hay nghiệm thu PostgreSQL. Toàn bộ dự án/giao diện vẫn còn hạng mục. Chưa stage/commit/push.
+
+## Khảo sát thủ công quán thực tế quanh Thủy Lợi
+
+- Theo yêu cầu chuyển từ dữ liệu demo sang khảo sát nguồn công khai, thu thập thủ công 15 quán/59 mục thực đơn, 48 mục có giá. Có website quán, trang beFood và hai bài giới thiệu; ghi URL và mức truy cập theo từng quán, không chép review/rating hoặc ảnh nguồn. Hai quán quốc tế cần duyệt phạm vi món Việt; một quán có địa chỉ mâu thuẫn chưa chốt.
+- Lưu manual_restaurants_thuy_loi.json và bảng nguồn trong README seed, cập nhật NGUON_DU_LIEU. Năm quán đọc được nội dung trang trực tiếp, mười quán dựa chỉ mục tìm kiếm. Công cụ web không mở được Maps và công cụ trình duyệt không kết nối được; link Maps chỉ là link tra cứu do tạo từ tên/địa chỉ, chưa xác minh Place ID hay tọa độ.
+- Kiểm tra JSON hợp lệ, 15 ID/tên riêng biệt, 59 món, giá là số nguyên dương hoặc null, mọi quán chưa xác nhận tham gia/không nhận đơn. Không gán tọa độ/giờ/ảnh/nguyên liệu thiếu. Đây là danh sách tham khảo chưa nạp DB/hiển thị trong app; dữ liệu demo cũ vẫn giữ nguyên. Không coi dữ liệu web là xác nhận của chủ quán hoặc kết quả đánh giá AI/BI. Chưa stage/commit/push.
+
+## Thay bộ cũ bằng tài khoản chủ quán và thực đơn local theo khảo sát
+
+- Theo yêu cầu xóa dữ liệu demo cũ, đã sao lưu SQLite rồi xóa 20 vendor namespace demo.vendor, 20 quán [Demo], 200 món, 20 món chuẩn cũ, 36 nguyên liệu không còn dùng và một đơn người dùng đặt tại quán demo (kèm dòng đơn/lịch sử). Giữ nguyên tài khoản khách, vendor người dùng tự đăng ký, quán Bún chả Hà Nội và admin, kể cả admin có cờ mô phỏng. Không xóa toàn bộ DB hoặc tắt FK.
+- Thêm scripts/seed_hanoi.py: chọn 14 hồ sơ có địa chỉ trong khảo sát, bỏ hồ sơ địa chỉ mâu thuẫn. Tên và địa chỉ giữ đúng cặp theo nguồn; tạo 14 vendor với mật khẩu riêng, 58 món chuẩn nội bộ và 116 món bán (bản gốc + phần lớn tự tạo). Giữ nguồn tham khảo tách khỏi dữ liệu thử; không nhận là quán đối tác hoặc Google Maps đã xác minh trực tiếp. Không gán nguyên liệu đoán; món chưa xác nhận nguyên liệu. Giá thiếu dùng 60.000 VNĐ và phần lớn thêm 15.000 VNĐ đều là số thử nghiệm.
+- Tọa độ mô phỏng quanh 21.0100, 105.8255, giờ cả ngày và bán kính 5 km chỉ phục vụ thử local. Quán/món mới vẫn is_simulated=true. Public DTO thêm data_notice; giao diện tìm kiếm/thực đơn/chi tiết hiện thông báo. Không tạo chỉ đường cho tọa độ thử nghiệm. Đơn mới kế thừa cờ mô phỏng của tài khoản/quán/món. Không có migration hoặc dependencies mới.
+- Purge/thêm nằm trong cùng transaction và FK vẫn bật. ID mới vượt mức trước xóa để JWT/giỏ cũ không trỏ nhầm sang bản ghi mới. Namespace tài khoản trùng dữ liệu thật làm rollback. CLI scripts.seed mặc định chuyển sang bộ mới, chạy lại không tạo trùng hoặc đặt lại dữ liệu đã sửa; helper seed_demo cũ chỉ phục vụ hồi quy. Credential và backup nằm trong .runtime/local, không đưa mật khẩu vào Git.
+- Hai test thay dữ liệu/rollback đạt; bộ hồi quy restaurants/search/menu/orders 429 ca đạt, ba ca kiểm tra nguồn mô phỏng đơn và thông báo public đạt sau khi chỉnh fixture. Bảy Playwright maps/search/catalog đạt với API kiểm soát. TypeScript/lint/build/Ruff đạt. Vitest vẫn chưa kiểm chứng lại do hạn chế native binding đã ghi trước đó.
+- Kiểm tra API thật: đăng nhập được cả 14 vendor, mỗi người có đúng quán/thực đơn riêng, tổng 116 món có thông báo local. Chạy seed lại tạo 0 bản ghi. Đã thử giao diện thật, 116 món trong 5 km, bố cục 360/1280px không tràn và không có chỉ đường từ tọa độ giả; ảnh lưu local. Bộ cũ đã được thay trong ứng dụng; khảo sát gốc vẫn lưu để đối chiếu. Chưa stage/commit/push.
+
+## Ảnh minh họa món cho bộ local
+
+- Theo yêu cầu không cần ảnh thực tế từ quán, dùng imagegen tạo 8 ảnh minh họa nhóm món, chuyển PNG sang JPEG giữ kích thước/nội dung, tổng khoảng 3,16 MB. Ảnh final lưu trong frontend/public/images/dishes, metadata nguồn AI đi kèm; không phụ thuộc hotlink hay tải lại từ nhà cung cấp khi chạy web.
+- Mở rộng image_url để nhận đúng 8 đường dẫn đóng gói, giữ HTTPS và chặn đường dẫn tùy ý. DishImage chung hiển thị nhãn/alt ảnh minh họa AI, giữ lazy loading và fallback; trang vendor giữ/lưu được ảnh local và thay được HTTPS. Seed mới gán ảnh theo tên nhóm món; script assign_menu_images chỉ bổ sung ảnh thiếu cho namespace local, giữ ảnh hiện có.
+- Đã sao lưu SQLite rồi bổ sung ảnh cho 116 món hiện có; không tạo/xóa món/tài khoản hoặc thay giá. Không có migration/dependency mới. Đây chỉ là hình minh họa, không xác nhận món/khẩu phần/nguyên liệu của quán.
+- 185 kiểm thử backend menu/ảnh/seed đạt; hai ca API round-trip HTTPS/local chạy sau bổ sung parameter đều đạt. Sáu Playwright catalog/dishImages/vendorMenu đạt, thêm một Playwright giữ ảnh local khi sửa món đạt; cả 8 JPEG được trình duyệt decode thành công. TypeScript/lint/build/Ruff đạt. Vitest chưa chạy lại do hạn chế native binding đã ghi trước đó. Chưa stage/commit/push.
+
+## Thử ảnh chụp món từ nguồn web
+
+> Lịch sử thử nghiệm: ảnh web và script dưới đây đã được gỡ theo yêu cầu tiếp theo; trạng thái hiện tại xem mục Cloudinary ở cuối tài liệu.
+
+- Theo yêu cầu thử ảnh thật thay ảnh AI, tìm qua công cụ tìm kiếm web và mở trang nguồn Wikimedia Commons, không nhận là đã mở Google Images trực tiếp. Chọn Bun cha.jpg, tác giả tuhang (Olive82), CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Bun_cha.jpg. Tải file gốc 54.276 byte, SHA-1 khớp nguồn, không chỉnh file ảnh; lưu trong frontend/public/images/dishes/bun-reference-tuhang.jpg kèm metadata/giấy phép reference-photos.json.
+- UI hiển thị Ảnh tham khảo, credit tác giả và link giấy phép thay nhãn AI. Mở rộng danh sách đường dẫn ảnh local thêm đúng file này. Script try_reference_photos sao lưu DB rồi chỉ thay ảnh AI mặc định của bún chả local; giữ ảnh do người dùng chọn, bún riêu và dữ liệu ngoài bộ. Đã áp dụng cho 8 món bún chả; nhóm khác giữ ảnh hiện có. Seed mới cũng chọn ảnh chụp cho bún chả.
+- Mười test backend về validation/ảnh/giữ dữ liệu/API round-trip đạt; TypeScript/lint/build/Ruff đạt. Lần chạy Playwright đầu thất bại vì frontend đã dừng (connection refused), đã bật lại frontend/backend và chạy lại: sáu ca dishImages/vendorMenu đạt, gồm decode ảnh thật, credit/license và bố cục 360/1280px khi chặn truy cập Wikimedia. Đã mở trang món thật /menu-items/239 với API local, ảnh decode đúng 720×481, xem ảnh chụp mobile và xác nhận credit hiện rõ. Không thêm dependency hoặc migration; chưa stage/commit/push.
+
 ## Dọn bản nháp cục bộ
 
 - Theo yêu cầu người dùng, chỉ dọn bản nháp khi bản chính tương ứng đã được tích hợp, kiểm thử, commit và không có thay đổi chưa commit.
@@ -481,164 +519,17 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - Không xóa toàn bộ `.runtime/` trong lúc công cụ ở đó vẫn phục vụ kiểm thử; không thêm bản nháp vào commit.
 - Đã dọn sáu file backend auth nháp sau khi bản chính được commit tại `dd97505` và không còn thay đổi chưa commit. Frontend auth mới tích hợp chưa commit nên bản nháp frontend tiếp tục được giữ; mã chạy chính không phụ thuộc chúng.
 
+## Giữ ảnh AI và tải ảnh món lên Cloudinary
 
-## Tổng kết đợt hoàn thiện Infrastructure – Backend và Docker
+- Theo yêu cầu mới, đã sao lưu SQLite, khôi phục ảnh AI cho 8 món bún chả dùng ảnh web, xóa ảnh Wikimedia/metadata/script thử và mã credit tương ứng. DB local không còn URL ảnh tham khảo đó. Giữ nguyên 8 ảnh AI đóng gói, metadata nguồn AI, nhãn minh họa và seed gán ảnh AI.
+- Thêm Cloudinary/Pillow vào requirements và ba biến backend trong `.env.example`. Backend cung cấp GET `/vendor/menu-images/config`, POST `/vendor/menu-images` nhận bytes file với JWT vendor/membership; quán được lấy từ token, không nhận ID quán tùy ý. Kiểm tra JPEG/PNG/WebP theo nội dung thật, tối đa 5 MB/20 triệu điểm ảnh/một khung; SDK ký upload phía server, public_id ngẫu nhiên theo quán, không ghi đè hoặc trả khóa ra frontend.
+- Biểu mẫu thêm/sửa món có chọn file tiếng Việt, xem trước, tải lên/bỏ lựa chọn, trạng thái lỗi/loading và chống gửi lặp. Chặn cả nút lưu và Enter khi ảnh đang chờ tải; upload lỗi giữ URL cũ và dữ liệu biểu mẫu. Chỉ gán URL sau thành công và chỉ lưu DB khi chủ quán lưu món. API client hỗ trợ body file/timeout upload, giữ JWT/refresh. Chưa cấu hình vẫn có thể giữ ảnh hoặc nhập HTTPS.
+- 200 ca backend liên quan đạt (16 upload và 184 hồi quy menu/ảnh); 8 Playwright ảnh/thực đơn đạt, gồm raw bytes/header xác thực, lỗi giữ ảnh, không gửi lặp, lưu URL và bố cục 360px. Đã kiểm tra ảnh chụp giao diện mobile; typecheck/lint/build/Ruff đạt. Kiểm thử Cloudinary dùng provider được kiểm soát, chưa thay cho upload thật bằng tài khoản người dùng.
+- Đã khởi động lại backend local và gọi endpoint cấu hình thật: 200, `configured=false` tại thời điểm kiểm tra. Người dùng sẽ tự điền `.env`; chưa xác minh upload lên cloud thật. Không ghi đè `.env`, không thêm migration, chưa stage/commit/push. Ảnh upload nhưng hủy lưu/thay thế có thể còn dư; hiện quản lý qua Cloudinary Media Library, chưa có API xóa ảnh dư.
+- Cập nhật sau khi người dùng điền `.env`: đã đọc đủ cấu hình và khởi động lại đúng backend đang giữ cổng 8000 với quyền mạng. GET cấu hình thật trả `configured=true`; POST ảnh JPEG qua API vendor thật trả 201. Tải URL CDN và giải mã ảnh thành công ở kích thước 1448×1086. Đã xóa đúng ảnh thử vừa upload qua Cloudinary (`result=ok`), không sửa dữ liệu món, không để lại script/ảnh tạm hoặc đưa khóa ra log/Git. Cấu hình Cloudinary trên máy local đã được kiểm chứng; kiểm thử tự động vẫn dùng provider kiểm soát.
 
-Mục này tổng hợp kết quả triển khai 24 commit Infrastructure cá nhân (trên nhánh `Dinh-Van-Manh`) trước khi đồng bộ và mở Pull Request tích hợp vào `nhom14-65httt`. Hoàn thành đợt Infrastructure không đồng nghĩa toàn bộ dự án đã hoàn tất. Các mốc F.5–F.12, bảng tiến độ ban đầu và nhật ký của thành viên khác phía trên được giữ nguyên.
+## Dọn file tạm sau tích hợp ảnh món
 
-### Tóm tắt triển khai theo nhóm
-
-- **A. Cấu hình PostgreSQL:** PostgreSQL 16 trên Docker Compose; ràng buộc cổng publish vào `127.0.0.1:${POSTGRES_PORT:-5432}:5432`; bắt buộc cấu hình `POSTGRES_PASSWORD` (bỏ fallback `changeme`); đồng bộ nội suy `POSTGRES_DB`/`POSTGRES_USER`/`POSTGRES_PASSWORD` giữa `db` và `backend`; phân biệt kết nối local (`localhost:<POSTGRES_PORT>`) với mạng nội bộ Docker (`db:5432`, buộc `DATABASE_URL=""`); bảo toàn persistent volume `pgdata`.
-- **B. Backend Docker image:** tối ưu layer cài đặt runtime dependencies trong `src/backend/Dockerfile` (chỉ `COPY requirements.txt` trước `pip install`); sửa lỗi `IndexError: 3` khi đọc cấu hình trong `/app/app/config.py` và bảo toàn tương thích local/Docker cho `.env` và `DATA_DIR`; bổ sung regression tests cấu hình; mở rộng `.dockerignore`; chạy container bằng non-root `appuser` (`UID/GID 10001`, `PYTHONDONTWRITEBYTECODE=1`); bổ sung smoke test cho image độc lập (`scripts/smoke_backend_image.sh`).
-- **C. Tích hợp Docker Compose:** bổ sung Docker healthcheck cho `backend` (`GET /health` bằng `urllib.request`); cấu hình `frontend` chờ `backend` `service_healthy`; khắc phục `src/frontend/package-lock.json` (bổ sung 27 gói optional `esbuild@0.28.2` cho `npm ci` trong `node:20-alpine` mà không đổi phiên bản dependency hiện có); bổ sung smoke test tích hợp toàn stack (`scripts/smoke_compose.sh`).
-- **D. Database readiness và connection timeout:** giữ `GET /health` độc lập cho liveness; bổ sung `check_database_readiness()` (`SELECT 1`) và `GET /ready` (`200` / `503`, không yêu cầu JWT, không lộ credentials/raw exception); bổ sung unit/API tests (`test_readiness.py`) và PostgreSQL integration tests (`test_postgresql_readiness.py`); tích hợp kiểm tra `/ready` vào `scripts/smoke_compose.sh`; bổ sung `POSTGRES_CONNECT_TIMEOUT` (mặc định `3` giây, hợp lệ `2`–`30` giây) cho `postgresql`/`postgresql+psycopg2` và bảo toàn tương thích SQLite (`test_database_timeout.py`).
-- **E. Developer tooling (`Makefile`):** bổ sung `test-infra`, `test-readiness`, `test-postgres`, `smoke-backend`, `smoke-compose`; hỗ trợ override `PYTHON`, `BASH`, `IMAGE`; chuẩn hóa `$(PYTHON) -m pip|pytest|ruff` cho các target local; hoàn thiện `.PHONY` (`build-frontend`); bổ sung kiểm tra tham số bắt buộc (`msg` ở `migrate-new`, `input` ở `load-vifoodrec`) và guard kiểm tra tồn tại module thực tế cho `seed`, `load-vifoodrec`, `etl`.
-- **F. Tài liệu:** đồng bộ `.env.example`, [hướng dẫn cài đặt](HUONG_DAN_CAI_DAT.md#chạy-bằng-docker) và [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure) theo implementation thực tế, gồm hướng dẫn GNU Make và lệnh thay thế khi không có Make.
-
-### Truy vết commit Infrastructure (24 commit)
-
-| Hạng mục | Commit hash | Nội dung triển khai | Trạng thái implementation |
-| :--- | :--- | :--- | :--- |
-| A. Cấu hình PostgreSQL | `a4554ed`, `548b0b6`, `5a32ea6`, `e9a270b` | Ràng buộc cổng PostgreSQL vào `127.0.0.1`; bắt buộc `POSTGRES_PASSWORD`; bổ sung kiểm thử kết nối PostgreSQL opt-in; đồng bộ cấu hình PostgreSQL giữa `db` và `backend` | Đã triển khai |
-| B. Backend Docker image | `88c207a`, `b7bd7ea`, `274bf22`, `2504229`, `d7aacc1`, `e5dfb01` | Tối ưu layer `requirements.txt`; sửa lỗi đọc `.env`/`DATA_DIR` trong Docker; regression tests `test_config.py`; tối ưu `.dockerignore`; non-root `appuser` (`10001:10001`); `scripts/smoke_backend_image.sh` | Đã triển khai |
-| C. Tích hợp Docker Compose | `520a11b`, `837fd6b`, `ac098fb`, `60f1359` | Backend Docker healthcheck; hotfix `package-lock.json` cho frontend `npm ci`; `frontend` chờ `backend` `service_healthy`; `scripts/smoke_compose.sh` | Đã triển khai |
-| D. Readiness và timeout | `011812c`, `b5d4908`, `a5fc086`, `872e11e`, `2f8711b` | `check_database_readiness()` & `GET /ready`; unit/API tests `test_readiness.py`; integration tests `test_postgresql_readiness.py`; tích hợp `/ready` vào `smoke_compose.sh`; cấu hình `POSTGRES_CONNECT_TIMEOUT` & `test_database_timeout.py` | Đã triển khai |
-| E. Developer tooling | `005ac7c`, `cd74042`, `3948655` | Bổ sung `test-infra`/`test-readiness`/`test-postgres`, `smoke-backend`/`smoke-compose`, biến `PYTHON`/`BASH`/`IMAGE`, chuẩn hóa `.PHONY`, validate tham số và guard module chưa tích hợp | Đã triển khai |
-| F. Tài liệu | `0aa4009`, `a3ff874` | Cập nhật `.env.example`, `HUONG_DAN_CAI_DAT.md` và `src/backend/README.md` về PostgreSQL, readiness, timeout, Makefile và smoke tests | Đã triển khai |
-
-### Bằng chứng kiểm thử
-
-| Nhóm kiểm thử | Nguồn / File | Trạng thái xác minh | Ghi chú bằng chứng |
-| :--- | :--- | :--- | :--- |
-| Configuration tests | `tests/test_config.py` | Đã xác minh trực tiếp | Chạy bằng `.venv` đạt cùng `test_database_timeout.py` (tổng 42 passed, 0 failed); Ruff check/format đạt |
-| Backend health tests | `tests/test_health.py` | Chưa xác minh độc lập trong Agent | `FastAPI TestClient`/`anyio` bị chặn socket trong Windows sandbox Agent; developer xác nhận hoàn thành trước khi commit, chưa có log đính kèm |
-| Database readiness tests | `tests/test_readiness.py` | Xác minh một phần trong Agent | 11/17 ca (10 unit test + OpenAPI) đạt 11 passed và Ruff đạt trong Agent; 6 ca dùng `TestClient` bị chặn bởi sandbox (developer xác nhận hoàn thành) |
-| Database timeout tests | `tests/test_database_timeout.py` | Đã xác minh trực tiếp | Đạt trong lượt chạy 42 passed cùng `test_config.py`; Ruff check/format đạt (không chạm DB thật) |
-| PostgreSQL connection integration tests | `tests/test_postgresql_connection.py` | Chỉ xác minh skip mode & Ruff trong Agent | Skip mode: 8 skipped; opt-in trong sandbox bị `Permission denied` cổng 5432 (1 passed dialect, 7 failed kết nối); runtime với PostgreSQL thật do developer chạy ngoài sandbox, chưa có log đính kèm |
-| PostgreSQL readiness integration tests | `tests/test_postgresql_readiness.py` | Chỉ xác minh skip mode & Ruff trong Agent | Skip mode: 4 skipped; Ruff check/format đạt; runtime `RUN_POSTGRES_TESTS=1` chưa chạy trong Agent (cần chạy ngoài sandbox) |
-| Backend Docker image smoke test | `scripts/smoke_backend_image.sh` | Chỉ xác minh tĩnh trong Agent | Thuần LF, Python nhúng hợp lệ (`ast.parse`); `bash -n` (`STATUS_DLL_INIT_FAILED`) và Docker Engine pipe bị chặn trong sandbox (developer xác nhận hoàn thành) |
-| Docker Compose integration smoke test | `scripts/smoke_compose.sh` | Chỉ xác minh tĩnh & unit harness trong Agent | Thuần LF, Python/JS nhúng hợp lệ, 7/7 ca mô phỏng `check_backend_http_readiness()` đạt; runtime Compose và `bash -n` bị chặn trong sandbox (developer xác nhận hoàn thành) |
-| Makefile target verification | `Makefile` | Chỉ xác minh tĩnh trong Agent | Kiểm tra tĩnh đạt 22/22 target `.PHONY`, TAB, `## help`, cân bằng cú pháp; `make.exe` bị chặn trong sandbox (`Illegal System DLL Relocation`) |
-| Documentation consistency | `.env.example`, `HUONG_DAN_CAI_DAT.md`, `src/backend/README.md` | Đã xác minh trực tiếp | Đối chiếu biến `config.py`, target `Makefile`, đường dẫn file, 33/33 liên kết/anchor và cân bằng code fence đều đạt |
-
-### Lệnh tái lập nghiệm thu
-
-Các lệnh sau dùng để thành viên khác tái lập kiểm thử (chạy từ thư mục `nhom14-65httt/` trong Git Bash; đây là hướng dẫn tái lập, không phải tuyên bố Agent đã thực thi trong lượt cập nhật tài liệu này):
-
-```bash
-make SHELL=bash help
-make SHELL=bash test-infra
-make SHELL=bash test-postgres
-make SHELL=bash smoke-backend
-make SHELL=bash smoke-compose
-```
-
-Điều kiện tiên quyết: GNU Make và Bash khả dụng; đã kích hoạt virtual environment `src/backend/.venv` (hoặc truyền `PYTHON=...`) cho `test-infra`/`test-postgres`; PostgreSQL local đang chạy và `.env` hợp lệ cho `test-postgres`; image `nhom14-65httt-backend:latest` đã tồn tại cho `smoke-backend`; stack Docker Compose đang chạy cho `smoke-compose`. Lưu ý **image freshness**: `smoke-backend` chỉ kiểm chứng bản image hiện có, cần chạy `docker compose build backend` nếu mã nguồn mới thay đổi. Xem chi tiết và lệnh thay thế khi không có GNU Make tại [hướng dẫn cài đặt](HUONG_DAN_CAI_DAT.md#sử-dụng-gnu-make-và-kiểm-thử-smoke-docker) và [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure).
-
-### Giới hạn kỹ thuật và hạng mục cần kiểm chứng tiếp
-
-- `GET /health` chỉ kiểm tra FastAPI liveness; `GET /ready` chỉ xác nhận kết nối `SELECT 1`, không chứng minh schema đã migrate hoặc toàn bộ API nghiệp vụ hoạt động.
-- `POSTGRES_CONNECT_TIMEOUT` chỉ giới hạn quá trình thiết lập kết nối `psycopg2`, không phải hard deadline cho toàn bộ HTTP request, chưa áp dụng `statement_timeout` toàn cục và không thay đổi `pool_timeout`.
-- Các kiểm thử kết nối/readiness hiện tại là truy vấn đọc tuần tự, không đánh đồng với kiểm thử tranh chấp đồng thời (concurrency), khóa hàng hay rollback giao dịch ghi.
-- `smoke_backend_image.sh` chỉ kiểm thử image độc lập (`--network none`), không thay thế `smoke_compose.sh`; cấu hình Docker Compose hiện tại phục vụ môi trường development, chưa phải production-ready deployment.
-- Qua đối chiếu source tree hiện tại, ba module `scripts.seed`, `scripts.load_vifoodrec` và `app.etl.run_etl` chưa tồn tại (đã có guard trong `Makefile`). Hoàn thiện Infrastructure không đồng nghĩa AI, ETL, BI, Power BI hay dashboard đã hoàn thành.
-- **Cần kiểm chứng tiếp theo:** chưa có bằng chứng chạy `alembic upgrade head`/`check` trên PostgreSQL 16 thật và chưa chạy lại toàn bộ regression suite (>1100 test) sau đợt thay đổi này.
-
-### Checklist nghiệm thu Infrastructure
-
-*(Tách trạng thái implementation khỏi runtime verification và bước tích hợp PR):*
-
-- [x] Cấu hình PostgreSQL an toàn, đồng bộ `db`/`backend` (implementation hoàn tất; runtime xác nhận ngoài sandbox).
-- [x] Backend Docker image tối ưu layer, `.dockerignore`, sửa cấu hình Docker và chạy non-root `appuser` (implementation hoàn tất).
-- [x] Docker Compose orchestration: backend healthcheck, `frontend` chờ `backend` healthy, hotfix `package-lock.json` (implementation hoàn tất).
-- [x] Endpoints `GET /health` (liveness) và `GET /ready` (database readiness) (implementation hoàn tất).
-- [x] Cấu hình `POSTGRES_CONNECT_TIMEOUT` kèm tương thích SQLite (implementation và unit tests hoàn tất).
-- [x] Automated Infrastructure tests (`test_config`, `test_readiness`, `test_database_timeout`, `test_postgresql_connection`, `test_postgresql_readiness`) (implementation hoàn tất; phần `TestClient`/PostgreSQL thật cần xác nhận ngoài sandbox).
-- [x] Docker smoke tests (`scripts/smoke_backend_image.sh`, `scripts/smoke_compose.sh`) (implementation hoàn tất; runtime cần xác nhận trên Docker Desktop).
-- [x] Makefile developer tooling và safety guards (implementation hoàn tất; chạy thực tế `make` cần xác nhận ngoài sandbox).
-- [x] Tài liệu cài đặt, cấu hình và kiểm thử (`.env.example`, `HUONG_DAN_CAI_DAT.md`, `src/backend/README.md`, `TIEN_DO_TRIEN_KHAI.md`) (đã đồng bộ và xác minh tĩnh).
-- [ ] Đồng bộ nhánh cá nhân với `origin/nhom14-65httt` mới nhất trước khi mở Pull Request.
-- [ ] Mở Pull Request, review và merge vào nhánh tích hợp `nhom14-65httt`.
-
-### Định hướng giai đoạn tiếp theo
-
-Các hạng mục sau cần được audit trên source tree hiện tại để xác định đúng phần còn thiếu (không xây dựng lại các module đã tồn tại):
-
-- Rà soát Backend Core và các SQLAlchemy models hiện có.
-- Kiểm chứng Alembic migration `001` (`upgrade head`, `current`, `check`) trên PostgreSQL 16 thật.
-- Đối chiếu schema PostgreSQL thực tế với [ERD](ERD.md) và [từ điển dữ liệu](TU_DIEN_DU_LIEU.md).
-- Rà soát transaction, foreign keys, constraints và indexes cho các luồng nghiệp vụ trọng yếu.
-- Kiểm thử tích hợp nghiệp vụ Auth, Authorization và Orders (bao gồm cạnh tranh/khóa hàng trên PostgreSQL).
-- Phối hợp tích hợp AI, seed/ViFoodRec và ETL/BI với các thành viên phụ trách.
-
-
-## Tổng kết đợt hoàn thiện Backend Core & Database – Commit 26–34
-
-Mục này tổng hợp kết quả đợt hoàn thiện Backend Core & Database (Commit 26–34 trên nhánh `Dinh-Van-Manh`, sau khi PR #16 của giai đoạn Infrastructure đã được merge vào `nhom14-65httt`). Các mốc lịch sử Infrastructure và F.5–F.12 phía trên được giữ nguyên phản ánh trạng thái tại từng thời điểm ghi nhận.
-
-### Truy vết commit Backend Core & Database (Commit 26–34)
-
-| Commit | Hash | Nội dung triển khai |
-| :--- | :--- | :--- |
-| Commit 26 | `6d552b1` | `fix(nhom14-65httt): ap dung connect timeout va dong engine trong alembic env` |
-| Commit 27 | `afcbc5a` | `feat(nhom14-65httt): xay dung fixture co lap database kiem thu postgres` |
-| Commit 28 | `92bbfd5` | `feat(nhom14-65httt): bo sung kiem thu alembic migration tren postgres thuc te` |
-| Commit 29 | `7766e0d` | `feat(nhom14-65httt): bo sung kiem thu rang buoc du lieu tren postgres thuc te` |
-| Commit 30 | `4c2d347` | `feat(nhom14-65httt): bo sung kiem thu idempotency va dat hang dong thoi tren postgres` |
-| Commit 31 | `fb1d136` | `feat(nhom14-65httt): bo sung kiem thu chuyen trang thai don hang dong thoi tren postgres` |
-| Commit 32 | `49cd29a` | `feat(nhom14-65httt): bo sung kiem thu danh gia va khau vi dong thoi tren postgres` |
-| Commit 33 | `9284217` | `feat(nhom14-65httt): bo sung kiem thu tracking transaction va concurrency tren postgres` |
-| Commit 34 | *(pending)* | `docs(nhom14-65httt): tong hop nghiem thu backend core va kiem thu postgres` |
-
-### Bằng chứng kiểm thử lịch sử (Commit 26–33)
-
-*(Các kết quả dưới đây là lịch sử nghiệm thu từng commit do Agent và developer xác nhận, tách biệt với các kiểm tra dry-run/collection/consistency thực hiện tại Commit 34 — không tính gộp các lần chạy lặp thành test mới):*
-
-| Commit | Phạm vi | Kết quả xác minh lịch sử | Nguồn bằng chứng |
-| :--- | :--- | :--- | :--- |
-| Commit 26 | `alembic/env.py` + `tests/test_migrations.py` | 30 passed (connect timeout + explicit `engine.dispose()`) | Agent trực tiếp chạy trong sandbox |
-| Commit 27 | `postgres_test_support.py`, `test_postgres_test_support.py`, `test_postgresql_fixture.py` | 80 safety unit tests passed (Agent); 30 existing migration tests regression (không tính test mới); 2 PostgreSQL 16 fixture runtime tests passed (sau sửa Docker bridge identity guard) | Agent (unit/Ruff) + Developer xác nhận runtime |
-| Commit 28 | `conftest.py` (`postgres_migrated_db`), `test_postgresql_migrations.py` | 8 PostgreSQL 16 migration runtime tests passed (`upgrade`, reflection 15 bảng, `alembic check`, drift, ORM types, repeated upgrade, `downgrade`/`upgrade` round-trip, isolation) | Developer xác nhận runtime |
-| Commit 29 | `test_postgresql_constraints.py` | 9 PostgreSQL 16 constraint runtime tests passed (tập hợp đại diện PK/UNIQUE, single & 3 composite FK, CHECK trọng yếu, NOT NULL, RESTRICT, 2 CASCADE, rollback) | Developer xác nhận runtime |
-| Commit 30 | `test_postgresql_order_idempotency.py` | Lần đầu 4 passed / 1 failed do test harness `NullPool` đổi physical connection/PID; sau khi sửa sang explicit `Connection` + `Session(bind=conn)`, 5 PostgreSQL 16 order idempotency/concurrency tests passed | Developer xác nhận runtime sau bản sửa |
-| Commit 31 | `test_postgresql_order_transitions.py` | 8 PostgreSQL 16 order state transition concurrency tests passed (cancel/confirm, confirm/reject, duplicate confirm, compatible transitions, stale ORM refresh, atomic rollback) | Developer xác nhận runtime |
-| Commit 32 | `test_postgresql_reviews_concurrency.py` (5) & `test_postgresql_preferences_concurrency.py` (4) | `9 passed, 1 warning in 205.41s`, exit code `0` (PASS ngay lần đầu) | Agent trực tiếp chạy qua official command approval |
-| Commit 33 | `test_postgresql_tracking_concurrency.py` (10) | `10 passed, 1 warning in 244.15s`, exit code `0` (PASS ngay lần đầu) | Agent trực tiếp chạy qua official command approval |
-
-### Phạm vi nghiệm thu Backend Core & Database
-
-- **Alembic & DB isolation:** đồng bộ `build_connect_args` và `engine.dispose()` trong `alembic/env.py`; fixture `postgres_test_db` và `postgres_migrated_db` với safety guard local/Docker Compose, OID ownership tracking và cleanup an toàn.
-- **Migration & Schema consistency:** kiểm chứng `upgrade head`, reflection 15 bảng OLTP, `alembic check` (gồm `migration_support.compare_server_default` cho JSON defaults), phát hiện drift cố ý, ORM types (`BIGINT`, `UUID`, `TIMESTAMPTZ`, `JSON`), repeated upgrade và `downgrade base` → `upgrade head`.
-- **Constraint enforcement:** kiểm chứng đại diện PK/UNIQUE (`23505`), single FK & đủ 3 composite FK (`23503`), CHECK trọng yếu (`23514`), NOT NULL (`23502`), `ON DELETE RESTRICT`, đủ 2 `ON DELETE CASCADE` và rollback/phục hồi kết nối.
-- **Transaction & Concurrency (tầng service):** Order idempotency & concurrent creation (gồm `23505` recovery & atomic rollback), Order state transitions (`FOR UPDATE`, `populate_existing=True` refresh, atomic rollback), Reviews concurrency (duplicate, multi-item, review vs completion, rollback), Preferences concurrency (first-time creation, full replacement, cross-user isolation, rollback), Tracking concurrency (identical-batch `23505` recovery, conflict, cross-customer isolation, partial-overlap rollback, impression/click contention, `displayed_at` consistency, atomic batch & `displayed_at` rollback).
-
-### Trạng thái Audit Findings (TASK 2.1)
-
-| Finding | Nội dung | Trạng thái | Ghi chú |
-| :--- | :--- | :--- | :--- |
-| `F-01` | Thiếu kiểm chứng Alembic migration trên PostgreSQL thật | **RESOLVED** | Đã xử lý trong phạm vi 8 migration tests + 9 constraint tests (Commit 28–29) |
-| `F-02` | `alembic/env.py` chưa dùng `build_connect_args` và chưa `engine.dispose()` | **RESOLVED** | Đã xử lý tại Commit 26 (`6d552b1`) |
-| `F-03` | Thiếu kiểm chứng transaction & concurrency trên PostgreSQL thật | **RESOLVED (phạm vi chính)** | Đã kiểm chứng Orders, Reviews, Preferences, Tracking tại Commit 30–33; còn residual limitations bên dưới (không tuyên bố toàn hệ thống deadlock-free) |
-| `F-04` | `API_CONTRACT.md` thiếu đặc tả `GET /ready` | **RESOLVED** | Đã bổ sung `/health` và `/ready` vào [API contract](API_CONTRACT.md#liveness-và-readiness-không-dùng-prefix-apiv1) tại Commit 34 |
-| `F-05` | Tiềm ẩn index dư thừa (`ix_order_items_order_id`, `ix_recommendation_impressions_request_id`, `ix_reviews_order_id`) | **DEFERRED** | Chưa xóa khi chưa có query plan / performance evidence |
-| `F-06` | `auth/service.py` xử lý rollback cho `SQLAlchemyError` tổng quát khi đăng ký | **DEFERRED TO AUTH PHASE** | Review transaction lifecycle trong giai đoạn Auth; chưa kết luận production defect |
-| `F-07` | Chưa có global `statement_timeout` production và chuẩn hóa migration template | **TECHNICAL DEBT / DEFERRED** | Không thay đổi cấu hình production trong đợt này |
-
-### Tracking lock-order inversion (đã xử lý)
-
-- Phát hiện ban đầu từ Commit 33: các dòng `RecommendationImpression` từng được khóa theo thứ tự event trong batch, có thể gây lock-order inversion khi hai batch gửi cùng impression theo thứ tự ngược nhau.
-- Đã sửa bằng cách khóa tập impression hợp lệ theo `(request_id, menu_item_id)` ổn định, đồng thời giữ nguyên thứ tự xử lý event. Kiểm thử API xác nhận truy vấn khóa có thứ tự ổn định và click đứng trước impression vẫn bị từ chối, rollback nguyên batch.
-- Chưa có PostgreSQL runtime reproducer xác nhận `SQLSTATE 40P01` trước khi sửa; kiểm thử mới trên SQLite không thay thế bằng chứng deadlock-free tổng quát. Cần chạy regression PostgreSQL trước khi kết luận về hành vi cạnh tranh thực tế.
-
-### Giới hạn còn tồn tại
-
-- Chưa chạy full PostgreSQL regression cho toàn bộ >1.100 backend tests (HTTP `TestClient` tests hiện vẫn dùng SQLite tạm); chưa kiểm thử full browser E2E trên PostgreSQL thật.
-- Chưa chứng minh toàn hệ thống hoàn toàn thread-safe hoặc deadlock-free; chưa có performance/load test evidence.
-- Một số nhánh fallback `IntegrityError` bị ngăn bởi `FOR UPDATE` trên PostgreSQL (như duplicate-insert recovery của `create_review`/`save_preference` hoặc `ORDER_STATE_CHANGED` của `transition_order`) chưa được kích hoạt tự nhiên ở runtime PostgreSQL.
-- `StarletteDeprecationWarning` (`httpx` / `starlette.testclient`) là cảnh báo dependency có sẵn ngoài phạm vi Backend Core.
-- Bằng chứng dọn DB tạm dựa trên fixture teardown không lỗi (`DROP DATABASE` qua OID), không tương đương cuộc kiểm tra độc lập `pg_database` ngoài fixture; chưa có lượt rebuild Docker image mới trong Commit 34.
-
-### Bước tiếp theo
-
-- Mở Pull Request tích hợp nhánh `Dinh-Van-Manh` (Commit 26–34) vào `nhom14-65httt`.
-- Chuyển sang giai đoạn review/hardening **Auth & Authorization** (bao gồm `F-06`) và xử lý các hạng mục technical debt còn lại (`F-05`, `F-07`) theo task riêng.
+- Đã xóa 16 file cục bộ hết dùng: script kiểm tra/chuyển dữ liệu chạy một lần, ảnh chụp giao diện demo/khảo sát/ảnh web/Cloudinary, danh sách đường dẫn PNG nguồn đã chuyển sang JPEG và hai DB preview auth. Dọn ba thư mục preview/sinh migration đã rỗng; giải phóng khoảng 1,94 MiB. Bỏ lệnh chụp ảnh cố định trong test Cloudinary để các lần chạy sau không tạo thêm ảnh vào `.runtime/local`; Playwright vẫn tự lưu ảnh khi test lỗi theo cấu hình chung.
+- Giữ mã nguồn và kiểm thử đang dùng, 8 ảnh AI cùng metadata, file tài khoản/biên nhận tạo quán, bản sao lưu SQLite, log của server đang chạy và công cụ Python/uv. Các bản nháp chưa tích hợp có nội dung riêng nên tiếp tục được bảo toàn, không chép vào source hoặc commit. Helper demo cũ hiện còn được test thay thế dữ liệu cũ sử dụng, không xóa khi chưa thay fixture tương ứng.
+- Không thay `.env`, DB ứng dụng hoặc hành vi nghiệp vụ; chưa stage/commit/push.

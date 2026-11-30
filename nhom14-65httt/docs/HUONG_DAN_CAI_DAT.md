@@ -12,6 +12,22 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 Giữ nguyên khóa giữa các lần khởi động nếu muốn token tiếp tục hợp lệ; không commit `.env` hoặc đưa khóa vào frontend. Các thao tác cần JWT trả 503 `AUTH_NOT_CONFIGURED` nếu khóa dưới 32 byte hoặc còn bắt đầu bằng `changeme`; health/docs vẫn chạy. `ALGORITHM` chỉ nhận HS256, access mặc định 60 phút và refresh 7 ngày; cấu hình ở `.env.example`. Khi chạy lại phần local bên dưới, không ghi đè `.env` đã chỉnh bằng file mẫu.
 
+## Cấu hình ảnh món với Cloudinary
+
+Backend đã có luồng upload ảnh qua SDK Cloudinary. Cài lại `src/backend/requirements.txt` nếu máy chưa có `cloudinary` và `pillow`. Trong `.env` tại thư mục `nhom14-65httt/`, điền thông tin tài khoản Cloudinary của bạn:
+
+```dotenv
+CLOUDINARY_CLOUD_NAME=ten_cloud_cua_ban
+CLOUDINARY_API_KEY=api_key_cua_ban
+CLOUDINARY_API_SECRET=api_secret_cua_ban
+```
+
+Lấy các giá trị từ trang quản lý API Keys của Cloudinary. Giữ `.env` ngoài Git; không đưa API secret vào chat, mã nguồn hoặc biến `VITE_*`. Backend dùng upload có chữ ký, không cần unsigned upload preset. Sau khi điền, khởi động lại backend để đọc cấu hình mới.
+
+Đăng nhập chủ quán đã có hồ sơ → **Thực đơn** → **Thêm món/Chỉnh sửa món** → chọn **Ảnh món ăn** từ máy → **Tải ảnh lên Cloudinary** → **Tạo món/Lưu thay đổi món**. Nhận JPEG/PNG/WebP tối đa 5 MB, một khung và tối đa 20 triệu điểm ảnh. Có xem trước, báo lỗi và chặn lưu khi ảnh đã chọn chưa tải xong. Sau khi lưu món, tải lại thực đơn/chi tiết món để kiểm tra URL đã được lưu.
+
+Nếu thông báo chưa bật tải ảnh, kiểm tra ba biến và khởi động lại backend, rồi bấm **Kiểm tra lại chức năng tải ảnh**. Có cấu hình chưa đồng nghĩa khóa đã hợp lệ: lỗi tài khoản/mạng khi upload vẫn được báo và ảnh cũ được giữ. Có thể tiếp tục lưu món với ảnh hiện tại hoặc URL HTTPS. Ảnh AI đóng gói vẫn được giữ làm ảnh minh họa. File đã upload nhưng chưa gắn vào món hoặc đã thay thế hiện cần quản lý thủ công trong Cloudinary Media Library; ứng dụng chưa tự xóa file trên cloud.
+
 ## Chạy local trên Windows
 
 Cần Python 3.11 trở lên; Node.js 20.19+, 22.12+ hoặc 24+ theo `engines` frontend. Với PostgreSQL, DB/tài khoản trong `.env` cần tồn tại và máy chủ DB đang chạy; có thể chạy riêng DB bằng `docker compose up db -d` từ thư mục nhóm nếu có Docker. Để thử local chưa có PostgreSQL, dùng lựa chọn SQLite được chú thích trong đoạn lệnh dưới. Từ thư mục `nhom14-65httt/`:

@@ -33,7 +33,10 @@ export function errorMessage(error: unknown): string {
 
 type SessionEvent =
   { kind: "login"; user: User } | { kind: "logout" | "external" };
-type RequestOptions = RequestInit & { authenticated?: boolean };
+type RequestOptions = RequestInit & {
+  authenticated?: boolean;
+  timeoutMs?: number;
+};
 
 function browserStorage(
   kind: "localStorage" | "sessionStorage" = "localStorage",
@@ -177,15 +180,20 @@ export class ApiClient {
     path: string,
     options: RequestInit,
     token?: string,
+    timeoutMs = 15_000,
   ): Promise<T> {
     const headers = new Headers(options.headers);
     headers.set("Accept", "application/json");
-    if (options.body) headers.set("Content-Type", "application/json");
+    if (typeof options.body === "string" && !headers.has("Content-Type"))
+      headers.set("Content-Type", "application/json");
     // Không nhận Authorization do caller truyền; chỉ gửi token của phiên hiện tại.
     headers.delete("Authorization");
     if (token) headers.set("Authorization", `Bearer ${token}`);
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15_000);
+    const timeout = setTimeout(
+      () => controller.abort(),
+      Math.min(60_000, Math.max(1000, timeoutMs)),
+    );
     const abort = () => controller.abort();
     options.signal?.addEventListener("abort", abort, { once: true });
     if (options.signal?.aborted) controller.abort();
@@ -252,14 +260,14 @@ export class ApiClient {
   }
 
   async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-    const { authenticated = true, ...init } = options;
-    if (!authenticated) return this.send<T>(path, init);
+    const { authenticated = true, timeoutMs = 15_000, ...init } = options;
+    if (!authenticated) return this.send<T>(path, init, undefined, timeoutMs);
     const version = this.generation;
     const token = this.tokens?.access_token;
     if (!token)
       throw new ApiError("Vui lòng đăng nhập.", 401, "UNAUTHENTICATED");
     try {
-      const result = await this.send<T>(path, init, token);
+      const result = await this.send<T>(path, init, token, timeoutMs);
       if (version !== this.generation) throw new SessionChangedError();
       return result;
     } catch (error) {
@@ -272,6 +280,7 @@ export class ApiClient {
           path,
           init,
           this.tokens?.access_token,
+          timeoutMs,
         );
         if (version !== this.generation) throw new SessionChangedError();
         return result;

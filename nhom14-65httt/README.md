@@ -6,7 +6,7 @@ Website đặt món trực tuyến tích hợp trí tuệ nhân tạo gợi ý �
 
 ## Trạng thái hiện tại
 
-Bổ sung ảnh món theo yêu cầu: chủ quán có thể lưu URL HTTPS và xem trước trong biểu mẫu thực đơn; ảnh hiển thị ở tìm kiếm, thực đơn và chi tiết món. Cần chạy migration `002` bằng `alembic upgrade head`. Chưa hỗ trợ tải file ảnh trực tiếp; xem [hướng dẫn frontend](src/frontend/README.md#ảnh-món-tại-quán).
+Bổ sung ảnh món theo yêu cầu: giữ 8 ảnh minh họa AI, bỏ ảnh thử lấy từ web. Chủ quán có thể chọn file JPEG/PNG/WebP từ máy, xem trước và tải lên Cloudinary trong biểu mẫu thêm/sửa món; vẫn hỗ trợ URL HTTPS. Cần migration `002` và ba biến Cloudinary phía backend; xem [hướng dẫn cấu hình](docs/HUONG_DAN_CAI_DAT.md#cấu-hình-ảnh-món-với-cloudinary) và [hướng dẫn frontend](src/frontend/README.md#ảnh-món-tại-quán).
 
 Đang triển khai theo từng phần của [thiết kế cấu trúc](docs/THIET_KE_CAU_TRUC.md) để nhóm commit riêng từng nội dung. Đã có nền tảng FastAPI, React/Vite/TypeScript, cấu hình môi trường, Docker, models F.5, migration `001`, ERD/từ điển dữ liệu, auth backend/frontend và API hồ sơ/duyệt quán, thực đơn/món chuẩn/nguyên liệu, tìm kiếm F.10.1–F.10.3. API đơn COD đã được bổ sung ở F.10.5; frontend đã có khẩu vị, tìm kiếm, giao dịch customer và hồ sơ/thực đơn vendor F.12.1–F.12.9. AI, ETL, dashboard, xử lý đơn vendor và giao diện admin triển khai sau. Xem [tiến độ](docs/TIEN_DO_TRIEN_KHAI.md).
 
@@ -23,6 +23,10 @@ F.11.2 bổ sung types và bảy hàm gọi API khách hàng: khẩu vị, đơn
 F.11.3 bổ sung types quản lý và 15 hàm API chủ quán cho hồ sơ, thực đơn và xử lý đơn. Xem [API vendor frontend](src/frontend/README.md#api-chủ-quán-đã-chuẩn-bị--f113); hồ sơ vendor có ở /vendor/profile (F.12.8), thực đơn ở /vendor/menu với tạo/sửa món, chọn nguyên liệu thực tế và ngừng bán (F.12.9). Xử lý đơn vendor chưa có UI.
 
 F.11.4 bổ sung 11 hàm API quản trị để duyệt/tạm ngừng quán và quản lý món chuẩn/nguyên liệu, kèm types và kiểm thử. Xem [API admin frontend](src/frontend/README.md#api-quản-trị-đã-chuẩn-bị--f114); giao diện quản trị sẽ tích hợp ở bước 12.
+
+## Dữ liệu demo
+
+Để xem dữ liệu local: sau migration, chạy `python -m scripts.seed` trong `src/backend/`. Bộ hiện tại có 14 quán/14 tài khoản chủ quán và 116 món bán, dùng tên/địa chỉ theo khảo sát, các tài khoản/tọa độ/giờ/biến thể là mô phỏng. Bộ `[Demo]` cũ đã được xóa theo yêu cầu. Chạy lại giữ nguyên dữ liệu đã sửa; tìm tại **21.0100, 105.8255**, bán kính **5 km**. Xem [hướng dẫn dữ liệu local](src/database/seed/README.md#4-cách-nạp-dữ-liệu-vào-cơ-sở-dữ-liệu). Đây chưa phải quán đối tác hoặc dữ liệu đánh giá AI/BI.
 
 ## Vấn đề và mục tiêu
 

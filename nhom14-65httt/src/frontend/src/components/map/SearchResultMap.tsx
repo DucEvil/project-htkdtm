@@ -47,6 +47,7 @@ export default function SearchResultMap({
             Xem thực đơn {restaurant.name}
           </Link>
           <MapView
+            dataNotice={restaurant.data_notice}
             name={restaurant.name}
             latitude={restaurant.latitude}
             longitude={restaurant.longitude}

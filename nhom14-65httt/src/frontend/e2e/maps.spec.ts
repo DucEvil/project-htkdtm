@@ -1,5 +1,28 @@
 import { test, expect } from "@playwright/test";
 import { restaurant } from "../tests/fixtures/catalog";
+
+test("quán thử nghiệm có thông báo và không chỉ đường bằng tọa độ mô phỏng", async ({
+  page,
+}) => {
+  const notice = "Dữ liệu thử nghiệm local, chưa được quán xác nhận.";
+  await page.route("**/api/v1/restaurants/3", (route) =>
+    route.fulfill({ json: { ...restaurant, data_notice: notice } }),
+  );
+  await page.route("**/api/v1/restaurants/3/menu?*", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.goto("/restaurants/3");
+  await expect(page.getByRole("note")).toHaveText(notice);
+  await expect(
+    page.getByText("Vị trí đang dùng cho thử nghiệm local", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Chỉ đường đến quán (tab mới)" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Xem bản đồ quán" }),
+  ).toHaveCount(0);
+});
 test("bản đồ tải theo yêu cầu, chỉ đường đúng quán và không chặn thực đơn", async ({
   page,
 }, info) => {

@@ -53,6 +53,7 @@ function DishContent({ id }: { id: number }) {
   if (!result.data) return null;
   const { item, restaurant } = result.data;
   const canonical = item.canonical_dish;
+  const unverifiedTaste = canonical.labels.includes("Chưa xác minh khẩu vị");
   return (
     <>
       <Link className="catalog-back" to={`/restaurants/${restaurant.id}`}>
@@ -62,15 +63,20 @@ function DishContent({ id }: { id: number }) {
         <article className="catalog-detail-card">
           <DishImage src={item.image_url} name={item.name} />
           <span className="eyebrow">
-            HƯƠNG VỊ TỪ {canonical.region.toLocaleUpperCase("vi-VN")}
+            {unverifiedTaste
+              ? "THỰC ĐƠN TẠI QUÁN"
+              : `HƯƠNG VỊ TỪ ${canonical.region.toLocaleUpperCase("vi-VN")}`}
           </span>
           <h1>{item.name}</h1>
+          {item.data_notice && <p role="note">{item.data_notice}</p>}
           <p className="catalog-price">{formatPrice(item.price)}</p>
           <div className="catalog-tags">
-            <span>{canonical.region}</span>
-            <span>{canonical.method}</span>
+            {!unverifiedTaste && <span>{canonical.region}</span>}
+            {!unverifiedTaste && <span>{canonical.method}</span>}
             <span>
-              {spiceLabels[canonical.spice_level] ?? "Chưa rõ mức cay"}
+              {unverifiedTaste
+                ? "Chưa xác minh mức cay"
+                : (spiceLabels[canonical.spice_level] ?? "Chưa rõ mức cay")}
             </span>
           </div>
           <IngredientInfo item={item} />
