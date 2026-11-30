@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu Vị Việt
 
-Thư mục dành cho tài liệu dữ liệu, seed, ánh xạ nguồn, truy vấn BI và tài liệu Power BI. Migration được quản lý duy nhất tại `src/backend/alembic/versions/`, không đặt ở đây. Đã có [revision 001](../backend/alembic/versions/001_initial_schema.py) tạo 15 bảng OLTP của F.5; chưa có seed hoặc SQL BI. Hệ quản trị chính là PostgreSQL; migration đã thử trên SQLite và sinh SQL PostgreSQL, chưa chạy PostgreSQL thực tế.
+Thư mục dành cho tài liệu dữ liệu, seed, ánh xạ nguồn, truy vấn BI và tài liệu Power BI. Migration được quản lý duy nhất tại `src/backend/alembic/versions/`, không đặt ở đây. Đã có revision `001` tạo 15 bảng OLTP và revision `002/003` bổ sung ảnh món và ba view BI.
 
 ## Dữ liệu giao dịch hiện có
 

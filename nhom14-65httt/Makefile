@@ -2,7 +2,7 @@
         seed load-vifoodrec test test-infra test-readiness test-postgres \
         test-postgres-schema test-postgres-orders test-postgres-reviews test-postgres-preferences \
         test-postgres-tracking test-postgres-auth test-postgres-core test-postgres-all \
-        etl lint-backend lint-frontend install-backend install-frontend build-frontend
+        etl benchmark lint-backend lint-frontend install-backend install-frontend build-frontend
 
 PYTHON ?= python
 BASH ?= bash
@@ -98,6 +98,9 @@ test-postgres-all: ## Chạy toàn bộ 11 bộ kiểm thử PostgreSQL (hạ t�
 
 etl: ## Chạy ETL
 	$(if $(wildcard src/backend/app/etl/run_etl.py src/backend/app/etl/run_etl/__init__.py),docker compose exec backend python -m app.etl.run_etl,$(error Module app.etl.run_etl chua ton tai trong src/backend/app/etl/. Khong the chay etl))
+
+benchmark: ## Chạy benchmark Precision@5 và độ trễ gợi ý
+	cd src/backend && $(PYTHON) scripts/benchmark_recommendation.py
 
 lint-backend: ## Kiểm tra lint backend
 	cd src/backend && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check .
