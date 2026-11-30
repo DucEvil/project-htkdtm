@@ -1,8 +1,9 @@
 """Tiếp nhận batch nguyên tử, kiểm tra chủ request và ghi mốc hiển thị thực tế."""
 
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -38,7 +39,12 @@ def _same(existing: InteractionEvent, event: EventInput, user_id: int) -> bool:
     )
 
 
-def _validate_reference(db: Session, event: EventInput, user_id: int):
+def _validate_reference(
+    db: Session,
+    event: EventInput,
+    user_id: int,
+    locked_impressions: dict[tuple[UUID, int], RecommendationImpression],
+):
     if event.menu_item_id is not None and db.get(MenuItem, event.menu_item_id) is None:
         raise NotFoundError("Không tìm thấy món trong sự kiện.")
     if event.request_id is None:
@@ -46,18 +52,44 @@ def _validate_reference(db: Session, event: EventInput, user_id: int):
     request = db.get(RecommendationRequest, event.request_id)
     if request is None or request.user_id != user_id or request.session_id != event.session_id:
         raise NotFoundError("Không tìm thấy yêu cầu gợi ý trong phiên này.")
-    impression = db.scalar(
-        select(RecommendationImpression)
-        .where(
-            RecommendationImpression.request_id == event.request_id,
-            RecommendationImpression.menu_item_id == event.menu_item_id,
-        )
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    if event.menu_item_id is None:
+        raise NotFoundError("Món không thuộc danh sách gợi ý này.")
+    impression = locked_impressions.get((event.request_id, event.menu_item_id))
     if impression is None:
         raise NotFoundError("Món không thuộc danh sách gợi ý này.")
     return impression
+
+
+def _lock_batch_impressions(
+    db: Session, batch: EventBatch, user_id: int
+) -> dict[tuple[UUID, int], RecommendationImpression]:
+    references = {
+        (event.request_id, event.session_id, event.menu_item_id)
+        for event in batch.events
+        if event.request_id is not None and event.menu_item_id is not None
+    }
+    if not references:
+        return {}
+
+    predicates = [
+        and_(
+            RecommendationRequest.id == request_id,
+            RecommendationRequest.session_id == session_id,
+            RecommendationImpression.menu_item_id == menu_item_id,
+        )
+        for request_id, session_id, menu_item_id in sorted(
+            references, key=lambda row: (str(row[0]), str(row[1]), row[2])
+        )
+    ]
+    rows = db.scalars(
+        select(RecommendationImpression)
+        .join(RecommendationRequest)
+        .where(RecommendationRequest.user_id == user_id, or_(*predicates))
+        .order_by(RecommendationImpression.request_id, RecommendationImpression.menu_item_id)
+        .with_for_update(of=RecommendationImpression)
+        .execution_options(populate_existing=True)
+    ).all()
+    return {(row.request_id, row.menu_item_id): row for row in rows}
 
 
 def ingest_events(db: Session, user_id: int, batch: EventBatch) -> EventBatchResult:
@@ -68,6 +100,7 @@ def ingest_events(db: Session, user_id: int, batch: EventBatch) -> EventBatchRes
         user = db.get(User, user_id, populate_existing=True)
         if user is None or user.role != UserRole.CUSTOMER:
             raise ForbiddenError()
+        locked_impressions = _lock_batch_impressions(db, batch, user_id)
         for event in batch.events:
             prior = seen.get(event.event_id)
             if prior is not None:
@@ -91,7 +124,7 @@ def ingest_events(db: Session, user_id: int, batch: EventBatch) -> EventBatchRes
                 raise AppError(
                     "EVENT_TIME_INVALID", "Thời điểm sự kiện nằm ngoài cửa sổ tiếp nhận."
                 )
-            impression = _validate_reference(db, event, user_id)
+            impression = _validate_reference(db, event, user_id, locked_impressions)
             if event.event_type in (EventType.CLICK, EventType.FEEDBACK) and (
                 impression is None
                 or impression.displayed_at is None

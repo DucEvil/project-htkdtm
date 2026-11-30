@@ -72,23 +72,142 @@ Mở `/register` để tạo customer/vendor, sau đó đăng nhập ở `/login
 
 ## Chạy bằng Docker
 
-Từ thư mục nhóm, sau khi copy `.env.example` thành `.env`:
+### Khởi chạy PostgreSQL với Docker Desktop trên Windows (Git Bash)
 
-```powershell
+Mở **Docker Desktop** trên Windows và chờ engine sẵn sàng. Từ thư mục nhóm `nhom14-65httt/` trong **Git Bash**:
+
+1. Tạo `.env` từ `.env.example` nếu chưa có (không ghi đè `.env` đã cấu hình):
+
+```bash
+[ -f .env ] || cp .env.example .env
+```
+
+2. Mở `.env` và điền giá trị thực cho các biến bắt buộc (không dùng mật khẩu thật trong tài liệu và không commit `.env`):
+   - `POSTGRES_PASSWORD`: **bắt buộc không được để trống**. `docker-compose.yml` không còn fallback `changeme` mà yêu cầu `${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}`, nên Compose sẽ báo lỗi ngay nếu biến bị thiếu hoặc rỗng.
+   - `POSTGRES_CONNECT_TIMEOUT`: mặc định `3` giây (hợp lệ `2`–`30` giây), có thể ghi đè qua process environment hoặc `.env`. Biến này chỉ áp dụng cho PostgreSQL `psycopg2` (không áp dụng cho SQLite); chỉ giới hạn thời gian thiết lập kết nối, **không** phải hard deadline cho toàn bộ HTTP request, không giới hạn thời gian thực thi câu lệnh SQL sau khi kết nối và không đổi `pool_timeout`.
+   - `SECRET_KEY`: giữ nguyên khóa đã tạo ở mục [Cấu hình khóa JWT](#cấu-hình-khóa-jwt) hoặc tạo khóa mới đủ mạnh nếu thiết lập lần đầu.
+
+3. Hiểu rõ cấu hình mạng, đồng bộ cấu hình và cổng:
+   - Service `db` publish cổng theo dạng `127.0.0.1:${POSTGRES_PORT:-5432}:5432`, chỉ lắng nghe trên `127.0.0.1`, không mở ra mạng ngoài, đồng thời vẫn cho phép đổi cổng host qua `POSTGRES_PORT`.
+   - Phần trước dấu `:` (`${POSTGRES_PORT:-5432}`) là cổng publish trên máy host (Windows); phần sau dấu `:` (`5432`) là cổng PostgreSQL cố định bên trong container và mạng nội bộ Docker.
+   - `POSTGRES_DB`, `POSTGRES_USER` và `POSTGRES_PASSWORD` được nội suy **đồng nhất** cho cả service `db` và service `backend` trong `docker-compose.yml`. Biến môi trường trong shell có thể ghi đè giá trị trong `.env` khi Compose nội suy cho cả hai service; tuy nhiên cần phân biệt sự đồng nhất cấu hình giữa hai container với mật khẩu thực tế đã được khởi tạo trước đó trong persistent volume `pgdata`.
+   - Khi chạy **backend local** (ngoài Docker), backend dùng `POSTGRES_HOST=localhost` và cổng publish `POSTGRES_PORT` trong `.env`. Khi chạy **backend trong Docker**, `docker-compose.yml` đặt cố định `POSTGRES_HOST=db`, `POSTGRES_PORT=5432` và buộc `DATABASE_URL=""` để backend dựng URL PostgreSQL qua mạng nội bộ Docker.
+
+4. Kiểm tra cấu hình và khởi động riêng PostgreSQL:
+
+```bash
+docker compose version
+docker compose config --quiet
+docker compose up -d db
+docker compose ps db
+docker compose port db 5432
+docker compose exec -T db pg_isready
+```
+
+`docker compose port db 5432` cần trả về địa chỉ bắt đầu bằng `127.0.0.1:`. Lưu ý rằng `pg_isready` chỉ xác nhận tiến trình PostgreSQL đang sẵn sàng nhận kết nối TCP/socket, **không** thay thế kiểm thử xác thực credentials hay kết nối SQLAlchemy. Để kiểm chứng kết nối và readiness thực tế từ ứng dụng, xem mục [PostgreSQL Integration Tests](../src/backend/README.md#postgresql-integration-tests).
+
+### An toàn dữ liệu và persistent volume
+
+- Service `db` lưu dữ liệu trong persistent volume `pgdata` (`/var/lib/postgresql/data`).
+- PostgreSQL chỉ thiết lập mật khẩu tài khoản mặc định ở lần khởi tạo volume đầu tiên. Việc sửa `POSTGRES_PASSWORD` trong `.env` sau đó **không** tự động đổi mật khẩu của tài khoản đã tồn tại trong database.
+- Khi gặp lỗi xác thực mật khẩu, không xóa volume như cách xử lý thông thường; cần đối chiếu lại mật khẩu hiện dùng của DB hoặc đổi mật khẩu có chủ đích bên trong PostgreSQL nếu muốn giữ dữ liệu.
+- Phân biệt lệnh dừng container:
+  - `docker compose down`: dừng và xóa container/network, **giữ nguyên** volume `pgdata` và dữ liệu database.
+  - `docker compose down -v`: xóa cả volume được khai báo; **cảnh báo: lệnh này có thể xóa toàn bộ dữ liệu database** trong `pgdata`.
+
+### Khởi chạy toàn bộ stack, healthcheck và readiness
+
+Từ thư mục nhóm `nhom14-65httt/`, sau khi đã cấu hình `.env` hợp lệ:
+
+```bash
 docker compose up --build
 ```
 
-Compose chạy PostgreSQL 16, backend ở cổng 8000 và frontend ở cổng 5173. Backend dùng hostname `db`; Vite proxy tới `backend:8000` trong mạng Docker. Mở terminal khác tại thư mục nhóm để tạo/kiểm tra schema:
+Đặc điểm môi trường Docker phát triển hiện tại (chưa phải cấu hình production-ready):
 
-```powershell
+- **Thứ tự khởi động và healthcheck:** PostgreSQL 16 (`db`, healthcheck `pg_isready`) → `backend` (chờ `db` healthy, có Docker healthcheck gọi `GET /health`) → `frontend` (chờ `backend` healthy qua `depends_on.backend.condition: service_healthy`). Container `unhealthy` không tự động restart vì không khai báo `restart` policy.
+- **Quyền runtime và bind mount:** `backend` chạy bằng non-root user `appuser` (`UID/GID 10001`). Phân biệt **Docker image độc lập** (mã nguồn `/app` và dữ liệu `/data` thuộc quyền `root`, chỉ đọc đối với `appuser`) với **container Compose phát triển** có bind mount (`./src/backend:/app`, `./src/database:/data` cho hot-reload).
+- **Liveness và Readiness:**
+  - `GET /health`: trả HTTP `200` `{"status": "ok"}`, chỉ kiểm tra FastAPI liveness, không truy vấn DB. Vite proxy `/api` và `/health` tới `http://backend:8000` (chưa cấu hình proxy cho `/ready`).
+  - `GET /ready`: trả HTTP `200` `{"status": "ready", "database": "ok"}` khi `SELECT 1` thành công, hoặc HTTP `503` `{"status": "not_ready", "database": "unavailable"}` khi lỗi kết nối DB (`SQLAlchemyError`). Không yêu cầu JWT, không ghi dữ liệu và không trả credentials/raw exception; chỉ xác nhận kết nối DB, không chứng minh schema đã migrate hay toàn bộ API nghiệp vụ hoạt động. Xem chi tiết tại [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure).
+
+Kiểm tra nhanh bằng `curl` có timeout hữu hạn:
+
+```bash
+curl --max-time 5 -i http://localhost:8000/health
+curl --max-time 5 -i http://localhost:8000/ready
+curl --max-time 5 -i http://localhost:5173/health
+```
+
+Backend **không** tự động chạy migration khi khởi động. Mở terminal khác tại thư mục nhóm để tạo/kiểm tra schema bằng Alembic:
+
+```bash
 docker compose exec backend python -m alembic upgrade head
 docker compose exec backend python -m alembic current
 docker compose exec backend python -m alembic check
 ```
 
-Nếu có Make, các lệnh tương ứng là `make migrate`, `make migrate-status`, `make migrate-check`. Chưa chạy `make seed` hoặc `make etl` vì các module đó chưa được tích hợp. Backend không tự chạy migration lúc khởi động.
+### Sử dụng GNU Make và kiểm thử smoke Docker
 
-Docker chưa được kiểm chứng trong phiên phát triển này vì máy không có Docker CLI trong PATH. Cần thử lại trên máy có Docker Desktop trước khi đánh dấu nghiệm thu.
+`Makefile` trong `nhom14-65httt/` cung cấp các lệnh rút gọn. **Lưu ý:** GNU Make không được cài mặc định trên Windows hoặc Git Bash; trên Windows Git Bash có cài GNU Make, thêm `SHELL=bash` khi cần (ví dụ `make SHELL=bash help`). Các biến có thể ghi đè: `PYTHON` (mặc định `python`), `BASH` (mặc định `bash`), `IMAGE` (mặc định rỗng để dùng `nhom14-65httt-backend:latest`).
+
+| Lệnh Make | Chức năng |
+| :--- | :--- |
+| `make help` | Liệt kê tất cả target và mô tả |
+| `make dev` / `make dev-db` / `make stop` | Khởi động toàn bộ stack / chỉ PostgreSQL / dừng container |
+| `make install-backend` | Cài dependencies Python local bằng `$(PYTHON) -m pip` |
+| `make test` / `make lint-backend` | Chạy toàn bộ pytest backend / kiểm tra Ruff local |
+| `make test-infra` | Chạy 4 bộ test hạ tầng backend không cần PostgreSQL/Docker |
+| `make test-readiness` | Chạy unit & API tests cho database readiness |
+| `make test-postgres` | Chạy 2 bộ PostgreSQL integration tests hạ tầng (chỉ đọc trên cấu hình DB ứng dụng, tự bật `RUN_POSTGRES_TESTS=1`) |
+| `make test-postgres-schema` | Chạy 3 bộ test fixture, Alembic migration và constraints trên DB tạm PostgreSQL 16 |
+| `make test-postgres-orders` | Chạy 2 bộ test Order idempotency và state transitions trên DB tạm PostgreSQL 16 |
+| `make test-postgres-reviews` | Chạy bộ test Reviews concurrency trên DB tạm PostgreSQL 16 |
+| `make test-postgres-preferences` | Chạy bộ test Preferences concurrency trên DB tạm PostgreSQL 16 |
+| `make test-postgres-tracking` | Chạy bộ test Tracking transaction & concurrency trên DB tạm PostgreSQL 16 |
+| `make test-postgres-core` | Chạy toàn bộ 8 bộ test Backend Core trên DB tạm PostgreSQL 16 (runtime dài) |
+| `make test-postgres-all` | Chạy toàn bộ 10 bộ test PostgreSQL (2 hạ tầng + 8 Backend Core, runtime dài) |
+| `make smoke-backend` | Chạy smoke test trên backend Docker image độc lập (hỗ trợ `IMAGE=...`) |
+| `make smoke-compose` | Chạy smoke test tích hợp toàn bộ Docker Compose stack đang chạy |
+| `make migrate` / `make migrate-status` / `make migrate-check` | Nâng schema / xem revision / kiểm tra lệch schema trong container |
+| `make migrate-new msg="add order index"` | Tạo migration mới (bắt buộc `msg` không rỗng) |
+
+**Cơ chế kiểm tra an toàn (safety guards) trong Makefile:**
+
+- `make migrate-new` yêu cầu `msg` không rỗng (ví dụ: `make migrate-new msg="add order index"`); nếu thiếu sẽ báo lỗi và không gọi Docker/Alembic.
+- `make load-vifoodrec` yêu cầu `input` không rỗng (`make load-vifoodrec input="path/to/vifoodrec"`).
+- `make seed`, `make load-vifoodrec` và `make etl` tự kiểm tra sự tồn tại của module thực tế trong `src/backend/` trước khi gọi Docker. Hiện các module `scripts.seed`, `scripts.load_vifoodrec` và `app.etl.run_etl` chưa được tích hợp nên Makefile sẽ báo lỗi rõ ràng thay vì chạy lệnh lỗi trong container.
+
+**Docker smoke tests** (và lệnh tương đương khi không có GNU Make):
+
+```bash
+# Với GNU Make (từ thư mục nhom14-65httt/):
+make smoke-backend
+make smoke-compose
+
+# Không cần GNU Make (chạy trực tiếp trong Git Bash từ nhom14-65httt/):
+bash scripts/smoke_backend_image.sh
+bash scripts/smoke_compose.sh
+```
+
+- **Backend image smoke test** (`scripts/smoke_backend_image.sh`): chạy trên container độc lập từ image đã build (`--network none`, không cần PostgreSQL thật, không tự build/pull image), kiểm tra non-root `appuser` (`10001:10001`), `.dockerignore`, file/quyền đọc, dependencies (`pip check`), cấu hình và HTTP `/health`. Lưu ý **image freshness**: script chỉ kiểm chứng đúng image đang chọn, không bảo đảm image chứa mã nguồn mới nhất nếu bạn chưa chạy `docker compose build backend`.
+- **Docker Compose smoke test** (`scripts/smoke_compose.sh`): yêu cầu stack đang chạy (không tự `up`/`stop`/`restart`), kiểm tra `db`/`backend`/`frontend`, đồng nhất cấu hình PostgreSQL, non-root user, kết nối SQLAlchemy thật (`SELECT 1`, `current_database()`, `current_user`), `GET /health`, `GET /ready`, frontend HTTP và Vite Proxy `/health`.
+
+Khi không có GNU Make, có thể chạy trực tiếp các bộ kiểm thử hạ tầng bằng Python (xem lệnh tương đương tại [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure)).
+
+### Kiểm thử nghiệm thu Backend Core trên PostgreSQL 16
+
+- **Điều kiện cần:** PostgreSQL 16 local đang chạy (`docker compose up -d db` hoặc cài native loopback), `.env` cấu hình đúng host local (`localhost`/`127.0.0.1`/`::1`), virtual environment `src/backend/.venv` đã cài đủ `requirements.txt` và `requirements-dev.txt`, và role PostgreSQL có quyền `CREATE DATABASE` để fixture tự tạo/xóa database tạm.
+- **Phân biệt hai nhóm test:**
+  - `make test-postgres` (2 modules hạ tầng) chỉ thực hiện truy vấn đọc trên cấu hình DB ứng dụng.
+  - Các target `test-postgres-schema`, `test-postgres-orders`, `test-postgres-reviews`, `test-postgres-preferences`, `test-postgres-tracking` (8 modules Backend Core) **có tạo/migrate/ghi/xóa** trên từng database tạm `viviet_test_<uuid4 hex>` riêng biệt, không chạm database ứng dụng `viviet` và không dùng dữ liệu thật.
+- **Opt-in:** toàn bộ 10 modules PostgreSQL mặc định bị skip khi `RUN_POSTGRES_TESTS` chưa đặt bằng `1`. Các target `make test-postgres*` tự đặt `RUN_POSTGRES_TESTS=1`; khi chạy trực tiếp bằng pytest cần đặt biến này trong Git Bash hoặc PowerShell (xem ví dụ chi tiết tại [README backend](../src/backend/README.md#postgresql-integration-tests)).
+- **Chạy focused vs aggregate:** ưu tiên chạy từng target nhỏ (`test-postgres-schema`, `test-postgres-orders`, ...) khi phát triển; chỉ chạy `test-postgres-core` hoặc `test-postgres-all` khi cần nghiệm thu tổng thể vì mỗi test tạo và migrate 1 database tạm riêng.
+- **Xử lý sự cố thường gặp:**
+  - *Lỗi kết nối / Docker identity guard:* kiểm tra `docker compose ps db`, `docker compose port db 5432` (phải bind trên `127.0.0.1`), đảm bảo không có biến ghi đè `PGHOST`/`PGPORT`/`PGSERVICE` hoặc remote Docker context.
+  - *Lỗi thiếu quyền `CREATE DATABASE`:* kiểm tra lại tài khoản DB local (không tự cấp `SUPERUSER` cho môi trường dùng chung).
+  - *Lỗi cleanup `DROP DATABASE`:* dừng lại kiểm tra session đang giữ kết nối thay vì dùng `DROP DATABASE ... WITH (FORCE)` hoặc `pg_terminate_backend`.
+- **Ghi chú tùy chọn cho Windows Antigravity:** nếu môi trường sandbox chặn PostgreSQL TCP, Docker Engine hoặc GNU Make, sử dụng cơ chế phê duyệt lệnh chính thức (command approval) cho đúng lệnh kiểm thử đã rà soát thay vì tắt sandbox toàn cục. Thành viên không dùng Antigravity chạy bình thường qua Git Bash hoặc PowerShell.
 
 ## Kiểm tra
 

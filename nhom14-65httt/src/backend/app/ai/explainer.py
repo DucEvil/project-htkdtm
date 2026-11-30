@@ -1,0 +1,99 @@
+"""
+explainer.py – Sinh lý do gợi ý (tiếng Việt) từ dữ liệu thực.
+
+Nguyên tắc:
+  - Chỉ dùng nhãn từ dữ liệu thực (region, spiciness_level, ingredients).
+  - KHÔNG bịa lý do không có trong data.
+  - Trả về List[str] – mỗi phần tử là 1 câu giải thích ngắn.
+"""
+
+from __future__ import annotations
+
+from typing import List
+
+from app.ai.scorer import ScoredCandidate
+
+# Ánh xạ region code → tên tiếng Việt
+_REGION_LABELS = {
+    "north": "miền Bắc",
+    "central": "miền Trung",
+    "south": "miền Nam",
+}
+
+# Ánh xạ spiciness_level → mô tả
+_SPICE_LABELS = {
+    0: "không cay",
+    1: "hơi cay",
+    2: "cay vừa",
+    3: "cay đậm",
+}
+
+
+class Explainer:
+    """Tạo danh sách lý do gợi ý cho một ScoredCandidate."""
+
+    @staticmethod
+    def explain(
+        candidate: ScoredCandidate,
+        user_preference: dict,
+    ) -> List[str]:
+        """
+        Args:
+            candidate:       ScoredCandidate đã có đầy đủ metadata.
+            user_preference: dict với keys tùy chọn:
+                               region, spiciness_level, preferred_ingredients.
+
+        Returns:
+            List[str] – tối đa 4 lý do, ít nhất 1 (khoảng cách luôn có).
+        """
+        reasons: List[str] = []
+
+        # 1. Region match
+        user_regions = user_preference.get("regions") or (
+            [user_preference["region"]] if user_preference.get("region") else []
+        )
+        dish_region = candidate.region
+        if dish_region and dish_region in user_regions:
+            region_name = _REGION_LABELS.get(dish_region, dish_region)
+            reasons.append(f"Phù hợp sở thích ẩm thực {region_name} của bạn.")
+
+        # 2. Spice level match
+        user_spice = user_preference.get("spice_level")
+        if user_spice is None:
+            user_spice = user_preference.get("spiciness_level")
+        dish_spice = candidate.spiciness_level
+        if user_spice is not None and dish_spice == user_spice:
+            spice_label = _SPICE_LABELS.get(dish_spice, str(dish_spice))
+            reasons.append(f"Mức độ cay phù hợp khẩu vị của bạn ({spice_label}).")
+
+        # 3. Ingredient preference overlap
+        preferred = {
+            str(ing).lower().strip()
+            for ing in (
+                user_preference.get("liked_ingredients")
+                or user_preference.get("preferred_ingredients")
+                or []
+            )
+        }
+        dish_ingredients = {str(ing).lower().strip() for ing in candidate.ingredients}
+        matched_ingr = preferred & dish_ingredients
+        if matched_ingr:
+            ingr_list = ", ".join(sorted(matched_ingr)[:3])  # tối đa 3 nguyên liệu
+            reasons.append(f"Có nguyên liệu bạn yêu thích: {ingr_list}.")
+
+        # 4. Distance (luôn hiển thị)
+        dist_km = candidate.distance_km
+        if dist_km < 0.5:
+            reasons.append(
+                f"Rất gần bạn – chỉ cách khoảng {int(dist_km * 1000)} mét."
+            )
+        else:
+            reasons.append(
+                f"Cách bạn khoảng {dist_km:.1f} km – trong vùng giao hàng."
+            )
+
+        # Đảm bảo luôn có ít nhất 1 lý do
+        if not reasons:
+            reasons.append("Phù hợp với tiêu chí tìm kiếm của bạn.")
+
+        return reasons
