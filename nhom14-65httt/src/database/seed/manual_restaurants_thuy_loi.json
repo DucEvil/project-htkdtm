@@ -1,0 +1,588 @@
+{
+  "schema_version": 1,
+  "collected_on": "2026-11-30",
+  "area": "Quanh cơ sở Đại học Thủy Lợi, 175 Tây Sơn, Hà Nội: Tây Sơn, Chùa Bộc, Nguyễn Văn Tuyết, Thái Hà",
+  "collection_method": "Tìm và chép chọn lọc thủ công tên quán, địa chỉ và món/giá từ website quán hoặc trang thực đơn công khai; không chạy crawler.",
+  "google_maps_verification": "Chưa đối chiếu trực tiếp được giao diện Maps: công cụ web không mở được trang Maps, công cụ trình duyệt không kết nối được. maps_search_query chỉ là câu tra cứu, không phải Place ID hay bằng chứng đã xác minh vị trí.",
+  "usage": "Danh sách khảo sát tham khảo, không phải dữ liệu đã được chủ quán xác nhận. Bộ thử nghiệm seed_hanoi dùng tên/địa chỉ/món làm tham chiếu, gắn is_simulated và tạo tọa độ/giờ/biến thể riêng; không coi hồ sơ local là quán đối tác thật.",
+  "price_policy": "Giá tham khảo quan sát từ nguồn được dẫn, đơn vị VNĐ; giá trên ứng dụng giao đồ ăn có thể khác tại quán, chưa xác minh thuế/phí hoặc giá hiện hành trực tiếp. Không lưu review/rating/ảnh khách hàng.",
+  "unknown_fields": "Tọa độ, bán kính giao hàng, nguyên liệu thực tế và quyền sử dụng ảnh chưa xác minh; không suy đoán từ tên món hoặc gán theo tâm khu vực. Mỗi quán chỉ có một phần thực đơn.",
+  "restaurants": [
+    {
+      "id": "TL_MANUAL_001",
+      "name": "Chả Cá Hàng Sơn - Tây Sơn",
+      "address": "175 Tây Sơn, Đống Đa, Hà Nội",
+      "maps_search_query": "Chả Cá Hàng Sơn 175 Tây Sơn Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://175tayson.chacahangson.vn/",
+          "type": "restaurant_website",
+          "evidence": "page_text"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Chả cá Lăng",
+          "price_vnd": null
+        },
+        {
+          "name": "Chả cá Lăng đặc biệt",
+          "price_vnd": null
+        },
+        {
+          "name": "Lòng Cá",
+          "price_vnd": null
+        }
+      ],
+      "notes": "Trang chính thức hiển thị giá rút gọn 165./195./165.; chưa xác minh đơn vị nên không tự quy đổi. Giờ mở cửa cần kiểm tra riêng.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=Ch%E1%BA%A3+C%C3%A1+H%C3%A0ng+S%C6%A1n+175+T%C3%A2y+S%C6%A1n+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_002",
+      "name": "Cơm Ngon Nguyễn Oanh - Chùa Bộc",
+      "address": "Kiot 11 Ngõ 165 Chùa Bộc, Phường Trung Liệt, Đống Đa, Hà Nội",
+      "maps_search_query": "Cơm Ngon Nguyễn Oanh Kiot 11 ngõ 165 Chùa Bộc Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://food.be.com.vn/ha-noi/com-ngon-nguyen-oanh-chua-boc-56069",
+          "type": "delivery_menu",
+          "evidence": "search_index"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Cơm trắng",
+          "price_vnd": 7000
+        },
+        {
+          "name": "Sườn xào chua ngọt",
+          "price_vnd": 10000
+        },
+        {
+          "name": "Rau xanh xào",
+          "price_vnd": 7000
+        },
+        {
+          "name": "Nem rán",
+          "price_vnd": 7000
+        },
+        {
+          "name": "Thịt kho tàu",
+          "price_vnd": 7000
+        }
+      ],
+      "notes": "Giá từng thành phần gọi riêng trên nguồn, không phải giá một suất cơm đầy đủ. Mở trang trực tiếp bị cache miss; thông tin lấy từ kết quả chỉ mục của đúng URL.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=C%C6%A1m+Ngon+Nguy%E1%BB%85n+Oanh+Kiot+11+ng%C3%B5+165+Ch%C3%B9a+B%E1%BB%99c+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_003",
+      "name": "Bánh Bao, Bánh Gối & Bánh Quẩy Trang Bé - Chùa Bộc",
+      "address": "Kiot 44 Cổng Sau Đại Học Thuỷ Lợi, Ngõ 165 Chùa Bộc, Phường Kim Liên, Hà Nội",
+      "maps_search_query": "Bánh Bao Bánh Gối Trang Bé kiot 44 ngõ 165 Chùa Bộc Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://food.be.com.vn/ha-noi/banh-bao-banh-goi-banh-quay-trang-be-chua-boc-130256",
+          "type": "delivery_menu",
+          "evidence": "page_text"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Bánh bao miến thịt hấp",
+          "price_vnd": 25000
+        },
+        {
+          "name": "Quẩy nóng giòn - 4 cái",
+          "price_vnd": 19000
+        },
+        {
+          "name": "Khoai tây lắc phô mai",
+          "price_vnd": 35000
+        },
+        {
+          "name": "Bánh bao đỗ xanh hấp",
+          "price_vnd": 15000
+        },
+        {
+          "name": "Bánh gối miến thịt",
+          "price_vnd": 22000
+        }
+      ],
+      "notes": "Địa chỉ giữ nguyên theo nguồn; cần định vị chính xác kiot trước khi nhập hệ thống.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=B%C3%A1nh+Bao+B%C3%A1nh+G%E1%BB%91i+Trang+B%C3%A9+kiot+44+ng%C3%B5+165+Ch%C3%B9a+B%E1%BB%99c+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_004",
+      "name": "Quán Xiên Hiền Anh - Chùa Bộc",
+      "address": "4 Ngách 59 Ngõ 43 Chùa Bộc, Phường Kim Liên, Hà Nội",
+      "maps_search_query": "Quán Xiên Hiền Anh 4 ngách 59 ngõ 43 Chùa Bộc Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://food.be.com.vn/ha-noi/quan-xien-hien-anh-nem-chua-ran-do-vien-chien-chua-boc-149713",
+          "type": "delivery_menu",
+          "evidence": "search_index"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Nem chua rán - 5 cái",
+          "price_vnd": 30000
+        },
+        {
+          "name": "Nem chua rán - 10 cái",
+          "price_vnd": 55000
+        },
+        {
+          "name": "Viên rau củ hải sản - 10 viên",
+          "price_vnd": 15000
+        },
+        {
+          "name": "Mực xoắn - 3 viên",
+          "price_vnd": 10000
+        },
+        {
+          "name": "Bò viên - 10 viên",
+          "price_vnd": 20000
+        }
+      ],
+      "notes": "Giữ số lượng phần ăn trong tên. Trang trực tiếp cache miss, dữ liệu quan sát từ chỉ mục đúng trang thực đơn.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=Qu%C3%A1n+Xi%C3%AAn+Hi%E1%BB%81n+Anh+4+ng%C3%A1ch+59+ng%C3%B5+43+Ch%C3%B9a+B%E1%BB%99c+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_005",
+      "name": "NaBi Bún Chả Quạt, Cơm Tấm & Cơm Văn Phòng - Tây Sơn",
+      "address": "55C Ngách 25 Ngõ 167 Tây Sơn, Phường Quang Trung, Quận Đống Đa, Hà Nội",
+      "maps_search_query": "NaBi Bún Chả 55C ngách 25 ngõ 167 Tây Sơn Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://food.be.com.vn/ha-noi/nabi-bun-cha-quat-com-tam-com-van-phong-tay-son-97742",
+          "type": "delivery_menu",
+          "evidence": "search_index"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Cơm tấm - sườn cốt lết",
+          "price_vnd": 69000
+        },
+        {
+          "name": "Bún chả truyền thống",
+          "price_vnd": 58000
+        },
+        {
+          "name": "Bún chả viên",
+          "price_vnd": 58000
+        },
+        {
+          "name": "Cơm thịt kho tàu - trứng cút",
+          "price_vnd": 58000
+        },
+        {
+          "name": "Bún chả đặc biệt",
+          "price_vnd": 69000
+        }
+      ],
+      "notes": "Món chọn lọc từ trang niêm yết, chưa được quán xác nhận trực tiếp.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=NaBi+B%C3%BAn+Ch%E1%BA%A3+55C+ng%C3%A1ch+25+ng%C3%B5+167+T%C3%A2y+S%C6%A1n+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_006",
+      "name": "Chè Tâm Dung - Thủy Lợi",
+      "address": "Kiot 02, Cổng Sau Đại Học Thủy Lợi, Ngõ 165 Chùa Bộc, Trung Liệt, Đống Đa, Hà Nội",
+      "maps_search_query": "Chè Tâm Dung kiot 02 ngõ 165 Chùa Bộc Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://food.be.com.vn/ha-noi/che-tam-dung-thuy-loi-23204",
+          "type": "delivery_menu",
+          "evidence": "search_index"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Bún Chả",
+          "price_vnd": 40000
+        },
+        {
+          "name": "Xúc xích rán",
+          "price_vnd": 15000
+        },
+        {
+          "name": "Nước ép dứa",
+          "price_vnd": 25000
+        },
+        {
+          "name": "Nước ép cam dứa",
+          "price_vnd": 30000
+        }
+      ],
+      "notes": "Tên quán là chè nhưng nguồn quan sát có đồ ăn và nước ép; không tự thêm món chè không thấy trong nguồn.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=Ch%C3%A8+T%C3%A2m+Dung+kiot+02+ng%C3%B5+165+Ch%C3%B9a+B%E1%BB%99c+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_007",
+      "name": "CityFood Food & Drink - Thái Hà",
+      "address": "378 Thái Hà, Hà Nội",
+      "maps_search_query": "CityFood 378 Thái Hà Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://khuamthuc.cityfood.com.vn/",
+          "type": "restaurant_website",
+          "evidence": "search_index"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Cơm gà sốt chua ngọt",
+          "price_vnd": 68000
+        },
+        {
+          "name": "Cơm gà sốt nấm",
+          "price_vnd": 68000
+        },
+        {
+          "name": "Bún riêu cua bò",
+          "price_vnd": 58000
+        },
+        {
+          "name": "Cơm rang dưa bò",
+          "price_vnd": 59000
+        },
+        {
+          "name": "Cơm rang tôm XO",
+          "price_vnd": 75000
+        }
+      ],
+      "notes": "Nguồn có hai cách ghi địa bàn Ba Đình/Đống Đa và hai giờ mở 08:00/10:00, cùng đóng 22:00. Giữ số nhà/phố, để giờ null và yêu cầu đối chiếu thay vì tự chọn. Trang mở trực tiếp timeout.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=CityFood+378+Th%C3%A1i+H%C3%A0+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_008",
+      "name": "Tiệm Ăn Hạnh Phúc - Cơm Văn Phòng - Thái Hà",
+      "address": "294 Thái Hà, Phường Láng Hạ, Quận Đống Đa, Hà Nội",
+      "maps_search_query": "Tiệm Ăn Hạnh Phúc 294 Thái Hà Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://food.be.com.vn/ha-noi/tiem-an-hanh-phuc-com-van-phong-thai-ha-74584",
+          "type": "delivery_menu",
+          "evidence": "search_index"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Cơm sườn non sốt chua ngọt",
+          "price_vnd": 60000
+        },
+        {
+          "name": "Cơm ba chỉ chao móc mật",
+          "price_vnd": 58000
+        },
+        {
+          "name": "Cơm gà karaage độc quyền",
+          "price_vnd": 58000
+        },
+        {
+          "name": "Cơm cá ngừ kho thịt ba chỉ nước dừa xiêm",
+          "price_vnd": 60000
+        }
+      ],
+      "notes": "Trang trực tiếp cache miss; giá là giá niêm yết trong chỉ mục, cần kiểm tra lại trước khi dùng giao dịch.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=Ti%E1%BB%87m+%C4%82n+H%E1%BA%A1nh+Ph%C3%BAc+294+Th%C3%A1i+H%C3%A0+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_009",
+      "name": "Bánh Tráng Thu Hương - Nguyễn Văn Tuyết",
+      "address": "14 Nguyễn Văn Tuyết, Phường Trung Liệt, Quận Đống Đa, Hà Nội",
+      "maps_search_query": "Bánh Tráng Thu Hương 14 Nguyễn Văn Tuyết Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://food.be.com.vn/ha-noi/banh-trang-thu-huong-banh-trang-sai-gon-tra-trai-cay-nguyen-van-tuyet-107734",
+          "type": "delivery_menu",
+          "evidence": "page_text"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Bánh tráng phơi sương xé muối sate",
+          "price_vnd": 20000
+        },
+        {
+          "name": "Bánh Tráng Nướng Truyền Thống",
+          "price_vnd": 38000
+        },
+        {
+          "name": "Bánh Tráng Nướng Phomai Đặc Biệt",
+          "price_vnd": 50000
+        },
+        {
+          "name": "Bánh Tráng Trộn Sài Gòn",
+          "price_vnd": 44000
+        }
+      ],
+      "notes": "Chỉ chọn món có tên và giá quan sát được, không sao chép nội dung đánh giá.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=B%C3%A1nh+Tr%C3%A1ng+Thu+H%C6%B0%C6%A1ng+14+Nguy%E1%BB%85n+V%C4%83n+Tuy%E1%BA%BFt+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_010",
+      "name": "Bánh Tôm, Bánh Gối và Bánh Gà - Tây Sơn",
+      "address": "59 Ngách 15 Ngõ 167 Tây Sơn, Phường Quang Trung, Đống Đa, Hà Nội",
+      "maps_search_query": "Bánh Tôm Bánh Gối Bánh Gà 59 ngách 15 ngõ 167 Tây Sơn Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://food.be.com.vn/ha-noi/banh-tom-banh-goi-va-banh-ga-tay-son-28496",
+          "type": "delivery_menu",
+          "evidence": "search_index"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Bánh gà phô mai",
+          "price_vnd": 8000
+        },
+        {
+          "name": "Nem chua rán đặc biệt",
+          "price_vnd": 8000
+        },
+        {
+          "name": "Bánh gối",
+          "price_vnd": 15000
+        },
+        {
+          "name": "Bánh tôm",
+          "price_vnd": 16000
+        },
+        {
+          "name": "Há cảo chiên",
+          "price_vnd": 6000
+        }
+      ],
+      "notes": "Không dùng giá combo flash sale làm giá món đơn.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=B%C3%A1nh+T%C3%B4m+B%C3%A1nh+G%E1%BB%91i+B%C3%A1nh+G%C3%A0+59+ng%C3%A1ch+15+ng%C3%B5+167+T%C3%A2y+S%C6%A1n+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_011",
+      "name": "Lẩu Đức Trọc - Đống Đa",
+      "address": "61 Nguyễn Văn Tuyết, Đống Đa, Hà Nội",
+      "maps_search_query": "Lẩu Đức Trọc 61 Nguyễn Văn Tuyết Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": "00:00–24:00, tất cả các ngày (theo website chuỗi)",
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://lauductroc.com/",
+          "type": "restaurant_website",
+          "evidence": "page_text"
+        },
+        {
+          "url": "https://lauductroc.com/menu/",
+          "type": "restaurant_website",
+          "evidence": "page_text"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Lẩu ếch măng cay",
+          "price_vnd": null
+        },
+        {
+          "name": "Lẩu Thái chua cay",
+          "price_vnd": null
+        },
+        {
+          "name": "Lẩu cá lăng",
+          "price_vnd": null
+        }
+      ],
+      "notes": "Dùng địa chỉ hiện niêm yết trên website chuỗi. Bài cũ còn ghi 61 ngõ 298 Tây Sơn; chưa xác nhận hai cách ghi cùng một vị trí nên không gộp tọa độ. Chưa đọc được giá cho từng món đã chọn.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=L%E1%BA%A9u+%C4%90%E1%BB%A9c+Tr%E1%BB%8Dc+61+Nguy%E1%BB%85n+V%C4%83n+Tuy%E1%BA%BFt+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_012",
+      "name": "Đinh Gia Quán",
+      "address": "Ki Ốt 9 Đại Học Thủy Lợi, Đống Đa, Hà Nội",
+      "maps_search_query": "Đinh Gia Quán ki ốt 9 Đại học Thủy Lợi Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://mytour.vn/vi/blog/bai-viet/top-3-quan-am-thuc-tuyet-voi-gan-dai-hoc-thuy-loi.html",
+          "type": "editorial_listing",
+          "evidence": "search_index"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Cơm niêu gà sốt nấm",
+          "price_vnd": null
+        },
+        {
+          "name": "Cơm niêu bò sốt tiêu đen",
+          "price_vnd": null
+        },
+        {
+          "name": "Cơm niêu cá kho thịt ba chỉ",
+          "price_vnd": null
+        },
+        {
+          "name": "Cơm niêu cá thu sốt cà",
+          "price_vnd": null
+        }
+      ],
+      "notes": "Nguồn giới thiệu, chưa tìm được thực đơn gốc và chưa xác minh còn hoạt động. Địa chỉ chưa đủ để ghim bản đồ; giờ 07:00–21:30 trong bài chưa được xác nhận riêng.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=%C4%90inh+Gia+Qu%C3%A1n+ki+%E1%BB%91t+9+%C4%90%E1%BA%A1i+h%E1%BB%8Dc+Th%E1%BB%A7y+L%E1%BB%A3i+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_013",
+      "name": "Cơm Tấm Sài Gòn - khu vực Chùa Bộc",
+      "address": null,
+      "address_candidates": [
+        "34 Chùa Bộc, Đống Đa, Hà Nội",
+        "34 Trung Liệt, Đống Đa, Hà Nội"
+      ],
+      "maps_search_query": "Cơm Tấm Sài Gòn 34 Chùa Bộc Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://toplist.vn/top-list/quan-an-ngon-nhat-gan-dai-hoc-thuy-loi-15491.htm",
+          "type": "editorial_listing",
+          "evidence": "search_index"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Cơm tấm",
+          "price_vnd": null
+        }
+      ],
+      "notes": "Cùng bài ghi hai địa chỉ khác nhau; chưa chốt địa chỉ nên chỉ giữ như ứng viên cần xác minh, không đưa vào danh sách sẵn sàng nhập.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=C%C6%A1m+T%E1%BA%A5m+S%C3%A0i+G%C3%B2n+34+Ch%C3%B9a+B%E1%BB%99c+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_014",
+      "name": "Cơm Bò Hãy Mang Tôi Đi - Tây Sơn",
+      "address": "22B Ngõ 2 Tây Sơn, Phường Quang Trung, Quận Đống Đa, Hà Nội",
+      "maps_search_query": "Cơm Bò Hãy Mang Tôi Đi 22B ngõ 2 Tây Sơn Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://food.be.com.vn/ha-noi/com-bo-hay-mang-toi-di-tay-son-105941",
+          "type": "delivery_menu",
+          "evidence": "search_index"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Cơm gà (Oyako Don)",
+          "price_vnd": 79000
+        },
+        {
+          "name": "Cơm Colet Heo (Tonkatsu Don)",
+          "price_vnd": 89000
+        },
+        {
+          "name": "Canh Miso Rong Biển",
+          "price_vnd": 25000
+        }
+      ],
+      "notes": "Ẩm thực Nhật: cần duyệt phạm vi trước khi dùng cho gợi ý món Việt. Chọn giá gốc niêm yết 79.000/89.000 thay vì giá flash sale; chưa xác minh giá tại quán.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=C%C6%A1m+B%C3%B2+H%C3%A3y+Mang+T%C3%B4i+%C4%90i+22B+ng%C3%B5+2+T%C3%A2y+S%C6%A1n+H%C3%A0+N%E1%BB%99i"
+    },
+    {
+      "id": "TL_MANUAL_015",
+      "name": "Chic Bông - Tiệm Đồ Ăn Hàn Quốc - Nguyễn Văn Tuyết",
+      "address": "79 Nguyễn Văn Tuyết, Phường Đống Đa, Hà Nội",
+      "maps_search_query": "Chic Bông 79 Nguyễn Văn Tuyết Hà Nội",
+      "latitude": null,
+      "longitude": null,
+      "opening_hours": null,
+      "accepting_orders": false,
+      "participation_confirmed": false,
+      "sources": [
+        {
+          "url": "https://food.be.com.vn/ha-noi/chic-bong-tiem-do-an-han-quoc-nguyen-van-tuyet-138226",
+          "type": "delivery_menu",
+          "evidence": "page_text"
+        }
+      ],
+      "menu": [
+        {
+          "name": "Gà Rán Sốt Kem Nấm Truffle",
+          "price_vnd": 175000
+        },
+        {
+          "name": "Ghimbap Khổng Lồ Size XL",
+          "price_vnd": 135000
+        },
+        {
+          "name": "Tokbokki Rose",
+          "price_vnd": 105000
+        }
+      ],
+      "notes": "Ẩm thực Hàn/quốc tế: chỉ khảo sát địa điểm, cần duyệt phạm vi trước khi dùng cho gợi ý món Việt. Không suy nguyên liệu từ tên món.",
+      "maps_search_url": "https://www.google.com/maps/search/?api=1&query=Chic+B%C3%B4ng+79+Nguy%E1%BB%85n+V%C4%83n+Tuy%E1%BA%BFt+H%C3%A0+N%E1%BB%99i"
+    }
+  ],
+  "data_kind": "public_reference_pending_verification"
+}

@@ -39,6 +39,7 @@ class RestaurantUpdate(RestaurantCreate):
 
 
 class RestaurantPublic(BaseModel):
+    data_notice: str | None = None
     id: int
     name: str
     address: str

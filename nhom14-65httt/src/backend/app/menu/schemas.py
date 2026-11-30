@@ -5,6 +5,8 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
+from app.menu.images import ILLUSTRATION_URLS
+
 EntityId = Annotated[int, Field(strict=True, gt=0, le=2**31 - 1)]
 Price = Annotated[int, Field(strict=True, gt=0, le=10_000_000)]
 SpiceLevel = Annotated[int, Field(strict=True, ge=0, le=3)]
@@ -82,6 +84,8 @@ class MenuItemCreate(BaseModel):
         value = value.strip()
         if not value:
             return None
+        if value in ILLUSTRATION_URLS:
+            return value
         try:
             parsed = urlsplit(value)
             valid = (
@@ -149,6 +153,7 @@ class CanonicalDishDetail(CanonicalDishPublic):
 
 
 class MenuItemPublic(BaseModel):
+    data_notice: str | None = None
     id: int
     restaurant_id: int
     restaurant_name: str

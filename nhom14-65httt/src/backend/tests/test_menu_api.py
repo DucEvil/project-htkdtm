@@ -12,6 +12,7 @@ from app.menu import service
 from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient
 from app.menu.schemas import CanonicalDishUpdate, IngredientInput, MenuItemCreate, MenuItemUpdate
 from app.orders.models import Order, OrderItem
+from app.restaurants.models import Restaurant
 
 ROOT = "/api/v1"
 VENDOR = ROOT + "/vendor/menu-items"
@@ -51,9 +52,10 @@ def dish(**changes):
     )
 
 
-def test_menu_image_round_trip_and_clear(menu_api):
+@pytest.mark.parametrize("url", ["https://images.example.vn/pho.jpg",
+                               "/images/dishes/rice-illustration.jpg"])
+def test_menu_image_round_trip_and_clear(menu_api, url):
     client, _ = menu_api
-    url = "https://images.example.vn/pho.jpg"
     created = client.post(VENDOR, headers=auth(2), json=item(image_url=url))
     assert created.status_code == 201
     mid = created.json()["id"]
@@ -64,6 +66,19 @@ def test_menu_image_round_trip_and_clear(menu_api):
     assert updated.json()["image_url"] == url
     cleared = client.put(f"{VENDOR}/{mid}", headers=auth(2), json=item(image_url=None))
     assert cleared.json()["image_url"] is None
+
+
+def test_simulated_menu_and_restaurant_are_labelled_publicly(menu_api):
+    client, engine = menu_api
+    with Session(engine) as db:
+        db.get(Restaurant, 1).is_simulated = True
+        db.commit()
+    restaurant = client.get(f"{ROOT}/restaurants/1").json()
+    assert restaurant["data_notice"]
+    with Session(engine) as db:
+        db.get(MenuItem, 1).is_simulated = True
+        db.commit()
+    assert client.get(f"{ROOT}/menu-items/1").json()["data_notice"]
 
 
 @pytest.mark.parametrize("url", ["http://example.com/a.jpg", "javascript:alert(1)",

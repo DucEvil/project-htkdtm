@@ -29,6 +29,7 @@ def _loaded_item_query():
 
 def menu_data(item: MenuItem, *, private: bool = False) -> MenuItemPublic | MenuItemDetail:
     fields = dict(
+        data_notice="Món thử nghiệm local, chưa được quán xác nhận." if item.is_simulated else None,
         id=item.id,
         restaurant_id=item.restaurant_id,
         restaurant_name=item.restaurant.name,

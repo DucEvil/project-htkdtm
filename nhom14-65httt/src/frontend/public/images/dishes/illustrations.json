@@ -1,0 +1,17 @@
+{
+  "kind": "ai_generated_food_illustrations",
+  "created_on": "2026-11-30",
+  "generator": "OpenAI image_gen",
+  "purpose": "Ảnh minh họa theo nhóm món cho dữ liệu local; không phải ảnh món thực tế từ quán.",
+  "processing": "Chuyển PNG sang JPEG, giữ nguyên nội dung và kích thước; không cần tải ảnh từ bên thứ ba khi chạy ứng dụng.",
+  "images": [
+    {"file": "rice-illustration.jpg", "category": "Cơm"},
+    {"file": "bun-illustration.jpg", "category": "Bún"},
+    {"file": "snacks-illustration.jpg", "category": "Đồ ăn vặt, bánh chiên"},
+    {"file": "fish-illustration.jpg", "category": "Chả cá"},
+    {"file": "hotpot-illustration.jpg", "category": "Lẩu, canh"},
+    {"file": "korean-illustration.jpg", "category": "Gà rán, món Hàn"},
+    {"file": "drinks-illustration.jpg", "category": "Nước ép"},
+    {"file": "ricepaper-illustration.jpg", "category": "Bánh tráng"}
+  ]
+}

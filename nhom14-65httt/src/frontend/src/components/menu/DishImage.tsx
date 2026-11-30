@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { dishImageUrl } from "../../utils/dishImage";
+import { dishImageUrl, isDishIllustration } from "../../utils/dishImage";
 import "./dishImage.css";
 
 export default function DishImage({
@@ -16,21 +16,26 @@ export default function DishImage({
 function ImageContent({ url, name }: { url: string | null; name: string }) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className="dish-image">
-      {url && !failed ? (
-        <img
-          src={url}
-          alt={`Ảnh món ${name}`}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <span>
-          {failed ? "Chưa tải được ảnh món" : "Quán chưa thêm ảnh món"}
-        </span>
-      )}
+    <div className="dish-image-block">
+      <div className="dish-image">
+        {url && !failed ? (
+          <img
+            src={url}
+            alt={`${isDishIllustration(url) ? "Ảnh minh họa món" : "Ảnh món"} ${name}`}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          <span>
+            {failed ? "Chưa tải được ảnh món" : "Quán chưa thêm ảnh món"}
+          </span>
+        )}
+        {url && !failed && isDishIllustration(url) && (
+          <span className="dish-image-caption">Ảnh minh họa · AI</span>
+        )}
+      </div>
     </div>
   );
 }

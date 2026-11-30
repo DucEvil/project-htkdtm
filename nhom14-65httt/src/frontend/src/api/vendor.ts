@@ -1,4 +1,23 @@
 import { apiClient } from "./client";
+
+export interface MenuImageConfig {
+  configured: boolean;
+  max_bytes: number;
+  content_types: string[];
+}
+export const getMenuImageConfig = () =>
+  apiClient.request<MenuImageConfig>("/vendor/menu-images/config");
+export const uploadMenuImage = (file: File, signal: AbortSignal) =>
+  apiClient.request<{ image_url: string; public_id: string }>(
+    "/vendor/menu-images",
+    {
+      method: "POST",
+      body: file,
+      headers: { "Content-Type": file.type },
+      signal,
+      timeoutMs: 45_000,
+    },
+  );
 import { queryString, type ReadOptions } from "./query";
 import type { Page, PaginationQuery } from "../types/common";
 import type {

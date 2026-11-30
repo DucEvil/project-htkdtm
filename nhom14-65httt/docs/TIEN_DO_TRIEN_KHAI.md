@@ -472,6 +472,44 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - 199 kiểm thử menu/migration và 99 kiểm thử search backend đạt; năm Playwright catalog/ảnh/vendorMenu đạt với API và ảnh kiểm soát. Xác nhận validation, lưu/xóa ảnh, giữ ảnh với client cũ, ảnh lỗi và bố cục 360/1280px; đã xem ảnh mobile. TypeScript/lint/frontend build và Ruff các file backend thay đổi đạt. Vitest chưa chạy lại do hạn chế native binding đã ghi ở F.12.22; ảnh kiểm thử chỉ là fixture, chưa chứng minh một nhà cung cấp ảnh thực tế.
 - Đã nâng SQLite local lên revision 002, alembic check không phát hiện lệch schema và khởi động lại backend. Tài khoản/dữ liệu hiện có được giữ; tài khoản admin local không đưa vào mã nguồn. Chưa commit/push. Toàn bộ giao diện dự án vẫn chưa hoàn tất.
 
+## Bộ dữ liệu demo local theo yêu cầu người dùng
+
+- Thêm scripts/seed.py và demo_data.py: 20 quán, 20 món chuẩn tự biên soạn, 200 món bán, 20 vendor và 36 nguyên liệu mới khi DB chưa có các tên tương ứng. Bản ghi mới gắn is_simulated; không nhận là dữ liệu ViFoodRec hoặc dữ liệu địa điểm thật. Không tạo admin/đơn/review/sự kiện giả.
+- Mỗi quán có 10 món, giá biến thiên hợp lệ, đầy đủ liên kết nguyên liệu, quán approved/nhận đơn/mở cả ngày cho demo. Vị trí mô phỏng quanh 21.0100, 105.8255; tìm kiếm bán kính 5 km. Không nạp ảnh chưa có nguồn; vendor thêm ảnh bằng luồng đã triển khai.
+- Nạp bằng một transaction, nhận diện vendor qua email và món chuẩn qua source_id demo; chạy lại chỉ thêm phần thiếu, giữ giá/ảnh/mật khẩu/trạng thái đã sửa. Tài khoản demo trùng tài khoản thật làm rollback. Mật khẩu sinh ngẫu nhiên và chỉ in cho tài khoản mới; không đưa vào tài liệu/Git. Không chạy seed đồng thời.
+- Hai test seed đạt: số lượng/liên kết, chạy lại không tạo trùng, giữ chỉnh sửa/admin và rollback khi xung đột. Ruff đạt. Đã sao lưu SQLite local trước khi nạp, chạy seed thật hai lần (lần hai tạo 0). API thật qua Vite trả 200 món và 21 quán trong phạm vi (20 quán mới + một quán có sẵn). Đã thử trình duyệt Edge với API thật: tìm kiếm hiển thị 12 món/trang, mở quán demo có 10 món, mobile 360px không tràn ngang. Không thay frontend trong lượt này.
+- Bộ demo chưa hoàn tất kế hoạch 100 món ViFoodRec, 30 người dùng, 100 đơn, ETL/BI hay nghiệm thu PostgreSQL. Toàn bộ dự án/giao diện vẫn còn hạng mục. Chưa stage/commit/push.
+
+## Khảo sát thủ công quán thực tế quanh Thủy Lợi
+
+- Theo yêu cầu chuyển từ dữ liệu demo sang khảo sát nguồn công khai, thu thập thủ công 15 quán/59 mục thực đơn, 48 mục có giá. Có website quán, trang beFood và hai bài giới thiệu; ghi URL và mức truy cập theo từng quán, không chép review/rating hoặc ảnh nguồn. Hai quán quốc tế cần duyệt phạm vi món Việt; một quán có địa chỉ mâu thuẫn chưa chốt.
+- Lưu manual_restaurants_thuy_loi.json và bảng nguồn trong README seed, cập nhật NGUON_DU_LIEU. Năm quán đọc được nội dung trang trực tiếp, mười quán dựa chỉ mục tìm kiếm. Công cụ web không mở được Maps và công cụ trình duyệt không kết nối được; link Maps chỉ là link tra cứu do tạo từ tên/địa chỉ, chưa xác minh Place ID hay tọa độ.
+- Kiểm tra JSON hợp lệ, 15 ID/tên riêng biệt, 59 món, giá là số nguyên dương hoặc null, mọi quán chưa xác nhận tham gia/không nhận đơn. Không gán tọa độ/giờ/ảnh/nguyên liệu thiếu. Đây là danh sách tham khảo chưa nạp DB/hiển thị trong app; dữ liệu demo cũ vẫn giữ nguyên. Không coi dữ liệu web là xác nhận của chủ quán hoặc kết quả đánh giá AI/BI. Chưa stage/commit/push.
+
+## Thay bộ cũ bằng tài khoản chủ quán và thực đơn local theo khảo sát
+
+- Theo yêu cầu xóa dữ liệu demo cũ, đã sao lưu SQLite rồi xóa 20 vendor namespace demo.vendor, 20 quán [Demo], 200 món, 20 món chuẩn cũ, 36 nguyên liệu không còn dùng và một đơn người dùng đặt tại quán demo (kèm dòng đơn/lịch sử). Giữ nguyên tài khoản khách, vendor người dùng tự đăng ký, quán Bún chả Hà Nội và admin, kể cả admin có cờ mô phỏng. Không xóa toàn bộ DB hoặc tắt FK.
+- Thêm scripts/seed_hanoi.py: chọn 14 hồ sơ có địa chỉ trong khảo sát, bỏ hồ sơ địa chỉ mâu thuẫn. Tên và địa chỉ giữ đúng cặp theo nguồn; tạo 14 vendor với mật khẩu riêng, 58 món chuẩn nội bộ và 116 món bán (bản gốc + phần lớn tự tạo). Giữ nguồn tham khảo tách khỏi dữ liệu thử; không nhận là quán đối tác hoặc Google Maps đã xác minh trực tiếp. Không gán nguyên liệu đoán; món chưa xác nhận nguyên liệu. Giá thiếu dùng 60.000 VNĐ và phần lớn thêm 15.000 VNĐ đều là số thử nghiệm.
+- Tọa độ mô phỏng quanh 21.0100, 105.8255, giờ cả ngày và bán kính 5 km chỉ phục vụ thử local. Quán/món mới vẫn is_simulated=true. Public DTO thêm data_notice; giao diện tìm kiếm/thực đơn/chi tiết hiện thông báo. Không tạo chỉ đường cho tọa độ thử nghiệm. Đơn mới kế thừa cờ mô phỏng của tài khoản/quán/món. Không có migration hoặc dependencies mới.
+- Purge/thêm nằm trong cùng transaction và FK vẫn bật. ID mới vượt mức trước xóa để JWT/giỏ cũ không trỏ nhầm sang bản ghi mới. Namespace tài khoản trùng dữ liệu thật làm rollback. CLI scripts.seed mặc định chuyển sang bộ mới, chạy lại không tạo trùng hoặc đặt lại dữ liệu đã sửa; helper seed_demo cũ chỉ phục vụ hồi quy. Credential và backup nằm trong .runtime/local, không đưa mật khẩu vào Git.
+- Hai test thay dữ liệu/rollback đạt; bộ hồi quy restaurants/search/menu/orders 429 ca đạt, ba ca kiểm tra nguồn mô phỏng đơn và thông báo public đạt sau khi chỉnh fixture. Bảy Playwright maps/search/catalog đạt với API kiểm soát. TypeScript/lint/build/Ruff đạt. Vitest vẫn chưa kiểm chứng lại do hạn chế native binding đã ghi trước đó.
+- Kiểm tra API thật: đăng nhập được cả 14 vendor, mỗi người có đúng quán/thực đơn riêng, tổng 116 món có thông báo local. Chạy seed lại tạo 0 bản ghi. Đã thử giao diện thật, 116 món trong 5 km, bố cục 360/1280px không tràn và không có chỉ đường từ tọa độ giả; ảnh lưu local. Bộ cũ đã được thay trong ứng dụng; khảo sát gốc vẫn lưu để đối chiếu. Chưa stage/commit/push.
+
+## Ảnh minh họa món cho bộ local
+
+- Theo yêu cầu không cần ảnh thực tế từ quán, dùng imagegen tạo 8 ảnh minh họa nhóm món, chuyển PNG sang JPEG giữ kích thước/nội dung, tổng khoảng 3,16 MB. Ảnh final lưu trong frontend/public/images/dishes, metadata nguồn AI đi kèm; không phụ thuộc hotlink hay tải lại từ nhà cung cấp khi chạy web.
+- Mở rộng image_url để nhận đúng 8 đường dẫn đóng gói, giữ HTTPS và chặn đường dẫn tùy ý. DishImage chung hiển thị nhãn/alt ảnh minh họa AI, giữ lazy loading và fallback; trang vendor giữ/lưu được ảnh local và thay được HTTPS. Seed mới gán ảnh theo tên nhóm món; script assign_menu_images chỉ bổ sung ảnh thiếu cho namespace local, giữ ảnh hiện có.
+- Đã sao lưu SQLite rồi bổ sung ảnh cho 116 món hiện có; không tạo/xóa món/tài khoản hoặc thay giá. Không có migration/dependency mới. Đây chỉ là hình minh họa, không xác nhận món/khẩu phần/nguyên liệu của quán.
+- 185 kiểm thử backend menu/ảnh/seed đạt; hai ca API round-trip HTTPS/local chạy sau bổ sung parameter đều đạt. Sáu Playwright catalog/dishImages/vendorMenu đạt, thêm một Playwright giữ ảnh local khi sửa món đạt; cả 8 JPEG được trình duyệt decode thành công. TypeScript/lint/build/Ruff đạt. Vitest chưa chạy lại do hạn chế native binding đã ghi trước đó. Chưa stage/commit/push.
+
+## Thử ảnh chụp món từ nguồn web
+
+> Lịch sử thử nghiệm: ảnh web và script dưới đây đã được gỡ theo yêu cầu tiếp theo; trạng thái hiện tại xem mục Cloudinary ở cuối tài liệu.
+
+- Theo yêu cầu thử ảnh thật thay ảnh AI, tìm qua công cụ tìm kiếm web và mở trang nguồn Wikimedia Commons, không nhận là đã mở Google Images trực tiếp. Chọn Bun cha.jpg, tác giả tuhang (Olive82), CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Bun_cha.jpg. Tải file gốc 54.276 byte, SHA-1 khớp nguồn, không chỉnh file ảnh; lưu trong frontend/public/images/dishes/bun-reference-tuhang.jpg kèm metadata/giấy phép reference-photos.json.
+- UI hiển thị Ảnh tham khảo, credit tác giả và link giấy phép thay nhãn AI. Mở rộng danh sách đường dẫn ảnh local thêm đúng file này. Script try_reference_photos sao lưu DB rồi chỉ thay ảnh AI mặc định của bún chả local; giữ ảnh do người dùng chọn, bún riêu và dữ liệu ngoài bộ. Đã áp dụng cho 8 món bún chả; nhóm khác giữ ảnh hiện có. Seed mới cũng chọn ảnh chụp cho bún chả.
+- Mười test backend về validation/ảnh/giữ dữ liệu/API round-trip đạt; TypeScript/lint/build/Ruff đạt. Lần chạy Playwright đầu thất bại vì frontend đã dừng (connection refused), đã bật lại frontend/backend và chạy lại: sáu ca dishImages/vendorMenu đạt, gồm decode ảnh thật, credit/license và bố cục 360/1280px khi chặn truy cập Wikimedia. Đã mở trang món thật /menu-items/239 với API local, ảnh decode đúng 720×481, xem ảnh chụp mobile và xác nhận credit hiện rõ. Không thêm dependency hoặc migration; chưa stage/commit/push.
+
 ## Dọn bản nháp cục bộ
 
 - Theo yêu cầu người dùng, chỉ dọn bản nháp khi bản chính tương ứng đã được tích hợp, kiểm thử, commit và không có thay đổi chưa commit.
@@ -480,3 +518,17 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - DB rỗng dùng để sinh migration ở `.runtime/migration-generation/` đã được dọn sau khi sinh xong. Các bản nháp migration cũ chưa được dùng hoặc chép đè vào migration hiện tại.
 - Không xóa toàn bộ `.runtime/` trong lúc công cụ ở đó vẫn phục vụ kiểm thử; không thêm bản nháp vào commit.
 - Đã dọn sáu file backend auth nháp sau khi bản chính được commit tại `dd97505` và không còn thay đổi chưa commit. Frontend auth mới tích hợp chưa commit nên bản nháp frontend tiếp tục được giữ; mã chạy chính không phụ thuộc chúng.
+
+## Giữ ảnh AI và tải ảnh món lên Cloudinary
+
+- Theo yêu cầu mới, đã sao lưu SQLite, khôi phục ảnh AI cho 8 món bún chả dùng ảnh web, xóa ảnh Wikimedia/metadata/script thử và mã credit tương ứng. DB local không còn URL ảnh tham khảo đó. Giữ nguyên 8 ảnh AI đóng gói, metadata nguồn AI, nhãn minh họa và seed gán ảnh AI.
+- Thêm Cloudinary/Pillow vào requirements và ba biến backend trong `.env.example`. Backend cung cấp GET `/vendor/menu-images/config`, POST `/vendor/menu-images` nhận bytes file với JWT vendor/membership; quán được lấy từ token, không nhận ID quán tùy ý. Kiểm tra JPEG/PNG/WebP theo nội dung thật, tối đa 5 MB/20 triệu điểm ảnh/một khung; SDK ký upload phía server, public_id ngẫu nhiên theo quán, không ghi đè hoặc trả khóa ra frontend.
+- Biểu mẫu thêm/sửa món có chọn file tiếng Việt, xem trước, tải lên/bỏ lựa chọn, trạng thái lỗi/loading và chống gửi lặp. Chặn cả nút lưu và Enter khi ảnh đang chờ tải; upload lỗi giữ URL cũ và dữ liệu biểu mẫu. Chỉ gán URL sau thành công và chỉ lưu DB khi chủ quán lưu món. API client hỗ trợ body file/timeout upload, giữ JWT/refresh. Chưa cấu hình vẫn có thể giữ ảnh hoặc nhập HTTPS.
+- 200 ca backend liên quan đạt (16 upload và 184 hồi quy menu/ảnh); 8 Playwright ảnh/thực đơn đạt, gồm raw bytes/header xác thực, lỗi giữ ảnh, không gửi lặp, lưu URL và bố cục 360px. Đã kiểm tra ảnh chụp giao diện mobile; typecheck/lint/build/Ruff đạt. Kiểm thử Cloudinary dùng provider được kiểm soát, chưa thay cho upload thật bằng tài khoản người dùng.
+- Đã khởi động lại backend local và gọi endpoint cấu hình thật: 200, `configured=false` tại thời điểm kiểm tra. Người dùng sẽ tự điền `.env`; chưa xác minh upload lên cloud thật. Không ghi đè `.env`, không thêm migration, chưa stage/commit/push. Ảnh upload nhưng hủy lưu/thay thế có thể còn dư; hiện quản lý qua Cloudinary Media Library, chưa có API xóa ảnh dư.
+
+## Dọn file tạm sau tích hợp ảnh món
+
+- Đã xóa 16 file cục bộ hết dùng: script kiểm tra/chuyển dữ liệu chạy một lần, ảnh chụp giao diện demo/khảo sát/ảnh web/Cloudinary, danh sách đường dẫn PNG nguồn đã chuyển sang JPEG và hai DB preview auth. Dọn ba thư mục preview/sinh migration đã rỗng; giải phóng khoảng 1,94 MiB. Bỏ lệnh chụp ảnh cố định trong test Cloudinary để các lần chạy sau không tạo thêm ảnh vào `.runtime/local`; Playwright vẫn tự lưu ảnh khi test lỗi theo cấu hình chung.
+- Giữ mã nguồn và kiểm thử đang dùng, 8 ảnh AI cùng metadata, file tài khoản/biên nhận tạo quán, bản sao lưu SQLite, log của server đang chạy và công cụ Python/uv. Các bản nháp chưa tích hợp có nội dung riêng nên tiếp tục được bảo toàn, không chép vào source hoặc commit. Helper demo cũ hiện còn được test thay thế dữ liệu cũ sử dụng, không xóa khi chưa thay fixture tương ứng.
+- Không thay `.env`, DB ứng dụng hoặc hành vi nghiệp vụ; chưa stage/commit/push.

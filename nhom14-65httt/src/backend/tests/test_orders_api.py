@@ -44,6 +44,19 @@ def create(client, body=None):
     return response.json()
 
 
+@pytest.mark.parametrize("simulated", [False, True])
+def test_order_preserves_simulation_origin(menu_api, simulated):
+    client, engine = menu_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = False
+        db.get(Restaurant, 1).is_simulated = simulated
+        db.get(MenuItem, 1).is_simulated = False
+        db.commit()
+    result = create(client)
+    with Session(engine) as db:
+        assert db.get(Order, result["id"]).is_simulated is simulated
+
+
 def test_cod_lifecycle_and_immutable_snapshots(menu_api):
     client, engine = menu_api
     order = create(client)

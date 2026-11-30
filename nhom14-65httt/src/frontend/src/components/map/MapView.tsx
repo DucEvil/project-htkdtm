@@ -6,11 +6,20 @@ export default function MapView({
   latitude,
   longitude,
   name,
+  dataNotice,
 }: {
   latitude: number;
   longitude: number;
   name: string;
+  dataNotice?: string | null;
 }) {
+  if (dataNotice)
+    return (
+      <p>
+        Vị trí đang dùng cho thử nghiệm local; chưa có tọa độ đã xác minh để chỉ
+        đường đến quán.
+      </p>
+    );
   const links = mapLinks(latitude, longitude);
   return links ? (
     <MapContent
