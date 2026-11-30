@@ -13,9 +13,9 @@
 | `POST /api/v1/auth/refresh` | Kiểm tra refresh token và cấp cặp token mới |
 | `GET /api/v1/auth/me` | Kiểm tra Bearer access token và đọc User hiện tại từ DB |
 
-Mật khẩu dùng Passlib PBKDF2-SHA256 với 600.000 vòng và salt ngẫu nhiên; không phụ thuộc bcrypt. Đăng ký công khai không nhận admin hoặc trường ngoài schema. Email kiểm tra theo định dạng cơ bản, chưa xác minh hộp thư. JWT chỉ dùng HS256, có hạn dùng và phân biệt access/refresh; thay SECRET_KEY mẫu trước khi dùng token. Chưa có giới hạn tần suất đăng nhập/khôi phục mật khẩu.
+Mật khẩu dùng Passlib PBKDF2-SHA256 với 600.000 vòng và salt ngẫu nhiên; không phụ thuộc bcrypt. Đăng ký công khai không nhận admin hoặc trường ngoài schema. Email kiểm tra theo định dạng cơ bản, chưa xác minh hộp thư. Đăng ký rollback sạch khi gặp `IntegrityError`/`SQLAlchemyError`; trên PostgreSQL, `SQLSTATE 23505` gắn với `uq_users_email` được phân loại trực tiếp thành `EMAIL_EXISTS`, còn lỗi ràng buộc khác không bị ánh xạ nhầm. JWT chỉ dùng HS256, có hạn dùng, phân biệt access/refresh và yêu cầu `jti` kiểu chuỗi không rỗng/không chỉ gồm khoảng trắng (không ép buộc UUID v4 khi giải mã); thay SECRET_KEY mẫu trước khi dùng token. Chưa có giới hạn tần suất đăng nhập/khôi phục mật khẩu.
 
-Dependency `get_current_user`, `require_role(*roles)`, `require_vendor_owner` có thể import từ `app.auth.dependencies` hoặc `app.dependencies`. Guard đọc lại vai trò/membership từ DB; admin không tự bỏ qua quyền sở hữu quán của vendor. Router vendor/admin hiện có hồ sơ/duyệt quán, thực đơn và danh mục; đơn hàng và các chức năng quản trị khác sẽ bổ sung sau.
+Dependency `get_current_user`, `require_role(*roles)`, `require_vendor_owner` có thể import từ `app.auth.dependencies` hoặc `app.dependencies`. Cả `get_current_user()` và `service.refresh()` đều dùng `populate_existing=True` để làm mới trạng thái `User` từ DB thay vì giữ trạng thái ORM cũ trong session; admin không tự bỏ qua quyền sở hữu quán của vendor. Refresh vẫn là JWT không lưu trạng thái (chưa có revocation/denylist/HttpOnly cookie). Router vendor/admin hiện có hồ sơ/duyệt quán, thực đơn và danh mục; đơn hàng và các chức năng quản trị khác sẽ bổ sung sau.
 
 ## API hồ sơ và duyệt quán
 
@@ -243,7 +243,7 @@ Bốn file unit/API test kiểm tra cấu hình, liveness, readiness và timeout
 
 ### PostgreSQL Integration Tests
 
-Bộ kiểm thử tự động còn lại trong `tests/` chủ yếu dùng SQLite tạm để chạy nhanh và độc lập. Để kiểm chứng thực tế với PostgreSQL 16 local (xem [hướng dẫn chạy PostgreSQL bằng Docker](../../docs/HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash)), backend tách rõ **2 nhóm integration tests** (tổng 10 modules gắn marker `postgresql` và opt-in qua `RUN_POSTGRES_TESTS=1`) cùng 1 bộ unit tests cho safety guard:
+Bộ kiểm thử tự động còn lại trong `tests/` chủ yếu dùng SQLite tạm để chạy nhanh và độc lập. Để kiểm chứng thực tế với PostgreSQL 16 local (xem [hướng dẫn chạy PostgreSQL bằng Docker](../../docs/HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash)), backend tách rõ **3 nhóm integration tests** (tổng 11 modules gắn marker `postgresql` và opt-in qua `RUN_POSTGRES_TESTS=1`) cùng 1 bộ unit tests cho safety guard:
 
 - **Nhóm A – Infrastructure PostgreSQL tests (2 modules, chỉ đọc trên cấu hình DB ứng dụng):**
   - `tests/test_postgresql_connection.py`: dialect/driver, kết nối thật, `SELECT 1`, phiên bản major 16, `SessionLocal`, vòng đời `get_db` và rollback transaction đọc.
@@ -257,14 +257,21 @@ Bộ kiểm thử tự động còn lại trong `tests/` chủ yếu dùng SQLit
   - `tests/test_postgresql_reviews_concurrency.py`: cạnh tranh đánh giá trùng, đánh giá đồng thời nhiều món, tranh chấp giữa `create_review()` và `transition_order(..., COMPLETED)`, và rollback CHECK `23514`.
   - `tests/test_postgresql_preferences_concurrency.py`: tạo hồ sơ khẩu vị lần đầu đồng thời, cập nhật full replacement đồng thời, cô lập giữa hai customer và rollback CHECK `23514`.
   - `tests/test_postgresql_tracking_concurrency.py`: batch giống hệt (recovery `23505`), cùng `event_id` khác payload, va chạm cross-customer, batch giao nhau một phần, tranh chấp `IMPRESSION`/`CLICK`, nhất quán `displayed_at`, rollback batch & `displayed_at`, và hai batch độc lập đồng thời.
-- **Safety guard unit tests (không cần PostgreSQL thật):** `tests/test_postgres_test_support.py` kiểm thử 80 trường hợp validate URL, `libpq` env guards, xác minh Docker Compose local, đặt tên DB tạm, OID ownership và cleanup bằng mock; chạy độc lập với nhóm PostgreSQL integration tests.
+- **Nhóm C – Isolated Auth PostgreSQL tests (1 module, tạo/migrate/ghi/xóa trên DB tạm cô lập):**
+  - `tests/test_postgresql_auth_registration.py` (4 kịch bản cho `app.auth.service.register`):
+    1. Đăng ký đồng thời cùng email sau chuẩn hóa: đồng bộ trước `INSERT` bằng barrier trên 2 physical worker `Connection` độc lập (`Session(bind=conn)`), quan sát `SQLSTATE 23505` / `uq_users_email`, 1 winner + 1 `ConflictError("EMAIL_EXISTS")` không phát sinh recovery `SELECT`, phục hồi cùng `Session` và đối chiếu persistence + `verify_password()` trên `Session` mới.
+    2. Đăng ký đồng thời hai email khác nhau: cả hai thành công với production password hashing/verification và salt độc lập.
+    3. Vi phạm CHECK thật trên PostgreSQL (`SQLSTATE 23514` / `ck_users_role`): xác minh rollback, không ánh xạ nhầm sang `EMAIL_EXISTS`, phục hồi cùng `Session` và retry hợp lệ thành công.
+    4. Lỗi phi-`IntegrityError` thật trên PostgreSQL (`DataError`, `SQLSTATE 22001`): xác minh rollback, phục hồi cùng `Session` và retry hợp lệ thành công.
+    *(Chưa kiểm chứng mất kết nối mạng đột ngột hay kết quả `COMMIT` mơ hồ.)*
+- **Safety guard unit tests (không cần PostgreSQL thật):** `tests/test_postgres_test_support.py` kiểm thử 80 trường hợp validate URL, `libpq` env guards, xác minh Docker Compose local, đặt tên DB tạm, OID ownership và cleanup bằng mock; chạy độc lập và không cộng vào số ca PostgreSQL integration tests.
 
 #### Điều kiện tiên quyết và an toàn dữ liệu
 
 - PostgreSQL 16 local đang chạy (native loopback hoặc container `db` trong `nhom14-65httt/docker-compose.yml`), môi trường `.venv` đã cài đủ dependencies và `.env` cấu hình URL local hợp lệ (`postgresql://` hoặc `postgresql+psycopg2://` trên `localhost`/`127.0.0.1`/`::1`, không query parameters, không đặt biến ghi đè `libpq` như `PGHOST`, `PGPORT`, `PGDATABASE`, `PGSERVICE`, `PGOPTIONS`, ...).
 - Tài khoản PostgreSQL local cần có quyền `CREATE DATABASE` và quyền xóa database tạm do chính fixture tạo (không hướng dẫn cấp `SUPERUSER` hay tự động thay đổi role).
-- **Opt-in bắt buộc:** marker `postgresql` đã đăng ký trong `pyproject.toml`; toàn bộ 10 integration modules mặc định bị **skip** nếu `RUN_POSTGRES_TESTS` khác `"1"`. Khi đã opt-in mà sai cấu hình hoặc không xác minh được máy chủ PostgreSQL 16 local, fixture sẽ **fail closed** (không fallback SQLite).
-- Không chạy các bài test nhóm B lên remote database hoặc database ứng dụng `viviet`.
+- **Opt-in bắt buộc:** marker `postgresql` đã đăng ký trong `pyproject.toml`; toàn bộ 11 integration modules mặc định bị **skip** nếu `RUN_POSTGRES_TESTS` khác `"1"`. Khi đã opt-in mà sai cấu hình hoặc không xác minh được máy chủ PostgreSQL 16 local, fixture sẽ **fail closed** (không fallback SQLite).
+- Phân biệt rõ **Nhóm A** (truy vấn đọc trên cấu hình DB ứng dụng) với **Nhóm B và Nhóm C** (tạo/migrate/ghi/xóa trên từng DB tạm cô lập `viviet_test_<uuid4 hex>`). Không chạy các bài test nhóm B/C lên remote database hoặc ghi dữ liệu Auth test vào database ứng dụng `viviet`.
 
 #### Vòng đời database tạm (`postgres_test_db` & `postgres_migrated_db`)
 
@@ -293,8 +300,9 @@ Từ thư mục `nhom14-65httt/` với **GNU Make** (trên Windows Git Bash thê
 | `make test-postgres-reviews` | Nhóm B: `reviews_concurrency` |
 | `make test-postgres-preferences` | Nhóm B: `preferences_concurrency` |
 | `make test-postgres-tracking` | Nhóm B: `tracking_concurrency` |
+| `make test-postgres-auth` | Nhóm C: `auth_registration` (đăng ký đồng thời và rollback) |
 | `make test-postgres-core` | Nhóm B: toàn bộ 8 modules Backend Core trong 1 tiến trình pytest (runtime dài) |
-| `make test-postgres-all` | Toàn bộ 10 modules PostgreSQL (nhóm A + nhóm B) trong 1 tiến trình pytest (runtime dài) |
+| `make test-postgres-all` | Toàn bộ 11 modules PostgreSQL (nhóm A + nhóm B + nhóm C) trong 1 tiến trình pytest (runtime dài) |
 
 Ví dụ chạy focused targets trong Git Bash (từ `nhom14-65httt/`):
 
@@ -305,6 +313,7 @@ make SHELL=bash test-postgres-orders
 make SHELL=bash test-postgres-reviews
 make SHELL=bash test-postgres-preferences
 make SHELL=bash test-postgres-tracking
+make SHELL=bash test-postgres-auth
 ```
 
 *(Các target tổng hợp `test-postgres-core` và `test-postgres-all` tạo và migrate nhiều database tạm tuần tự nên thời gian chạy dài hơn; chỉ nên chạy khi nghiệm thu đợt lớn thay vì mỗi lần sửa nhỏ.)*
@@ -318,6 +327,7 @@ python -m pytest tests/test_postgres_test_support.py -q
 python -m pytest tests/ -m "not postgresql" -q
 RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_connection.py tests/test_postgresql_readiness.py -v
 RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_migrations.py tests/test_postgresql_constraints.py -v
+RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_auth_registration.py -v
 ```
 
 ```powershell
@@ -326,7 +336,7 @@ RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_migrations.py tests/
 $prev = $env:RUN_POSTGRES_TESTS
 try {
     $env:RUN_POSTGRES_TESTS = '1'
-    .\.venv\Scripts\python.exe -m pytest tests/test_postgresql_order_idempotency.py tests/test_postgresql_order_transitions.py -v
+    .\.venv\Scripts\python.exe -m pytest tests/test_postgresql_auth_registration.py -v
 } finally {
     if ($null -eq $prev) { Remove-Item Env:RUN_POSTGRES_TESTS -ErrorAction SilentlyContinue } else { $env:RUN_POSTGRES_TESTS = $prev }
 }

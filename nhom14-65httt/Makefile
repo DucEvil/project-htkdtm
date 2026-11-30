@@ -1,7 +1,7 @@
 .PHONY: help dev dev-db stop smoke-backend smoke-compose migrate migrate-new migrate-check migrate-status \
         seed load-vifoodrec test test-infra test-readiness test-postgres \
         test-postgres-schema test-postgres-orders test-postgres-reviews test-postgres-preferences \
-        test-postgres-tracking test-postgres-core test-postgres-all \
+        test-postgres-tracking test-postgres-auth test-postgres-core test-postgres-all \
         etl lint-backend lint-frontend install-backend install-frontend build-frontend
 
 PYTHON ?= python
@@ -14,8 +14,9 @@ POSTGRES_ORDER_TESTS := tests/test_postgresql_order_idempotency.py tests/test_po
 POSTGRES_REVIEW_TESTS := tests/test_postgresql_reviews_concurrency.py
 POSTGRES_PREFERENCE_TESTS := tests/test_postgresql_preferences_concurrency.py
 POSTGRES_TRACKING_TESTS := tests/test_postgresql_tracking_concurrency.py
+POSTGRES_AUTH_TESTS := tests/test_postgresql_auth_registration.py
 POSTGRES_CORE_TESTS := $(POSTGRES_SCHEMA_TESTS) $(POSTGRES_ORDER_TESTS) $(POSTGRES_REVIEW_TESTS) $(POSTGRES_PREFERENCE_TESTS) $(POSTGRES_TRACKING_TESTS)
-POSTGRES_ALL_TESTS := $(POSTGRES_INFRA_TESTS) $(POSTGRES_CORE_TESTS)
+POSTGRES_ALL_TESTS := $(POSTGRES_INFRA_TESTS) $(POSTGRES_CORE_TESTS) $(POSTGRES_AUTH_TESTS)
 
 help: ## Hiển thị trợ giúp
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -86,10 +87,13 @@ test-postgres-preferences: ## Chạy kiểm thử Preferences concurrency trên 
 test-postgres-tracking: ## Chạy kiểm thử Tracking transaction và concurrency trên PostgreSQL 16 (opt-in)
 	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_TRACKING_TESTS) -q
 
+test-postgres-auth: ## Chạy kiểm thử đăng ký tài khoản đồng thời và rollback trên PostgreSQL 16 (opt-in)
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_AUTH_TESTS) -q
+
 test-postgres-core: ## Chạy toàn bộ 8 bộ kiểm thử Backend Core trên PostgreSQL 16 (opt-in)
 	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_CORE_TESTS) -q
 
-test-postgres-all: ## Chạy toàn bộ 10 bộ kiểm thử PostgreSQL (hạ tầng + Backend Core, opt-in)
+test-postgres-all: ## Chạy toàn bộ 11 bộ kiểm thử PostgreSQL (hạ tầng + Backend Core + Auth, opt-in)
 	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m pytest $(POSTGRES_ALL_TESTS) -q
 
 etl: ## Chạy ETL

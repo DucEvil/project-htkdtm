@@ -149,8 +149,9 @@ docker compose exec backend python -m alembic check
 | `make test-postgres-reviews` | Chạy bộ test Reviews concurrency trên DB tạm PostgreSQL 16 |
 | `make test-postgres-preferences` | Chạy bộ test Preferences concurrency trên DB tạm PostgreSQL 16 |
 | `make test-postgres-tracking` | Chạy bộ test Tracking transaction & concurrency trên DB tạm PostgreSQL 16 |
+| `make test-postgres-auth` | Chạy bộ test đăng ký tài khoản đồng thời và rollback trên DB tạm PostgreSQL 16 |
 | `make test-postgres-core` | Chạy toàn bộ 8 bộ test Backend Core trên DB tạm PostgreSQL 16 (runtime dài) |
-| `make test-postgres-all` | Chạy toàn bộ 10 bộ test PostgreSQL (2 hạ tầng + 8 Backend Core, runtime dài) |
+| `make test-postgres-all` | Chạy toàn bộ 11 bộ test PostgreSQL (2 hạ tầng + 8 Backend Core + 1 Auth, runtime dài) |
 | `make smoke-backend` | Chạy smoke test trên backend Docker image độc lập (hỗ trợ `IMAGE=...`) |
 | `make smoke-compose` | Chạy smoke test tích hợp toàn bộ Docker Compose stack đang chạy |
 | `make migrate` / `make migrate-status` / `make migrate-check` | Nâng schema / xem revision / kiểm tra lệch schema trong container |
@@ -179,14 +180,15 @@ bash scripts/smoke_compose.sh
 
 Khi không có GNU Make, có thể chạy trực tiếp các bộ kiểm thử hạ tầng bằng Python (xem lệnh tương đương tại [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure)).
 
-### Kiểm thử nghiệm thu Backend Core trên PostgreSQL 16
+### Kiểm thử nghiệm thu Backend Core và Auth trên PostgreSQL 16
 
 - **Điều kiện cần:** PostgreSQL 16 local đang chạy (`docker compose up -d db` hoặc cài native loopback), `.env` cấu hình đúng host local (`localhost`/`127.0.0.1`/`::1`), virtual environment `src/backend/.venv` đã cài đủ `requirements.txt` và `requirements-dev.txt`, và role PostgreSQL có quyền `CREATE DATABASE` để fixture tự tạo/xóa database tạm.
-- **Phân biệt hai nhóm test:**
-  - `make test-postgres` (2 modules hạ tầng) chỉ thực hiện truy vấn đọc trên cấu hình DB ứng dụng.
-  - Các target `test-postgres-schema`, `test-postgres-orders`, `test-postgres-reviews`, `test-postgres-preferences`, `test-postgres-tracking` (8 modules Backend Core) **có tạo/migrate/ghi/xóa** trên từng database tạm `viviet_test_<uuid4 hex>` riêng biệt, không chạm database ứng dụng `viviet` và không dùng dữ liệu thật.
-- **Opt-in:** toàn bộ 10 modules PostgreSQL mặc định bị skip khi `RUN_POSTGRES_TESTS` chưa đặt bằng `1`. Các target `make test-postgres*` tự đặt `RUN_POSTGRES_TESTS=1`; khi chạy trực tiếp bằng pytest cần đặt biến này trong Git Bash hoặc PowerShell (xem ví dụ chi tiết tại [README backend](../src/backend/README.md#postgresql-integration-tests)).
-- **Chạy focused vs aggregate:** ưu tiên chạy từng target nhỏ (`test-postgres-schema`, `test-postgres-orders`, ...) khi phát triển; chỉ chạy `test-postgres-core` hoặc `test-postgres-all` khi cần nghiệm thu tổng thể vì mỗi test tạo và migrate 1 database tạm riêng.
+- **Phân biệt ba nhóm test:**
+  - `make test-postgres` (Nhóm A – 2 modules hạ tầng) chỉ thực hiện truy vấn đọc trên cấu hình DB ứng dụng.
+  - Các target `test-postgres-schema`, `test-postgres-orders`, `test-postgres-reviews`, `test-postgres-preferences`, `test-postgres-tracking` (Nhóm B – 8 modules Backend Core) và `test-postgres-auth` (Nhóm C – 1 module Auth `tests/test_postgresql_auth_registration.py`) **có tạo/migrate/ghi/xóa** trên từng database tạm `viviet_test_<uuid4 hex>` riêng biệt, không chạm database ứng dụng `viviet` và không dùng dữ liệu thật.
+- **Opt-in:** toàn bộ 11 modules PostgreSQL mặc định bị skip khi `RUN_POSTGRES_TESTS` chưa đặt bằng `1`. Các target `make test-postgres*` tự đặt `RUN_POSTGRES_TESTS=1`; khi chạy trực tiếp bằng pytest cần đặt biến này trong Git Bash (`RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_auth_registration.py -v`) hoặc PowerShell process-local `try/finally` (xem ví dụ chi tiết tại [README backend](../src/backend/README.md#postgresql-integration-tests)).
+- **Chạy focused vs aggregate:** ưu tiên chạy từng target nhỏ (`test-postgres-schema`, `test-postgres-orders`, `test-postgres-auth`, ...) khi phát triển; chỉ chạy `test-postgres-core` (8 modules Backend Core) hoặc `test-postgres-all` (11 modules) khi cần nghiệm thu tổng thể vì mỗi test tạo và migrate 1 database tạm riêng.
+- **Đối chiếu mốc lịch sử:** các mốc F.8–F.12 bên dưới giữ nguyên ghi nhận lịch sử tại từng thời điểm triển khai (khi chưa có kiểm thử PostgreSQL thật); kết quả nghiệm thu PostgreSQL 16 mới nhất xem tại [Tổng kết đợt hoàn thiện Auth & Authorization – Commit 35–39](TIEN_DO_TRIEN_KHAI.md#tổng-kết-đợt-hoàn-thiện-auth--authorization--commit-3539).
 - **Xử lý sự cố thường gặp:**
   - *Lỗi kết nối / Docker identity guard:* kiểm tra `docker compose ps db`, `docker compose port db 5432` (phải bind trên `127.0.0.1`), đảm bảo không có biến ghi đè `PGHOST`/`PGPORT`/`PGSERVICE` hoặc remote Docker context.
   - *Lỗi thiếu quyền `CREATE DATABASE`:* kiểm tra lại tài khoản DB local (không tự cấp `SUPERUSER` cho môi trường dùng chung).

@@ -642,3 +642,74 @@ Mục này tổng hợp kết quả đợt hoàn thiện Backend Core & Database
 
 - Mở Pull Request tích hợp nhánh `Dinh-Van-Manh` (Commit 26–34) vào `nhom14-65httt`.
 - Chuyển sang giai đoạn review/hardening **Auth & Authorization** (bao gồm `F-06`) và xử lý các hạng mục technical debt còn lại (`F-05`, `F-07`) theo task riêng.
+
+
+## Tổng kết đợt hoàn thiện Auth & Authorization – Commit 35–39
+
+Mục này tổng hợp kết quả đợt review và hardening **Auth & Authorization** (Commit 35–39 trên nhánh `Dinh-Van-Manh`, sau khi PR #16 Infrastructure và PR #17 Backend Core & Database đã được merge vào `nhom14-65httt`, và sau read-only audit TASK 3.1 tại baseline `c089035`). Các mốc lịch sử phía trên cùng nội dung cập nhật của nhóm (bao gồm bản sửa `Tracking lock-order inversion`) được giữ nguyên. Commit 39 hiện ở trạng thái chờ developer commit/push và chưa được merge.
+
+### Truy vết commit Auth & Authorization (Commit 35–39)
+
+| Commit | Hash | Nội dung triển khai |
+| :--- | :--- | :--- |
+| Commit 35 | `4e6589a` | `fix(nhom14-65httt): chuan hoa rollback transaction khi dang ky tai khoan` |
+| Commit 36 | `1e571ad` | `feat(nhom14-65httt): bo sung kiem thu dang ky dong thoi tren postgres` |
+| Commit 37 | `e648ed6` | `fix(nhom14-65httt): tang cuong kiem tra claim jti cua jwt` |
+| Commit 38 | `6bad7ad` | `fix(nhom14-65httt): cap nhat trang thai nguoi dung khi xac thuc va lam moi token` |
+| Commit 39 | *(pending)* | `docs(nhom14-65httt): tong hop nghiem thu auth va tich hop kiem thu postgres` |
+
+### Bằng chứng kiểm thử lịch sử (Commit 35–38) và xác minh Commit 39
+
+*(Các kết quả Commit 35–38 là bằng chứng nghiệm thu lịch sử tại thời điểm từng commit, tách biệt với các kiểm tra tĩnh/help/dry-run/collection/skip-mode thực hiện tại Commit 39 — không tính gộp collection/skip thành runtime PASS):*
+
+| Commit | Phạm vi | Kết quả xác minh | Môi trường / Nguồn bằng chứng |
+| :--- | :--- | :--- | :--- |
+| Commit 35 | `app/auth/service.py`, `tests/test_auth.py` | 9 regression cases mới; 93 Auth cases + 15 User Model cases = `108 passed, 1 warning in 22.75s`, exit code `0` | SQLite tạm + synthetic PostgreSQL error metadata (lịch sử Commit 35) |
+| Commit 36 | `tests/test_postgresql_auth_registration.py` | 4 real PostgreSQL 16 registration cases = `4 passed, 1 warning in 77.92s`, exit code `0` (`SQLSTATE 23505`, `23514`, `22001`, fixture teardown không lỗi) | PostgreSQL 16 thật, Agent trực tiếp chạy qua official command approval (lịch sử Commit 36) |
+| Commit 37 | `app/auth/utils.py`, `tests/test_auth.py` | Red-phase pure-Python xác nhận `jti` rỗng/khoảng trắng được chấp nhận trước fix; sau fix thêm 10 JWT cases, `103 passed, 1 warning in 24.56s`, exit code `0` (access & refresh paths, giữ stateless refresh) | SQLite tạm, Agent trực tiếp chạy qua official command approval (lịch sử Commit 37) |
+| Commit 38 | `app/auth/dependencies.py`, `app/auth/service.py`, `tests/test_auth.py` | Thêm 5 stale identity map cases (2 SQLite Sessions độc lập, kiểm chứng cached stale state thực tế); `108 passed, 1 warning in 39.36s`, exit code `0` (1 lượt full regression, không stalled task) | SQLite tạm, Agent trực tiếp chạy qua official command approval (lịch sử Commit 38) |
+| Commit 39 | `Makefile`, `API_CONTRACT.md`, `HUONG_DAN_CAI_DAT.md`, `TIEN_DO_TRIEN_KHAI.md`, `src/backend/README.md` | Actual `make help` (30 targets, exit `0`), 9 PostgreSQL dry-runs + 2 `PYTHON=python3.12` dry-runs (exit `0`), collection 11 PostgreSQL modules (`67 tests collected`) & Auth/User Model (`123 tests collected`: 108 + 15), skip-mode (`67 skipped, 1 warning in 0.27s`, exit `0`) | Xác minh tĩnh/Makefile/collection/skip-mode tại Commit 39 (không chạy PostgreSQL runtime hay full regression) |
+
+### Tổng hợp số lượng test cases liên quan Auth
+
+Theo đối chiếu collection hiện tại trên nhánh `Dinh-Van-Manh`:
+
+- `tests/test_auth.py`: **108 cases** (84 original Auth + 9 Registration regression Commit 35 + 10 JWT `jti` regression Commit 37 + 5 Freshness regression Commit 38; latest runtime evidence tại Commit 38).
+- `tests/test_user_model.py`: **15 cases** (historical runtime evidence tại Commit 35).
+- `tests/test_postgresql_auth_registration.py`: **4 cases** (historical PostgreSQL 16 runtime evidence tại Commit 36).
+- **Tổng các nhóm liên quan Auth:** **127 test cases** *(không diễn giải là 127 tests chạy cùng một lần gọi; mỗi nhóm có bằng chứng thực thi riêng theo bảng trên)*.
+
+### Trạng thái Audit Findings (TASK 3.1)
+
+| Finding | Liên kết | Nội dung | Trạng thái | Ghi chú |
+| :--- | :--- | :--- | :--- | :--- |
+| `AUTH-01` | `F-06` | Registration transaction lifecycle & rollback cho `SQLAlchemyError` | **RESOLVED (trong phạm vi đã kiểm thử)** | Chuẩn hóa rollback, phân loại PostgreSQL `23505`/`uq_users_email`, xác minh bằng cả unit/simulated (Commit 35) và lỗi PostgreSQL thật (Commit 36) |
+| `AUTH-02` | — | Thiếu kiểm thử đăng ký đồng thời trên PostgreSQL 16 thật | **RESOLVED** | 4 focused PostgreSQL 16 integration cases (`tests/test_postgresql_auth_registration.py`, Commit 36) và tích hợp `make test-postgres-auth` / `test-postgres-all` (Commit 39) |
+| `AUTH-03` | — | Generic HTTP 500 JSON error envelope toàn backend | **DEFERRED** | Thuộc phạm vi exception handler dùng chung toàn backend, không xử lý riêng trong Auth phase |
+| `AUTH-04` | — | JWT claim `jti` chấp nhận chuỗi rỗng hoặc chỉ gồm khoảng trắng | **RESOLVED** | Bổ sung kiểm tra `isinstance(token_id, str)` và `token_id.strip()` trong `decode_token()` (Commit 37), giữ tương thích non-UUID `jti` |
+| `AUTH-05` | — | ORM `User` identity map freshness trong xác thực và làm mới token | **RESOLVED (hai User lookup paths)** | Bổ sung `populate_existing=True` cho `get_current_user()` và `service.refresh()` (Commit 38); chưa bao phủ mọi service/model khác |
+| `AUTH-06` | — | Stateless refresh token (token cũ còn hiệu lực đến hết hạn) | **ARCHITECTURAL LIMITATION** | Giữ nguyên theo API contract; chưa có server-side revocation, denylist hay replay protection |
+| `AUTH-07` | — | Browser token storage (`localStorage`/`sessionStorage`) | **ARCHITECTURAL LIMITATION** | Giữ nguyên theo kiến trúc hiện tại; chưa có cơ chế HttpOnly cookie |
+
+### Technical debt bổ sung và đối chiếu hạng mục trước
+
+- **Tiềm ẩn stale identity map ngoài phạm vi Commit 38 (chưa có runtime reproducer trên normal HTTP request, chưa xếp loại confirmed vulnerability):**
+  - `require_vendor_owner()` (`app/auth/dependencies.py`) dùng `db.get(RestaurantMembership, user.id)` chưa có `populate_existing=True`.
+  - `login()` (`app/auth/service.py`) dùng `db.scalar(select(User).where(...))` chưa gắn `execution_options(populate_existing=True)`.
+  - Đề xuất viết focused reproducer trước khi sửa ở đợt sau nếu cần.
+- **Technical debt Backend Core được giữ nguyên:** `F-05` (potential redundant indexes), `F-07` (global `statement_timeout` production & chuẩn hóa migration template).
+- **Tracking lock-order inversion:** bản sửa production khóa tập `RecommendationImpression` theo `(request_id, menu_item_id)` ổn định đã có trên nền code nhóm; tuy nhiên chưa có PostgreSQL deadlock reproducer (`SQLSTATE 40P01`) hoặc regression runtime PostgreSQL sau bản sửa nên chưa tuyên bố deadlock-free tổng quát.
+
+### Giới hạn còn tồn tại
+
+- Chưa chạy full backend regression hay full browser E2E trên PostgreSQL 16 thật.
+- Chưa có kiểm chứng mất kết nối mạng đột ngột (network outage) hoặc kết quả `COMMIT` mơ hồ (ambiguous COMMIT outcome).
+- `populate_existing=True` không vượt qua snapshot của transaction isolation và không loại bỏ hoàn toàn authorization check-then-use race.
+- Bằng chứng dọn DB tạm dựa trên fixture teardown không lỗi (`DROP DATABASE` qua OID), không tương đương cuộc kiểm tra độc lập `pg_database`.
+- `StarletteDeprecationWarning` (`httpx` / `starlette.testclient`) là cảnh báo dependency có sẵn ngoài phạm vi; không có thay đổi production dependencies hay schema/migration trong toàn bộ giai đoạn Auth (Commit 35–39).
+
+### Giai đoạn tiếp theo
+
+- Tạo Pull Request tích hợp nhánh `Dinh-Van-Manh` (Commit 35–39) vào `nhom14-65httt`, review và merge.
+- Đồng bộ lại `Dinh-Van-Manh` theo `nhom14-65httt` mới nhất.
+- Chuyển sang giai đoạn kiểm toán **Business API & Integration**.

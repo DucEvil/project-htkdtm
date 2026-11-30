@@ -72,7 +72,14 @@ Thành công **201**, body UserOut:
 }
 ```
 
-`created_at` trong ví dụ chỉ minh họa định dạng. Response không có mật khẩu hoặc chuỗi băm. Email đã tồn tại sau chuẩn hóa trả **409** `EMAIL_EXISTS`; ràng buộc UNIQUE vẫn bảo vệ khi hai yêu cầu tạo trùng chạy đồng thời.
+`created_at` trong ví dụ chỉ minh họa định dạng. Response không có mật khẩu hoặc chuỗi băm. Email đã tồn tại sau chuẩn hóa trả **409** `EMAIL_EXISTS`; ràng buộc UNIQUE `uq_users_email` vẫn bảo vệ khi hai yêu cầu đăng ký trùng chạy đồng thời.
+
+Chi tiết vòng đời giao dịch đăng ký (sau Commit 35–36):
+
+- Backend chuẩn hóa email, kiểm tra trước trùng email trong DB rồi mới băm mật khẩu và `INSERT`; khi xảy ra tranh chấp đồng thời trên PostgreSQL, mã lỗi `SQLSTATE 23505` gắn với ràng buộc `uq_users_email` được rollback và ánh xạ trực tiếp thành **409** `EMAIL_EXISTS`.
+- Các `IntegrityError` không phải `uq_users_email` (ví dụ vi phạm CHECK `ck_users_role`) không bị ánh xạ nhầm thành `EMAIL_EXISTS`; lỗi `SQLAlchemyError` tổng quát được rollback để khôi phục trạng thái session rồi propagate lên tầng trên (việc chuẩn hóa generic HTTP 500 JSON envelope toàn backend vẫn thuộc hạng mục deferred `AUTH-03`).
+- Chỉ sau khi `COMMIT` thành công mới gọi `db.refresh(user)` để đọc lại đối tượng trả về.
+- **Giới hạn giao dịch:** rollback dọn trạng thái transaction/session khi gặp lỗi phù hợp; nếu `COMMIT` đã thành công nhưng bước `refresh()` sau đó gặp lỗi thì rollback không hoàn tác tài khoản đã lưu. Nếu mất kết nối ngay trong `COMMIT`, phía server/client có thể chưa xác định được kết quả; không tự động retry đăng ký khi kết quả commit chưa rõ.
 
 ## `POST /auth/login`
 
@@ -118,15 +125,15 @@ Không cần header Bearer. Body:
 }
 ```
 
-`refresh_token` bắt buộc, dài 1–4096 ký tự; không nhận trường thừa. Thành công **200**, trả TokenResponse với hai token mới và thông tin tài khoản hiện tại. Token access gửi nhầm, token không hợp lệ/hết hạn hoặc tài khoản không còn tồn tại trả **401** `UNAUTHENTICATED`.
+`refresh_token` bắt buộc, dài 1–4096 ký tự; không nhận trường thừa. Thành công **200**, trả TokenResponse với hai token mới và thông tin tài khoản hiện tại. Token access gửi nhầm, token không hợp lệ/hết hạn hoặc tài khoản không còn tồn tại trả **401** `UNAUTHENTICATED`. `service.refresh()` truy vấn lại `User` từ DB với `populate_existing=True` thay vì chỉ dùng trạng thái ORM đang cache trong session, nên tài khoản bị xóa hoặc đổi vai trò (nếu nhìn thấy được trong transaction hiện tại) được phản ánh trực tiếp.
 
 Refresh hiện **không lưu trạng thái ở DB**: cấp token mới chưa thu hồi token cũ; token cũ còn dùng được đến hạn. Chưa có denylist, phát hiện dùng lại, thu hồi từng thiết bị hoặc endpoint logout phía máy chủ. `jti` giúp phân biệt token, chưa được lưu để chống phát lại. Logout phía giao diện sau này chỉ xóa token cục bộ; không được mô tả thành thu hồi phiên trên máy chủ. Khi cần thu hồi từng phiên phải bổ sung lưu trữ phiên/token bằng migration mới và cập nhật contract.
 
 ## `GET /auth/me`
 
-Yêu cầu access token hợp lệ. Thành công **200** trả UserOut giống response đăng ký. Token không có, sai loại, sai chữ ký, sai thuật toán, sai issuer/audience, thiếu claim bắt buộc, hết hạn hoặc tài khoản đã bị xóa trả **401** `UNAUTHENTICATED`.
+Yêu cầu access token hợp lệ. Thành công **200** trả UserOut giống response đăng ký. Token không có, sai loại, sai chữ ký, sai thuật toán, sai issuer/audience, thiếu claim bắt buộc, `jti` rỗng/chỉ gồm khoảng trắng, hết hạn hoặc tài khoản đã bị xóa trả **401** `UNAUTHENTICATED`.
 
-Không tin vai trò nằm trong token: backend đọc User từ DB mỗi request. Thay đổi `User.role` có hiệu lực với guard ở lần gọi tiếp theo mà không phải chờ token hết hạn. Model User hiện chưa có trạng thái khóa tài khoản.
+Không tin vai trò nằm trong token: `get_current_user()` đọc lại `User` từ DB với `populate_existing=True` để làm mới trạng thái ORM trong session hiện tại. Thay đổi `User.role` hoặc xóa tài khoản đã commit (và nhìn thấy được trong mức cô lập transaction hiện tại) có hiệu lực ở lần gọi tiếp theo mà không phải chờ token hết hạn. Lưu ý: `populate_existing=True` xử lý làm mới ORM identity map trong session, không vượt qua snapshot của transaction isolation, không loại bỏ hoàn toàn race condition check-then-use, và hiện chưa áp dụng cho `require_vendor_owner()` hay `login()`. Model User hiện chưa có trạng thái khóa tài khoản.
 
 ## JWT và cấu hình
 
@@ -139,13 +146,19 @@ Không tin vai trò nằm trong token: backend đọc User từ DB mỗi request
 
 Token có `sub` là ID User dạng chuỗi, `iss=viviet`, `aud=viviet-api`, `iat`, `exp`, `jti` và `token_type=access|refresh`. Không đặt mật khẩu, hash hoặc vai trò trong token. `iat` không được nằm trong tương lai; `exp` phải lớn hơn thời điểm hiện tại và `iat`. Chữ ký được kiểm tra với thuật toán cấu hình cố định, không lấy thuật toán tùy ý từ client.
 
+Quy tắc xác thực claim `jti` (sau Commit 37):
+
+- `jti` là claim bắt buộc và phải có kiểu `str`; chuỗi rỗng (`""`) hoặc chỉ gồm khoảng trắng (`"   "`, `"\t\n"`) đều bị từ chối với **401** `UNAUTHENTICATED` (kèm `WWW-Authenticate: Bearer`) qua cơ chế xử lý lỗi hiện có.
+- Token do backend tạo tiếp tục sinh `jti` bằng `str(uuid4())`; tuy nhiên decoder không ép buộc định dạng UUID v4 nhằm giữ tương thích với mọi chuỗi định danh hợp lệ không rỗng.
+- Kiểm tra `jti` chỉ xác thực tính hợp lệ của claim, **không** phải cơ chế lưu trữ hay chống phát lại (replay prevention).
+
 Khi SECRET_KEY chưa cấu hình hợp lệ, thao tác cần ký/kiểm tra token trả **503** `AUTH_NOT_CONFIGURED`; `/health` và tài liệu API vẫn chạy. Thay khóa sẽ làm token đã ký bằng khóa cũ không hợp lệ. Hướng dẫn tạo khóa ở [cài đặt](HUONG_DAN_CAI_DAT.md); không đưa khóa vào trình duyệt, Git hoặc log.
 
 ## Dependency phân quyền cho các router tiếp theo
 
 | Dependency | Điều kiện | Kết quả |
 | :--- | :--- | :--- |
-| `get_current_user` | Access token hợp lệ, User còn tồn tại | Trả User từ DB, lỗi 401 khi không xác thực được |
+| `get_current_user` | Access token hợp lệ, User còn tồn tại | Đọc lại User từ DB (`populate_existing=True`), lỗi 401 khi không xác thực được |
 | `require_role(*roles)` | User có một trong các vai trò cho phép | Trả User, lỗi 403 khi không đủ quyền |
 | `require_vendor_owner` | Vai trò vendor và membership trùng `restaurant_id` trên route | Trả ID quán, lỗi 403 nếu sai vai trò/chưa có membership/khác quán |
 
@@ -153,7 +166,10 @@ Admin không tự vượt qua guard sở hữu của vendor; router admin dùng 
 
 ## Phạm vi kiểm chứng
 
-API auth được kiểm thử với FastAPI TestClient và SQLite tạm có schema tạo bằng migration `001`, gồm dữ liệu tài khoản, token và phân quyền. Frontend F.8 đã tích hợp và được kiểm tra bằng Playwright/Edge với backend thật trên DB SQLite tạm: đăng ký/đăng nhập, tải lại, route theo vai trò và logout. Chưa chạy PostgreSQL/Docker thực tế.
+- **Auth HTTP API & stale identity map (SQLite tạm):** Toàn bộ bộ kiểm thử HTTP API auth (108 ca sau Commit 38) tiếp tục chạy với FastAPI `TestClient` và SQLite tạm có schema tạo bằng migration `001` (gồm đăng ký, đăng nhập, phân loại lỗi rollback, kiểm tra `jti`, refresh, phân quyền và 5 ca kiểm chứng làm mới `User`/vai trò trên 2 SQLite Sessions độc lập).
+- **Registration service trên PostgreSQL 16 thật (Commit 36):** `tests/test_postgresql_auth_registration.py` đã kiểm chứng trực tiếp `app.auth.service.register` trên database tạm PostgreSQL 16 cô lập với 4 kịch bản: đăng ký đồng thời cùng email chuẩn hóa (`SQLSTATE 23505` / `uq_users_email` ánh xạ `EMAIL_EXISTS`), đăng ký đồng thời hai email khác nhau, vi phạm CHECK thật (`SQLSTATE 23514` / `ck_users_role`), và lỗi `DataError` thật (`SQLSTATE 22001`), kèm xác minh rollback và phục hồi cùng `Session`.
+- **Frontend (bằng chứng lịch sử F.8):** Đã tích hợp và kiểm tra bằng Playwright/Edge với backend thật trên DB SQLite tạm (đăng ký/đăng nhập, tải lại, route theo vai trò và logout).
+- **Giới hạn phạm vi:** Chưa chạy toàn bộ Auth HTTP suite hay browser E2E trên PostgreSQL 16 thật.
 
 Frontend lưu hai token dưới khóa `viviet.auth.v1`: `localStorage` khi bật “Ghi nhớ đăng nhập”, `sessionStorage` của tab khi tắt. Refresh giữ nguyên nơi lưu, logout xóa cả hai. Không lưu password hoặc dùng User/role trong storage để cấp quyền. Sau tải lại, frontend gọi `/auth/me`; nếu access hết hạn thì gọi `/auth/refresh` và thử lại request một lần. Refresh bị từ chối xóa phiên; lỗi mạng/5xx cho phép thử lại. Request đồng thời dùng chung một refresh; phản hồi từ phiên trước không khôi phục được phiên sau logout/đổi tài khoản. Các phiên localStorage được đồng bộ giữa tab; sessionStorage theo phiên riêng của tab. Backend vẫn nhận token qua JSON/Bearer, chưa có cookie HttpOnly hoặc thu hồi token phía máy chủ.
 
