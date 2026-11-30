@@ -317,6 +317,73 @@ def test_refresh_rejects_expired_token(api):
 
 
 @pytest.mark.parametrize(
+    "invalid_jti",
+    [
+        pytest.param("", id="empty"),
+        pytest.param("   ", id="spaces"),
+        pytest.param("\t\n", id="tabs-newlines"),
+        pytest.param(None, id="none"),
+    ],
+)
+def test_me_rejects_invalid_jti(api, invalid_jti):
+    client, _ = api
+    claims = jwt.get_unverified_claims(create_token(1, "access")) | {"jti": invalid_jti}
+    token = jwt.encode(claims, settings.SECRET_KEY, algorithm="HS256")
+    response = client.get(AUTH + "/me", headers={"Authorization": "Bearer " + token})
+    assert response.status_code == 401
+    body = response.json()
+    assert body["error"]["code"] == "UNAUTHENTICATED"
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert "email" not in body and "id" not in body
+    assert token not in response.text
+
+
+@pytest.mark.parametrize(
+    "invalid_jti",
+    [
+        pytest.param("", id="empty"),
+        pytest.param("   ", id="spaces"),
+        pytest.param("\t\n", id="tabs-newlines"),
+        pytest.param(None, id="none"),
+    ],
+)
+def test_refresh_rejects_invalid_jti(api, invalid_jti):
+    client, _ = api
+    claims = jwt.get_unverified_claims(create_token(1, "refresh")) | {"jti": invalid_jti}
+    token = jwt.encode(claims, settings.SECRET_KEY, algorithm="HS256")
+    response = client.post(AUTH + "/refresh", json={"refresh_token": token})
+    assert response.status_code == 401
+    body = response.json()
+    assert body["error"]["code"] == "UNAUTHENTICATED"
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert "access_token" not in body and "refresh_token" not in body
+    assert token not in response.text
+
+
+@pytest.mark.parametrize("kind", ["access", "refresh"])
+def test_valid_non_uuid_jti_is_accepted(api, kind):
+    client, _ = api
+    claims = jwt.get_unverified_claims(create_token(1, kind)) | {"jti": "synthetic-token-id"}
+    token = jwt.encode(claims, settings.SECRET_KEY, algorithm="HS256")
+    if kind == "access":
+        response = client.get(AUTH + "/me", headers={"Authorization": "Bearer " + token})
+        assert response.status_code == 200
+        body = response.json()
+        assert body["id"] == 1
+        assert body["email"] == "customer1@example.vn"
+        assert body["role"] == "customer"
+    else:
+        response = client.post(AUTH + "/refresh", json={"refresh_token": token})
+        assert response.status_code == 200
+        body = response.json()
+        assert body["token_type"] == "bearer"
+        assert body["access_token"] != token
+        assert body["refresh_token"] != token
+        assert body["user"]["id"] == 1
+        assert body["user"]["email"] == "customer1@example.vn"
+
+
+@pytest.mark.parametrize(
     "endpoint,payload",
     [
         ("login", {"email": "customer1@example.vn"}),
