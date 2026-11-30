@@ -1,10 +1,35 @@
-.git
-.env*
+# Git and IDE
+**/.git
+**/.vscode
+**/.idea
+**/.DS_Store
+**/Thumbs.db
+
+# Environment and secrets
+**/.env*
 .runtime
+
+# Python dependencies and cache
 **/.venv
 **/__pycache__
+**/*.pyc
+**/*.pyo
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/.coverage
+**/.coverage.*
+**/htmlcov
+
+# Generated reports
+src/backend/reports
+src/frontend/playwright-report
+
+# Frontend generated files
 **/node_modules
 **/dist
+**/*.tsbuildinfo
+
+# Local database files
 **/*.db
 **/*.db-*
-**/.pytest_cache

@@ -1,13 +1,14 @@
 """Tracking batch: quyền, ngữ cảnh gợi ý, mốc hiển thị, retry và rollback."""
 
 from datetime import UTC, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 
 from app.auth.utils import create_token
+from app.restaurants import service as restaurant_service
 from app.tracking import service
 from app.tracking.models import InteractionEvent, RecommendationImpression, RecommendationRequest
 from app.users.models import User
@@ -107,6 +108,81 @@ def test_full_batch_sets_displayed_at_and_retry_is_idempotent(tracking_api):
             row.user_id == 1 and not row.is_simulated
             for row in db.scalars(select(InteractionEvent))
         )
+
+
+def test_recommendations_respect_opening_hours_and_wait_for_impression(tracking_api, monkeypatch):
+    client, engine, _, _ = tracking_api
+    monkeypatch.setattr(restaurant_service, "utcnow", lambda: NOW.replace(hour=17))
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=auth(1),
+        json={"latitude": 21, "longitude": 105, "session_id": session_id},
+    )
+    assert response.status_code == 200, response.text
+    recommendation = response.json()
+    request_id = UUID(recommendation["request_id"])
+    assert recommendation["items"]
+    assert {item["restaurant_id"] for item in recommendation["items"]} == {4}
+
+    with Session(engine) as db:
+        rows = db.scalars(
+            select(RecommendationImpression).where(
+                RecommendationImpression.request_id == request_id
+            )
+        ).all()
+        assert rows and all(row.displayed_at is None for row in rows)
+
+    click = entry(
+        session_id,
+        recommendation["request_id"],
+        kind="click",
+        menu_id=recommendation["items"][0]["menu_item_id"],
+    )
+    rejected = post(client, 1, [click])
+    assert rejected.status_code == 409
+    assert rejected.json()["error"]["code"] == "IMPRESSION_NOT_DISPLAYED"
+
+    displayed = entry(
+        session_id,
+        recommendation["request_id"],
+        kind="impression",
+        menu_id=recommendation["items"][0]["menu_item_id"],
+    )
+    assert post(client, 1, [displayed]).status_code == 200
+    assert post(client, 1, [click]).status_code == 200
+
+
+def test_batch_locks_impressions_in_stable_order_without_reordering_events(tracking_api):
+    client, engine, sid, rid = tracking_api
+    statements = []
+
+    def capture(_conn, _cursor, statement, _params, _context, _many):
+        if "recommendation_impressions" in statement.lower():
+            statements.append(" ".join(statement.split()))
+
+    event.listen(engine, "before_cursor_execute", capture)
+    try:
+        response = post(
+            client,
+            1,
+            [
+                entry(sid, rid, kind="click", menu_id=2),
+                entry(sid, rid, kind="impression", menu_id=1),
+            ],
+        )
+    finally:
+        event.remove(engine, "before_cursor_execute", capture)
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "IMPRESSION_NOT_DISPLAYED"
+    lock_query = next(statement for statement in statements if "ORDER BY" in statement)
+    assert (
+        "ORDER BY recommendation_impressions.request_id, "
+        "recommendation_impressions.menu_item_id"
+    ) in lock_query
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(InteractionEvent)) == 0
 
 
 @pytest.mark.parametrize("uid,status", [(None, 401), (2, 403), (3, 403), (10, 404)])
