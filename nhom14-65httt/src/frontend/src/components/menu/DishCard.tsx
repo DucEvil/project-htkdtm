@@ -7,6 +7,7 @@ export default function DishCard({ item }: { item: MenuItemPublic }) {
   return (
     <article className="catalog-dish-card">
       <DishImage src={item.image_url} name={item.name} />
+      {item.data_notice && <p>{item.data_notice}</p>}
       <span className="catalog-tag">{item.canonical_dish.region}</span>
       <h3>
         <Link to={`/menu-items/${item.id}`}>{item.name}</Link>

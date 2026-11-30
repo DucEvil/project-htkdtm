@@ -1,6 +1,59 @@
 import { test, expect } from "@playwright/test";
 import { dish, restaurant } from "../tests/fixtures/catalog";
 
+test("ảnh minh họa local tải được, có nhãn và không cần dịch vụ ảnh ngoài", async ({
+  page,
+}, info) => {
+  const imageUrl = "/images/dishes/rice-illustration.jpg";
+  await page.route("**/api/v1/restaurants/3", (route) =>
+    route.fulfill({ json: restaurant }),
+  );
+  await page.route("**/api/v1/menu-items/9", (route) =>
+    route.fulfill({ json: { ...dish, image_url: imageUrl } }),
+  );
+  await page.goto("/menu-items/9");
+  const illustration = page.getByRole("img", {
+    name: `Ảnh minh họa món ${dish.name}`,
+    exact: true,
+  });
+  await expect(illustration).toBeVisible();
+  await expect(
+    page.getByText("Ảnh minh họa · AI", { exact: true }),
+  ).toBeVisible();
+  const sizes = await page.evaluate(async () =>
+    Promise.all(
+      [
+        "rice",
+        "bun",
+        "snacks",
+        "fish",
+        "hotpot",
+        "korean",
+        "drinks",
+        "ricepaper",
+      ].map(async (key) => {
+        const image = new Image();
+        image.src = `/images/dishes/${key}-illustration.jpg`;
+        await image.decode();
+        return image.naturalWidth;
+      }),
+    ),
+  );
+  expect(sizes.every((width) => width > 0)).toBe(true);
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: info.outputPath(`illustration-${width}.png`),
+      fullPage: true,
+    });
+  }
+});
+
 test("ảnh món từ API hiển thị trong tìm kiếm, thực đơn, chi tiết và có fallback", async ({
   page,
 }, info) => {

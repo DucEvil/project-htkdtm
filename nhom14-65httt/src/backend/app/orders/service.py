@@ -186,7 +186,8 @@ def create_order(db: Session, user_id: int, payload: OrderCreate) -> tuple[Order
             payload_hash=digest,
             status=OrderStatus.PENDING,
             created_at=utcnow(),
-            is_simulated=False,
+            is_simulated=bool(user.is_simulated or restaurant.is_simulated
+                              or any(row.is_simulated for row in rows)),
         )
         order.items = snapshots
         db.add(order)

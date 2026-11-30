@@ -298,11 +298,19 @@ Phần này thay ghi chú chưa có MapView ở mốc cũ nhưng chưa bao gồm
 
 ## Ảnh món tại quán
 
-- Trong quản lý thực đơn, mở thêm/sửa món và dán URL HTTPS trực tiếp đến ảnh. Có xem trước, báo lỗi URL và bỏ trống để xóa ảnh. Dùng ảnh có quyền sử dụng; trình duyệt tải ảnh từ host bên ngoài, host đó có thể chặn nhúng. Chưa hỗ trợ upload file.
+Đã bỏ ảnh thử lấy từ web và khôi phục ảnh AI cho 8 món bún chả local. Không còn đóng gói ảnh Wikimedia hoặc metadata/credit của ảnh thử trong ứng dụng.
+
+Bộ local hiện có 8 ảnh minh họa AI theo nhóm món, lưu trực tiếp trong `public/images/dishes/` với metadata `illustrations.json`, không phụ thuộc host ảnh ngoài. DishImage hiện nhãn **Ảnh minh họa · AI** và alt tương ứng; đây không phải ảnh thực tế/khẩu phần/thành phần do quán cung cấp. API và frontend chỉ cho phép đúng 8 đường dẫn ảnh đóng gói hoặc URL HTTPS; không mở quyền đọc đường dẫn tùy ý. Editor giữ/lưu được ảnh minh họa và cho thay URL HTTPS. 116 món local đã được bổ sung ảnh, giữ ảnh người dùng đã có. Seed mới gán ảnh mặc định; `python -m scripts.assign_menu_images` bổ sung phần thiếu cho bộ local đã nạp.
+
+- Trong quản lý thực đơn, mở thêm/sửa món → **Ảnh món ăn** → chọn file JPEG/PNG/WebP tối đa 5 MB → xem trước → **Tải ảnh lên Cloudinary** → **Tạo món/Lưu thay đổi món**. Trong khi ảnh chưa tải xong, nút lưu món bị khóa; có thể bỏ lựa chọn để giữ ảnh cũ. Lỗi không xóa dữ liệu đã nhập. Backend kiểm tra nội dung ảnh thật, tối đa 20 triệu điểm ảnh và một khung.
+- `MenuImageUpload` dùng API client có JWT/refresh, gửi bytes file đến backend; backend dùng SDK ký request lên Cloudinary. Cấu hình ba biến `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` trong `.env` của nhóm rồi khởi động lại backend; không đặt khóa trong biến `VITE_*`. Xem [hướng dẫn cài đặt](../../docs/HUONG_DAN_CAI_DAT.md#cấu-hình-ảnh-món-với-cloudinary).
+- Khi chưa cấu hình hoặc lỗi kiểm tra chức năng, vẫn có thể giữ ảnh hiện tại hoặc dán URL HTTPS. Có xem trước, báo lỗi URL và bỏ trống để bỏ ảnh khỏi món. Thao tác này không xóa file đã tải trên Cloudinary. Ảnh tải lên nhưng chưa lưu món có thể còn dư trên Cloudinary; hiện quản lý/xóa file dư qua Media Library.
 - DishImage dùng chung trong kết quả tìm kiếm, thực đơn, trang chi tiết và danh sách vendor; có trạng thái thiếu/lỗi ảnh. Không tự gán ảnh theo tên món và không tạo dữ liệu quán/món mẫu.
-- Backend phải chạy `alembic upgrade head` tới revision 002. POST/PUT nhận image_url, GET/search trả cùng trường. Năm Playwright catalog/dishImages/vendorMenu đạt với dữ liệu kiểm soát; typecheck/lint/build đạt.
+- Backend phải chạy `alembic upgrade head` tới revision 002. POST/PUT nhận image_url, GET/search trả cùng trường; upload không cần thêm migration. Các kiểm thử upload dùng Cloudinary được kiểm soát, không chứng minh khóa tài khoản thực đã hoạt động.
 
 ## Auth đã triển khai
+
+Bộ local theo khảo sát dùng tên quán/địa chỉ từ nguồn công khai nhưng tài khoản, tọa độ, giờ và biến thể thực đơn vẫn là mô phỏng. API public gửi `data_notice`; tìm kiếm/thực đơn/chi tiết hiển thị thông báo và MapView không tạo chỉ đường từ tọa độ thử. 14 tài khoản chủ quán và 116 món đã nạp vào SQLite local, credential lưu riêng trong `.runtime/local/`, không commit.
 
 | Route | Nội dung hiện có |
 | :--- | :--- |

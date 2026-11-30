@@ -9,6 +9,7 @@ export default function RestaurantInfo({
 }) {
   return (
     <>
+      {restaurant.data_notice && <p role="note">{restaurant.data_notice}</p>}
       <p
         className={`catalog-availability ${restaurant.can_receive_orders ? "available" : "unavailable"}`}
       >
@@ -35,6 +36,7 @@ export default function RestaurantInfo({
         </div>
       </dl>
       <MapView
+        dataNotice={restaurant.data_notice}
         latitude={restaurant.latitude}
         longitude={restaurant.longitude}
         name={restaurant.name}

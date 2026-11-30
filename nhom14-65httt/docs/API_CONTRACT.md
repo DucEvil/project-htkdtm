@@ -353,6 +353,23 @@ MenuItem công khai trả `id`, `restaurant_id`, `restaurant_name`, `canonical_d
 
 Ảnh món: POST/PUT vendor nhận thêm `image_url` tùy chọn, tối đa 2.048 ký tự; chỉ URL HTTPS không chứa thông tin đăng nhập, không dùng cổng khác 443. Chuỗi trắng/rỗng hoặc null xóa ảnh; PUT bỏ qua trường này giữ ảnh cũ để tương thích client trước. Backend chỉ lưu URL, không tải ảnh hoặc kiểm chứng nội dung/quyền sử dụng. Trình duyệt tải trực tiếp từ nơi lưu trữ bên ngoài; ảnh lỗi không chặn thực đơn/đặt hàng. Chưa có upload file. Cần migration `002` trước khi chạy phiên bản có ảnh.
 
+Response quán/món công khai và kết quả tìm kiếm có thêm `data_notice: string | null`: thông báo khi bản ghi mô phỏng, null khi không có thông báo. Không công khai tài khoản chủ quán hoặc mật khẩu. Giao diện hiển thị thông báo và không tạo liên kết chỉ đường từ tọa độ thử nghiệm. Đơn mới kế thừa cờ is_simulated khi tài khoản/quán/món thuộc bộ thử; cờ này vẫn chỉ lưu nội bộ.
+
+Ngoại lệ ảnh đóng gói: `image_url` còn nhận chính xác `/images/dishes/{group}-illustration.jpg` với group thuộc rice, bun, snacks, fish, hotpot, korean, drinks, ricepaper. Frontend phục vụ 8 file này từ public/, gắn nhãn ảnh minh họa AI. Không nhận đường dẫn tương đối khác, protocol-relative URL, query/path traversal hoặc tệp local tùy ý. Không cần migration mới; đây là bổ sung validation trên trường ảnh hiện có.
+
+Ảnh thử Wikimedia đã được gỡ và các món tương ứng đã khôi phục ảnh AI. Các đường dẫn local ngoài danh sách 8 ảnh AI vẫn bị từ chối.
+
+### Tải ảnh món lên Cloudinary
+
+Hai endpoint yêu cầu access token vai trò `vendor` và tài khoản đã có membership quán. Không nhận restaurant_id từ client; thư mục ảnh luôn theo quán của tài khoản hiện tại. Không có token trả 401, customer/admin trả 403, vendor chưa có quán trả 404.
+
+- GET `/api/v1/vendor/menu-images/config`: trả `{"configured":true,"max_bytes":5242880,"content_types":["image/jpeg","image/png","image/webp"]}`. Chỉ cho biết cấu hình có đủ, không kiểm tra khóa thực với provider và không trả khóa.
+- POST `/api/v1/vendor/menu-images`: body là bytes file trực tiếp, header `Content-Type` là một trong ba MIME trên (không phải JSON/multipart). Tối đa 5 MB; backend xác minh định dạng theo nội dung, giải mã ảnh, giới hạn 20 triệu điểm ảnh và không nhận ảnh nhiều khung. SDK ký upload bằng khóa riêng phía backend; `overwrite=false`, public_id ngẫu nhiên `viviet/restaurants/{id}/menu/{uuid}`.
+- Thành công 201, `Cache-Control: no-store`, body `{"image_url":"https://res.cloudinary.com/<cloud>/image/upload/...","public_id":"viviet/restaurants/1/menu/..."}`. Chỉ nhận URL HTTPS từ cloud đã cấu hình. Chưa ghi vào món tại bước này: client gửi image_url trong POST/PUT thực đơn sau khi upload thành công.
+- Chưa cấu hình trả 503 `IMAGE_UPLOAD_NOT_CONFIGURED`; file rỗng/quá dung lượng trả 413 `IMAGE_SIZE_INVALID`; MIME không hỗ trợ trả 415 `IMAGE_TYPE_INVALID`; nội dung ảnh sai/hỏng/quá kích thước trả 422 `IMAGE_CONTENT_INVALID`; lỗi provider/response không hợp lệ trả 502 `IMAGE_UPLOAD_FAILED`. Không đưa chi tiết lỗi chứa khóa ra response.
+
+Ba biến cấu hình: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` trong `.env` backend. Không cần unsigned upload preset và không đưa secret vào frontend. Khởi động lại backend khi đổi cấu hình. Khi chưa bật upload, giữ ảnh cũ hoặc dùng URL HTTPS theo validation hiện có. Không thêm cột DB/migration; public_id hiện chỉ có trong kết quả upload. Bỏ ảnh/thay ảnh trên món không xóa file Cloudinary; upload rồi hủy biểu mẫu có thể tạo file dư, quản lý qua Media Library. Chưa có API dọn ảnh dư.
+
 Món công khai phải đang bán và quán approved. Món ngừng bán, quán pending/suspended và ID không tồn tại đều trả 404 ở chi tiết. Menu quán chưa công khai/không tồn tại trả 404; quán approved không còn món trả []. Quán approved đóng cửa hoặc tắt nhận đơn vẫn cho đọc món đang bán; API này chưa kiểm tra khoảng cách, vị trí, khẩu vị hoặc điều kiện đặt đơn.
 
 Mọi danh sách nhận `offset=0` trong 0–2147483647, `limit=20` trong 1–100; sắp xếp tăng theo ID. Menu quán công khai trả **mảng** theo thiết kế; các danh sách catalog/vendor/admin trả `{"items":[...],"total":3,"offset":0,"limit":20}`. Offset vượt dữ liệu trả mảng rỗng nhưng total giữ tổng số mục phù hợp. ID path trong 1–2147483647.

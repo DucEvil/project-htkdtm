@@ -125,7 +125,7 @@ Model: [`MenuItem`](../src/backend/app/menu/models.py).
 | `canonical_dish_id` | INTEGER | Không | — | FK → `canonical_dishes.id` |
 | `name` | VARCHAR(180) | Không | — | Tên hiển thị trên thực đơn |
 | `price` | INTEGER | Không | — | Giá một phần, VNĐ |
-| `image_url` | VARCHAR(2048) | Có | — | URL HTTPS ảnh món tại quán; thêm từ migration 002, API kiểm tra định dạng |
+| `image_url` | VARCHAR(2048) | Có | — | URL HTTPS hoặc một trong 8 đường dẫn ảnh minh họa đóng gói; thêm từ migration 002, API kiểm tra định dạng |
 | `is_available` | BOOLEAN | Không | false | Cờ đang bán/có sẵn |
 | `ingredients_verified` | BOOLEAN | Không | false | Cờ đã xác nhận nguyên liệu thực tế |
 | `is_simulated` | BOOLEAN | Không | false | Cờ mô phỏng |

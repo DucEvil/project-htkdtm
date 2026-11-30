@@ -229,6 +229,9 @@ export default function SearchPage() {
                               className="search-result-card"
                               key={item.id}
                             >
+                              {item.restaurant.data_notice && (
+                                <p>{item.restaurant.data_notice}</p>
+                              )}
                               <DishImage
                                 src={item.image_url}
                                 name={item.name}
@@ -284,6 +287,9 @@ export default function SearchPage() {
                               className="search-result-card"
                               key={restaurant.id}
                             >
+                              {restaurant.data_notice && (
+                                <p>{restaurant.data_notice}</p>
+                              )}
                               <div className="result-top">
                                 <span className="result-kind">QUÁN ĂN</span>
                                 <span>

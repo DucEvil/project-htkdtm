@@ -51,6 +51,11 @@ def get_restaurant(
 def public_data(restaurant: Restaurant, at: datetime | None = None) -> RestaurantPublic:
     opened = is_open(restaurant, at)
     return RestaurantPublic(
+        data_notice=(
+            "Dữ liệu thử nghiệm local: tài khoản, tọa độ, giờ và thực đơn chưa được quán "
+            "xác nhận. Các biến thể món được tạo để kiểm thử; chưa phải quán đối tác."
+            if restaurant.is_simulated else None
+        ),
         id=restaurant.id,
         name=restaurant.name,
         address=restaurant.address,

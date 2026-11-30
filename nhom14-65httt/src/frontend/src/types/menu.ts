@@ -15,6 +15,7 @@ export interface CanonicalDishPublic {
 
 /** Giá nguyên VNĐ; nguyên liệu thực tế tách khỏi đặc trưng của món chuẩn. */
 export interface MenuItemPublic {
+  data_notice?: string | null;
   image_url?: string | null;
   id: number;
   restaurant_id: number;

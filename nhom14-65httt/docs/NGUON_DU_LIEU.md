@@ -49,6 +49,8 @@ Không hợp nhất hai nguồn ngay từ đầu. Khi bổ sung, lập bảng á
 
 Google Maps hỗ trợ vị trí, hiển thị quán và chỉ đường. Nếu bổ sung tìm địa điểm qua Places API, một quán được tìm thấy chưa trở thành quán nhận đơn trên Vị Việt. Không mặc định dữ liệu bản đồ có thực đơn và nguyên liệu đầy đủ.
 
+Đợt khảo sát web thủ công 30/11/2026 có [15 quán và 59 mục thực đơn quanh Thủy Lợi](../src/database/seed/manual_restaurants_thuy_loi.json), trong đó 48 mục có giá tham khảo. Nguồn theo từng quán nằm trong JSON; [bảng đối chiếu và các giới hạn](../src/database/seed/README.md#5-khảo-sát-thủ-công-quán-quanh-đại-học-thủy-lợi) phân biệt nội dung trang trực tiếp với chỉ mục tìm kiếm. Chưa kiểm chứng Maps trực tiếp, tọa độ, hoạt động tại chỗ, nguyên liệu hoặc quyền dùng ảnh. Theo yêu cầu tiếp theo, bộ thử local lấy tên/địa chỉ của 14 hồ sơ làm tham chiếu rồi tạo tài khoản, tọa độ, giờ và biến thể riêng có cờ mô phỏng và thông báo public; việc đặt/nhận đơn chỉ là thử ứng dụng, không phải mở nhận đơn thực tế cho các quán trong khảo sát.
+
 ---
 
 ## 4. Quy trình làm sạch dự kiến
