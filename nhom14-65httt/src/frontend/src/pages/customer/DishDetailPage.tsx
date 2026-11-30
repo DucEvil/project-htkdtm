@@ -6,6 +6,7 @@ import { ApiError } from "../../api/client";
 import { usePublicData } from "../../hooks/usePublicData";
 import { formatPrice, routeEntityId } from "../../utils/catalog";
 import IngredientInfo from "../../components/menu/IngredientInfo";
+import DishImage from "../../components/menu/DishImage";
 import RestaurantInfo from "../../components/menu/RestaurantInfo";
 import PublicResourceState from "../../components/common/PublicResourceState";
 import AddToCart from "../../components/cart/AddToCart";
@@ -59,6 +60,7 @@ function DishContent({ id }: { id: number }) {
       </Link>
       <div className="catalog-detail-layout">
         <article className="catalog-detail-card">
+          <DishImage src={item.image_url} name={item.name} />
           <span className="eyebrow">
             HƯƠNG VỊ TỪ {canonical.region.toLocaleUpperCase("vi-VN")}
           </span>

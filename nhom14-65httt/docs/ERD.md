@@ -41,6 +41,7 @@ erDiagram
         int restaurant_id FK
         int canonical_dish_id FK
         int price
+        string image_url "nullable; migration 002"
     }
     ingredients {
         int id PK

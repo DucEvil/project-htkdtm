@@ -3,8 +3,10 @@ import type {
   MenuItemDetail,
   MenuItemUpdate,
 } from "../types/menu";
+import { dishImageUrl } from "./dishImage";
 
 export interface VendorMenuForm {
+  imageUrl?: string;
   name: string;
   price: string;
   dish: IngredientPublic[];
@@ -23,6 +25,7 @@ export const emptyVendorMenu: VendorMenuForm = {
 };
 export function menuFormFromItem(item: MenuItemDetail): VendorMenuForm {
   return {
+    imageUrl: item.image_url ?? "",
     name: item.name,
     price: String(item.price),
     dish: [{ id: item.canonical_dish_id, name: item.canonical_dish.name }],
@@ -33,6 +36,10 @@ export function menuFormFromItem(item: MenuItemDetail): VendorMenuForm {
 }
 export function validateVendorMenu(form: VendorMenuForm) {
   const errors: MenuFormErrors = {};
+  const imageUrl = form.imageUrl?.trim();
+  if (imageUrl && !dishImageUrl(imageUrl))
+    errors.imageUrl =
+      "Nhập đường dẫn HTTPS hợp lệ, tối đa 2.048 ký tự, không chứa thông tin đăng nhập.";
   const id = (value: number) =>
     Number.isInteger(value) && value > 0 && value <= 2147483647;
   if (!form.name.trim() || form.name.trim().length > 180)
@@ -61,6 +68,7 @@ export function validateVendorMenu(form: VendorMenuForm) {
   const payload: MenuItemUpdate | null = Object.keys(errors).length
     ? null
     : {
+        ...(form.imageUrl !== undefined ? { image_url: imageUrl || null } : {}),
         canonical_dish_id: form.dish[0].id,
         name: form.name.trim(),
         price,

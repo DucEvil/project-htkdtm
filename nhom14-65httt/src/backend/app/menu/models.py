@@ -135,6 +135,7 @@ class MenuItem(Base):
     )
     name: Mapped[str] = mapped_column(String(180), nullable=False)
     price: Mapped[int] = mapped_column(Integer, nullable=False)
+    image_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     is_available: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )

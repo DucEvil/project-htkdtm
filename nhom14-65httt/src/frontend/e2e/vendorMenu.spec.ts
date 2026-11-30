@@ -95,6 +95,18 @@ test("thêm, sửa nguyên liệu và ngừng bán giữ món trong danh sách",
   await page.getByRole("link", { name: "Thêm món mới" }).click();
   await page.getByLabel("Tên món bán", { exact: true }).fill("Phở bò tại quán");
   await page.getByLabel("Giá bán (VNĐ)", { exact: true }).fill("35000");
+  const imageField = page.getByLabel("Đường dẫn ảnh món (không bắt buộc)");
+  await imageField.fill("http://example.vn/pho.jpg");
+  await page.getByRole("button", { name: "Tạo món", exact: true }).click();
+  await expect(imageField).toHaveAttribute("aria-invalid", "true");
+  expect(creates).toHaveLength(0);
+  await page.route("https://images.example.vn/**", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await imageField.fill("https://images.example.vn/pho.jpg");
+  await expect(
+    page.getByText("Chưa tải được ảnh món", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("radio", { name: "Phở bò", exact: true }).check();
   await expect(
     page.getByRole("checkbox", { name: "bò", exact: true }),
@@ -126,6 +138,7 @@ test("thêm, sửa nguyên liệu và ngừng bán giữ món trong danh sách",
       canonical_dish_id: 2,
       name: "Phở bò tại quán",
       price: 35000,
+      image_url: "https://images.example.vn/pho.jpg",
       is_available: true,
       ingredients_verified: true,
       ingredient_ids: [1],
@@ -133,6 +146,8 @@ test("thêm, sửa nguyên liệu và ngừng bán giữ món trong danh sách",
   ]);
   await page.getByRole("link", { name: "Chỉnh sửa món vừa tạo" }).click();
   await page.getByLabel("Giá bán (VNĐ)", { exact: true }).fill("38000");
+  await expect(imageField).toHaveValue("https://images.example.vn/pho.jpg");
+  await imageField.fill("");
   await page.getByRole("checkbox", { name: "hành", exact: true }).check();
   await page
     .getByRole("button", { name: "Lưu thay đổi món", exact: true })
@@ -141,7 +156,7 @@ test("thêm, sửa nguyên liệu và ngừng bán giữ món trong danh sách",
     page.getByText("Đã lưu thay đổi món.", { exact: true }),
   ).toBeVisible();
   expect(updates).toEqual([
-    { ...creates[0], price: 38000, ingredient_ids: [1, 2] },
+    { ...creates[0], price: 38000, ingredient_ids: [1, 2], image_url: null },
   ]);
   await page.getByRole("link", { name: "Về danh sách thực đơn" }).click();
   const stop = page.getByRole("button", { name: "Ngừng bán Phở bò tại quán" });

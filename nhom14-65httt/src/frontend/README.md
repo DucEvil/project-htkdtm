@@ -296,6 +296,12 @@ Phần này thay ghi chú chưa có MapView ở mốc cũ nhưng chưa bao gồm
 - Sáu ca Playwright search/maps/catalog đạt với API kiểm soát; responsive 360–1280px, typecheck/lint/build đạt. Vitest chưa chạy lại được do native binding bị Windows Application Control chặn (F.12.22). Chưa xác minh provider hoặc backend thật.
 - Chưa có bản đồ nhiều marker, tra cứu địa chỉ hay chọn tọa độ bằng bản đồ; toàn bộ giao diện vẫn còn các hạng mục phụ thuộc API.
 
+## Ảnh món tại quán
+
+- Trong quản lý thực đơn, mở thêm/sửa món và dán URL HTTPS trực tiếp đến ảnh. Có xem trước, báo lỗi URL và bỏ trống để xóa ảnh. Dùng ảnh có quyền sử dụng; trình duyệt tải ảnh từ host bên ngoài, host đó có thể chặn nhúng. Chưa hỗ trợ upload file.
+- DishImage dùng chung trong kết quả tìm kiếm, thực đơn, trang chi tiết và danh sách vendor; có trạng thái thiếu/lỗi ảnh. Không tự gán ảnh theo tên món và không tạo dữ liệu quán/món mẫu.
+- Backend phải chạy `alembic upgrade head` tới revision 002. POST/PUT nhận image_url, GET/search trả cùng trường. Năm Playwright catalog/dishImages/vendorMenu đạt với dữ liệu kiểm soát; typecheck/lint/build đạt.
+
 ## Auth đã triển khai
 
 | Route | Nội dung hiện có |

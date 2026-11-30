@@ -6,6 +6,8 @@ Website đặt món trực tuyến tích hợp trí tuệ nhân tạo gợi ý �
 
 ## Trạng thái hiện tại
 
+Bổ sung ảnh món theo yêu cầu: chủ quán có thể lưu URL HTTPS và xem trước trong biểu mẫu thực đơn; ảnh hiển thị ở tìm kiếm, thực đơn và chi tiết món. Cần chạy migration `002` bằng `alembic upgrade head`. Chưa hỗ trợ tải file ảnh trực tiếp; xem [hướng dẫn frontend](src/frontend/README.md#ảnh-món-tại-quán).
+
 Đang triển khai theo từng phần của [thiết kế cấu trúc](docs/THIET_KE_CAU_TRUC.md) để nhóm commit riêng từng nội dung. Đã có nền tảng FastAPI, React/Vite/TypeScript, cấu hình môi trường, Docker, models F.5, migration `001`, ERD/từ điển dữ liệu, auth backend/frontend và API hồ sơ/duyệt quán, thực đơn/món chuẩn/nguyên liệu, tìm kiếm F.10.1–F.10.3. API đơn COD đã được bổ sung ở F.10.5; frontend đã có khẩu vị, tìm kiếm, giao dịch customer và hồ sơ/thực đơn vendor F.12.1–F.12.9. AI, ETL, dashboard, xử lý đơn vendor và giao diện admin triển khai sau. Xem [tiến độ](docs/TIEN_DO_TRIEN_KHAI.md).
 
 Thông tin thành viên được ghi tại [danhsachnhom.md](danhsachnhom.md). Cần hoàn thiện các trường đang đánh dấu trước khi xác nhận hồ sơ nộp đầy đủ.

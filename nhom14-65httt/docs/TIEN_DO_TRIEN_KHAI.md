@@ -465,6 +465,13 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - Sáu Playwright search/maps/catalog đạt với Edge/API kiểm soát (ba search được chạy lại sau khi sửa thao tác mở form tọa độ trong test). Bao phủ gộp quán, đổi lựa chọn/trang/vị trí, kết quả rỗng, liên kết chỉ đường và responsive 360/390/768/1280px; đã xem ảnh mobile. TypeScript/lint/build đạt. Chưa kiểm chứng backend hoặc nhà cung cấp bản đồ trực tiếp.
 - Vitest chưa được kiểm chứng lại do giới hạn native binding đã ghi ở F.12.22. Đây vẫn là bản đồ một quán được chọn, chưa phải bản đồ tổng quan nhiều marker, geocoding hay chọn điểm. Toàn bộ giao diện chưa hoàn tất. Chưa stage/commit/push.
 
+## Ảnh món tại quán — bổ sung theo yêu cầu người dùng
+
+- Thêm image_url nullable cho MenuItem bằng migration 002, không sửa migration 001. API vendor nhận URL HTTPS tối đa 2.048 ký tự; public/detail/search cùng trả ảnh. PUT thiếu trường giữ ảnh cũ, null/rỗng xóa ảnh. Backend không tải ảnh từ URL.
+- Chủ quán nhập/xem trước/xóa ảnh trong biểu mẫu món; dùng DishImage chung trong danh sách vendor, tìm kiếm, thực đơn và chi tiết khách. Có lazy loading, kích thước ổn định, alt theo tên món, không gửi referrer; ảnh thiếu/lỗi có nội dung thay thế. Chưa có tải file từ máy hay bộ ảnh món mẫu.
+- 199 kiểm thử menu/migration và 99 kiểm thử search backend đạt; năm Playwright catalog/ảnh/vendorMenu đạt với API và ảnh kiểm soát. Xác nhận validation, lưu/xóa ảnh, giữ ảnh với client cũ, ảnh lỗi và bố cục 360/1280px; đã xem ảnh mobile. TypeScript/lint/frontend build và Ruff các file backend thay đổi đạt. Vitest chưa chạy lại do hạn chế native binding đã ghi ở F.12.22; ảnh kiểm thử chỉ là fixture, chưa chứng minh một nhà cung cấp ảnh thực tế.
+- Đã nâng SQLite local lên revision 002, alembic check không phát hiện lệch schema và khởi động lại backend. Tài khoản/dữ liệu hiện có được giữ; tài khoản admin local không đưa vào mã nguồn. Chưa commit/push. Toàn bộ giao diện dự án vẫn chưa hoàn tất.
+
 ## Dọn bản nháp cục bộ
 
 - Theo yêu cầu người dùng, chỉ dọn bản nháp khi bản chính tương ứng đã được tích hợp, kiểm thử, commit và không có thay đổi chưa commit.

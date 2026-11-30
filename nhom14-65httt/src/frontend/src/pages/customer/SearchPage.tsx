@@ -4,6 +4,7 @@ import { searchDishes, searchRestaurants } from "../../api/search";
 import { errorMessage } from "../../api/client";
 import LocationPicker from "../../components/map/LocationPicker";
 import SearchResultMap from "../../components/map/SearchResultMap";
+import DishImage from "../../components/menu/DishImage";
 import { useLocation } from "../../hooks/useLocation";
 import type { Page } from "../../types/common";
 import type {
@@ -228,6 +229,10 @@ export default function SearchPage() {
                               className="search-result-card"
                               key={item.id}
                             >
+                              <DishImage
+                                src={item.image_url}
+                                name={item.name}
+                              />
                               <div className="result-top">
                                 <span className="result-kind">
                                   {item.canonical_dish.region}

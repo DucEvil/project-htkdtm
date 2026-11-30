@@ -51,6 +51,29 @@ def dish(**changes):
     )
 
 
+def test_menu_image_round_trip_and_clear(menu_api):
+    client, _ = menu_api
+    url = "https://images.example.vn/pho.jpg"
+    created = client.post(VENDOR, headers=auth(2), json=item(image_url=url))
+    assert created.status_code == 201
+    mid = created.json()["id"]
+    assert created.json()["image_url"] == url
+    assert client.get(f"{ROOT}/menu-items/{mid}").json()["image_url"] == url
+    # PUT từ client cũ giữ nguyên ảnh, explicit null mới xóa.
+    updated = client.put(f"{VENDOR}/{mid}", headers=auth(2), json=item())
+    assert updated.json()["image_url"] == url
+    cleared = client.put(f"{VENDOR}/{mid}", headers=auth(2), json=item(image_url=None))
+    assert cleared.json()["image_url"] is None
+
+
+@pytest.mark.parametrize("url", ["http://example.com/a.jpg", "javascript:alert(1)",
+    "data:image/png;base64,AA", "https://user:password@example.com/a.jpg", "https://", 123,
+    "https://example.com:8080/a.jpg", "https://example.com/a b.jpg"])
+def test_reject_invalid_menu_image(menu_api, url):
+    client, _ = menu_api
+    assert client.post(VENDOR, headers=auth(2), json=item(image_url=url)).status_code == 422
+
+
 def test_admin_to_vendor_to_public_workflow(menu_api):
     client, engine = menu_api
     ingredient = client.post(ADMIN + "/ingredients", headers=auth(3), json={"name": "  RAU  "})

@@ -35,6 +35,7 @@ def menu_data(item: MenuItem, *, private: bool = False) -> MenuItemPublic | Menu
         canonical_dish_id=item.canonical_dish_id,
         name=item.name,
         price=item.price,
+        image_url=item.image_url,
         is_available=item.is_available,
         ingredients_verified=item.ingredients_verified,
         canonical_dish=item.canonical_dish,
@@ -134,7 +135,11 @@ def save_item(
         if item is None:
             item = MenuItem(restaurant_id=restaurant_id)
             db.add(item)
-        for field, value in payload.model_dump(exclude={"ingredient_ids"}).items():
+        values = payload.model_dump(exclude={"ingredient_ids"})
+        # Client cũ không gửi ảnh khi PUT vẫn giữ ảnh hiện có; null xóa ảnh.
+        if item_id is not None and "image_url" not in payload.model_fields_set:
+            values.pop("image_url", None)
+        for field, value in values.items():
             setattr(item, field, value)
         current = {link.ingredient_id: link for link in item.ingredient_links}
         item.ingredient_links = [

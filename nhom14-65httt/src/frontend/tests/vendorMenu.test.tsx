@@ -205,6 +205,7 @@ it("sửa món dùng nguyên liệu thực tế, PUT đủ trường và giá ng
     screen.getByRole("button", { name: "Lưu thay đổi món" }),
   );
   expect(vendor.updateVendorMenuItem).toHaveBeenCalledWith(9, {
+    image_url: null,
     canonical_dish_id: 2,
     name: item.name,
     price: 45000,
