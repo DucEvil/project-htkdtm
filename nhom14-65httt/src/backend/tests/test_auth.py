@@ -1,6 +1,7 @@
 """API auth và guard được kiểm tra trên DB tạm tạo bằng migration thật."""
 
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Annotated
 
 import pytest
@@ -11,7 +12,7 @@ from jose import jwt
 from passlib.hash import pbkdf2_sha256
 from pydantic import ValidationError
 from sqlalchemy import create_engine, event, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from alembic import command
@@ -453,3 +454,253 @@ def test_production_app_mounts_auth_without_test_guard_routes():
     }
     assert "/health" in schema["paths"]
     assert not {"/admin-only", "/staff-only"} & set(schema["paths"])
+
+
+@pytest.fixture
+def auth_db(tmp_path, monkeypatch, encoded_password):
+    """Lightweight migrated SQLite engine for service-level register() transaction tests."""
+    url = "sqlite:///" + (tmp_path / "auth-tx.db").as_posix()
+    monkeypatch.setattr(settings, "DATABASE_URL", url)
+    command.upgrade(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
+    engine = create_engine(url, connect_args={"check_same_thread": False})
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(connection, _record):
+        connection.execute("PRAGMA foreign_keys=ON")
+
+    with Session(engine) as db:
+        db.add(
+            User(
+                id=1,
+                email="customer1@example.vn",
+                full_name="Tai khoan 1",
+                hashed_password=encoded_password,
+                role=UserRole.CUSTOMER,
+            )
+        )
+        db.commit()
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
+def _synthetic_pg_integrity_error(
+    pgcode: str | None,
+    constraint_name: str | None,
+) -> IntegrityError:
+    """Build synthetic psycopg2-shaped IntegrityError (not a real PostgreSQL error)."""
+    diag = SimpleNamespace(constraint_name=constraint_name) if constraint_name is not None else None
+    orig = SimpleNamespace(pgcode=pgcode, diag=diag)
+    return IntegrityError("INSERT INTO users ...", {}, orig)
+
+
+def test_register_operational_error_at_commit_rolls_back_and_recovers(auth_db, monkeypatch):
+    with Session(auth_db) as db:
+        rollbacks = 0
+        original_rollback = db.rollback
+
+        def spy_rollback():
+            nonlocal rollbacks
+            rollbacks += 1
+            return original_rollback()
+
+        def fail_commit():
+            raise OperationalError("COMMIT", {}, RuntimeError("simulated connection drop"))
+
+        monkeypatch.setattr(db, "rollback", spy_rollback)
+        monkeypatch.setattr(db, "commit", fail_commit)
+
+        with pytest.raises(OperationalError):
+            service.register(db, RegisterRequest(**registration(email="operr@example.vn")))
+
+        assert rollbacks == 1
+        assert db.scalar(select(User.id).where(User.email == "operr@example.vn")) is None
+
+        monkeypatch.undo()
+        created = service.register(db, RegisterRequest(**registration(email="operr@example.vn")))
+        assert created.email == "operr@example.vn"
+
+    with Session(auth_db) as verify_db:
+        assert verify_db.scalar(select(User.id).where(User.email == "operr@example.vn")) is not None
+
+
+def test_register_initial_lookup_sqlalchemy_error_rolls_back_and_recovers(auth_db, monkeypatch):
+    hash_called = False
+
+    def spy_hash(pw: str) -> str:
+        nonlocal hash_called
+        hash_called = True
+        return hash_password(pw)
+
+    monkeypatch.setattr(service, "hash_password", spy_hash)
+
+    with Session(auth_db) as db:
+        rollbacks = 0
+        original_rollback = db.rollback
+
+        def spy_rollback():
+            nonlocal rollbacks
+            rollbacks += 1
+            return original_rollback()
+
+        def fail_scalar(*_args, **_kwargs):
+            raise OperationalError("SELECT", {}, RuntimeError("simulated lookup failure"))
+
+        monkeypatch.setattr(db, "rollback", spy_rollback)
+        monkeypatch.setattr(db, "scalar", fail_scalar)
+
+        with pytest.raises(OperationalError):
+            service.register(db, RegisterRequest(**registration(email="lookupfail@example.vn")))
+
+        assert rollbacks == 1
+        assert hash_called is False
+
+        monkeypatch.undo()
+        assert db.get(User, 1).email == "customer1@example.vn"
+        assert db.scalar(select(User.id).where(User.email == "lookupfail@example.vn")) is None
+
+
+def test_register_postgres_unique_email_diagnostic_maps_without_recovery_select(
+    auth_db, monkeypatch
+):
+    with Session(auth_db) as db:
+        scalar_calls = 0
+        rollbacks = 0
+        original_scalar = db.scalar
+        original_rollback = db.rollback
+
+        def spy_scalar(*args, **kwargs):
+            nonlocal scalar_calls
+            scalar_calls += 1
+            return original_scalar(*args, **kwargs)
+
+        def spy_rollback():
+            nonlocal rollbacks
+            rollbacks += 1
+            return original_rollback()
+
+        def fail_commit():
+            raise _synthetic_pg_integrity_error("23505", "uq_users_email")
+
+        monkeypatch.setattr(db, "scalar", spy_scalar)
+        monkeypatch.setattr(db, "rollback", spy_rollback)
+        monkeypatch.setattr(db, "commit", fail_commit)
+
+        with pytest.raises(ConflictError) as exc_info:
+            service.register(db, RegisterRequest(**registration(email="pgdup@example.vn")))
+
+        assert exc_info.value.code == "EMAIL_EXISTS"
+        assert rollbacks == 1
+        # Only the initial pre-check SELECT ran; no extra recovery SELECT was needed
+        assert scalar_calls == 1
+        assert original_scalar(select(User.id).where(User.email == "pgdup@example.vn")) is None
+
+
+@pytest.mark.parametrize(
+    ("pgcode", "constraint_name"),
+    [
+        ("23505", "uq_other_constraint"),
+        ("23514", "ck_users_role"),
+        ("23503", "fk_unrelated"),
+        (None, None),
+    ],
+)
+def test_register_postgres_unrelated_integrity_error_is_not_masked(
+    auth_db, monkeypatch, pgcode, constraint_name
+):
+    with Session(auth_db) as db:
+        rollbacks = 0
+        original_rollback = db.rollback
+
+        def spy_rollback():
+            nonlocal rollbacks
+            rollbacks += 1
+            return original_rollback()
+
+        # Simulate pre-check returning None even though customer1@example.vn exists in DB,
+        # proving PostgreSQL diagnostic metadata takes precedence over email lookup fallback.
+        monkeypatch.setattr(db, "scalar", lambda *_a, **_kw: None)
+        monkeypatch.setattr(
+            db, "get_bind", lambda: SimpleNamespace(dialect=SimpleNamespace(name="postgresql"))
+        )
+        monkeypatch.setattr(db, "rollback", spy_rollback)
+        monkeypatch.setattr(
+            db,
+            "commit",
+            lambda: (_ for _ in ()).throw(_synthetic_pg_integrity_error(pgcode, constraint_name)),
+        )
+
+        with pytest.raises(IntegrityError):
+            service.register(db, RegisterRequest(**registration(email="customer1@example.vn")))
+
+        assert rollbacks == 1
+        monkeypatch.undo()
+        assert db.get(User, 1).email == "customer1@example.vn"
+
+
+def test_register_recovery_lookup_failure_rolls_back_and_propagates(auth_db, monkeypatch):
+    with Session(auth_db) as db:
+        rollbacks = 0
+        scalar_calls = 0
+        original_rollback = db.rollback
+
+        def spy_rollback():
+            nonlocal rollbacks
+            rollbacks += 1
+            return original_rollback()
+
+        def scalar_then_fail(*_args, **_kwargs):
+            nonlocal scalar_calls
+            scalar_calls += 1
+            if scalar_calls == 1:
+                return None
+            raise OperationalError("SELECT", {}, RuntimeError("simulated recovery lookup error"))
+
+        monkeypatch.setattr(db, "rollback", spy_rollback)
+        monkeypatch.setattr(db, "scalar", scalar_then_fail)
+        monkeypatch.setattr(
+            db,
+            "commit",
+            lambda: (_ for _ in ()).throw(
+                IntegrityError("INSERT", {}, ValueError("sqlite unique error"))
+            ),
+        )
+
+        with pytest.raises(OperationalError):
+            service.register(db, RegisterRequest(**registration(email="recfail@example.vn")))
+
+        assert rollbacks == 2
+        monkeypatch.undo()
+        assert db.get(User, 1).email == "customer1@example.vn"
+
+
+def test_register_post_commit_refresh_failure_preserves_committed_user(auth_db, monkeypatch):
+    with Session(auth_db) as db:
+        rollbacks = 0
+        original_rollback = db.rollback
+
+        def spy_rollback():
+            nonlocal rollbacks
+            rollbacks += 1
+            return original_rollback()
+
+        def fail_refresh(_instance):
+            raise OperationalError("SELECT", {}, RuntimeError("simulated post-commit refresh fail"))
+
+        monkeypatch.setattr(db, "rollback", spy_rollback)
+        monkeypatch.setattr(db, "refresh", fail_refresh)
+
+        with pytest.raises(OperationalError):
+            service.register(db, RegisterRequest(**registration(email="postcommit@example.vn")))
+
+        # Rollback only cleans the failed read state; it cannot undo the committed INSERT
+        assert rollbacks == 1
+        monkeypatch.undo()
+        assert db.get(User, 1).email == "customer1@example.vn"
+
+    # Independent Session proves the committed User persists with valid password hash
+    with Session(auth_db) as verify_db:
+        rows = verify_db.scalars(select(User).where(User.email == "postcommit@example.vn")).all()
+        assert len(rows) == 1
+        assert verify_password(PASSWORD, rows[0].hashed_password)
