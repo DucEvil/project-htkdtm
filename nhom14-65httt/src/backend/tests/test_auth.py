@@ -7,23 +7,32 @@ from typing import Annotated
 import pytest
 from alembic.config import Config
 from fastapi import Depends, FastAPI
+from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.testclient import TestClient
 from jose import jwt
 from passlib.hash import pbkdf2_sha256
 from pydantic import ValidationError
 from sqlalchemy import create_engine, event, select
+from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from alembic import command
 from app.auth import service
-from app.auth.dependencies import require_role, require_vendor_owner
+from app.auth.dependencies import get_current_user, require_role, require_vendor_owner
 from app.auth.router import router
 from app.auth.schemas import RegisterRequest
-from app.auth.utils import AUDIENCE, ISSUER, create_token, hash_password, verify_password
+from app.auth.utils import (
+    AUDIENCE,
+    ISSUER,
+    create_token,
+    decode_token,
+    hash_password,
+    verify_password,
+)
 from app.config import Settings, settings
 from app.database import get_db
-from app.exceptions import ConflictError
+from app.exceptions import AppError, ConflictError, ForbiddenError
 from app.main import app as production_app
 from app.middleware import setup_middleware
 from app.restaurants.models import Restaurant, RestaurantMembership
@@ -771,3 +780,179 @@ def test_register_post_commit_refresh_failure_preserves_committed_user(auth_db, 
         rows = verify_db.scalars(select(User).where(User.email == "postcommit@example.vn")).all()
         assert len(rows) == 1
         assert verify_password(PASSWORD, rows[0].hashed_password)
+
+
+def _seed_freshness_user(engine, encoded_password: str, *, email: str, role: UserRole) -> int:
+    with Session(engine) as seed_db:
+        user = User(
+            email=email,
+            full_name="Freshness Test User",
+            hashed_password=encoded_password,
+            role=role,
+        )
+        seed_db.add(user)
+        seed_db.commit()
+        return user.id
+
+
+def test_current_user_refreshes_stale_database_role(auth_db, monkeypatch, encoded_password):
+    monkeypatch.setattr(settings, "SECRET_KEY", "test-only-auth-signing-key-at-least-32-characters")
+    user_id = _seed_freshness_user(
+        auth_db, encoded_password, email="stale-admin@example.vn", role=UserRole.ADMIN
+    )
+    access_token = create_token(user_id, "access")
+
+    with Session(auth_db, expire_on_commit=False) as session_a:
+        cached_user = session_a.get(User, user_id)
+        assert cached_user is not None
+        assert cached_user.role == UserRole.ADMIN
+        session_a.commit()
+
+        with Session(auth_db) as session_b:
+            db_user = session_b.get(User, user_id)
+            assert db_user is not None
+            db_user.role = UserRole.CUSTOMER
+            session_b.commit()
+
+        assert cached_user in session_a
+        assert sa_inspect(cached_user).expired is False
+        assert cached_user.role == UserRole.ADMIN
+
+        credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=access_token)
+        current = get_current_user(credentials, session_a)
+        assert current.id == user_id
+        assert current.role == UserRole.CUSTOMER
+        assert current is cached_user
+        assert cached_user.role == UserRole.CUSTOMER
+
+
+def test_admin_guard_rejects_downgraded_cached_user(auth_db, monkeypatch, encoded_password):
+    monkeypatch.setattr(settings, "SECRET_KEY", "test-only-auth-signing-key-at-least-32-characters")
+    user_id = _seed_freshness_user(
+        auth_db, encoded_password, email="downgraded-admin@example.vn", role=UserRole.ADMIN
+    )
+    access_token = create_token(user_id, "access")
+
+    with Session(auth_db, expire_on_commit=False) as session_a:
+        cached_user = session_a.get(User, user_id)
+        assert cached_user is not None
+        assert cached_user.role == UserRole.ADMIN
+        session_a.commit()
+
+        with Session(auth_db) as session_b:
+            db_user = session_b.get(User, user_id)
+            assert db_user is not None
+            db_user.role = UserRole.CUSTOMER
+            session_b.commit()
+
+        assert cached_user in session_a
+        assert sa_inspect(cached_user).expired is False
+        assert cached_user.role == UserRole.ADMIN
+
+        credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=access_token)
+        current = get_current_user(credentials, session_a)
+        admin_guard = require_role(UserRole.ADMIN)
+        with pytest.raises(ForbiddenError) as exc_info:
+            admin_guard(current)
+        assert exc_info.value.code == "FORBIDDEN"
+        assert exc_info.value.status_code == 403
+
+
+def test_current_user_rejects_deleted_cached_account(auth_db, monkeypatch, encoded_password):
+    monkeypatch.setattr(settings, "SECRET_KEY", "test-only-auth-signing-key-at-least-32-characters")
+    user_id = _seed_freshness_user(
+        auth_db, encoded_password, email="deleted-access@example.vn", role=UserRole.CUSTOMER
+    )
+    access_token = create_token(user_id, "access")
+
+    with Session(auth_db, expire_on_commit=False) as session_a:
+        cached_user = session_a.get(User, user_id)
+        assert cached_user is not None
+        assert cached_user.role == UserRole.CUSTOMER
+        session_a.commit()
+
+        with Session(auth_db) as session_b:
+            db_user = session_b.get(User, user_id)
+            assert db_user is not None
+            session_b.delete(db_user)
+            session_b.commit()
+
+        with Session(auth_db) as verify_db:
+            assert verify_db.get(User, user_id) is None
+
+        assert cached_user in session_a
+        assert sa_inspect(cached_user).expired is False
+
+        credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=access_token)
+        with pytest.raises(AppError) as exc_info:
+            get_current_user(credentials, session_a)
+        assert exc_info.value.code == "UNAUTHENTICATED"
+        assert exc_info.value.status_code == 401
+
+
+def test_refresh_uses_latest_role_for_cached_user(auth_db, monkeypatch, encoded_password):
+    monkeypatch.setattr(settings, "SECRET_KEY", "test-only-auth-signing-key-at-least-32-characters")
+    user_id = _seed_freshness_user(
+        auth_db, encoded_password, email="stale-refresh@example.vn", role=UserRole.VENDOR
+    )
+    refresh_token = create_token(user_id, "refresh")
+
+    with Session(auth_db, expire_on_commit=False) as session_a:
+        cached_user = session_a.get(User, user_id)
+        assert cached_user is not None
+        assert cached_user.role == UserRole.VENDOR
+        session_a.commit()
+
+        with Session(auth_db) as session_b:
+            db_user = session_b.get(User, user_id)
+            assert db_user is not None
+            db_user.role = UserRole.CUSTOMER
+            session_b.commit()
+
+        assert cached_user in session_a
+        assert sa_inspect(cached_user).expired is False
+        assert cached_user.role == UserRole.VENDOR
+
+        refreshed = service.refresh(session_a, refresh_token)
+        assert refreshed.user.id == user_id
+        assert refreshed.user.role == UserRole.CUSTOMER
+        assert cached_user.role == UserRole.CUSTOMER
+        assert decode_token(refreshed.access_token, "access") == user_id
+        assert decode_token(refreshed.refresh_token, "refresh") == user_id
+        assert refreshed.expires_in == settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+        new_refresh_claims = jwt.get_unverified_claims(refreshed.refresh_token)
+        assert (
+            new_refresh_claims["exp"] - new_refresh_claims["iat"]
+            == settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400
+        )
+
+
+def test_refresh_rejects_deleted_cached_account(auth_db, monkeypatch, encoded_password):
+    monkeypatch.setattr(settings, "SECRET_KEY", "test-only-auth-signing-key-at-least-32-characters")
+    user_id = _seed_freshness_user(
+        auth_db, encoded_password, email="deleted-refresh@example.vn", role=UserRole.CUSTOMER
+    )
+    refresh_token = create_token(user_id, "refresh")
+
+    with Session(auth_db, expire_on_commit=False) as session_a:
+        cached_user = session_a.get(User, user_id)
+        assert cached_user is not None
+        assert cached_user.role == UserRole.CUSTOMER
+        session_a.commit()
+
+        with Session(auth_db) as session_b:
+            db_user = session_b.get(User, user_id)
+            assert db_user is not None
+            session_b.delete(db_user)
+            session_b.commit()
+
+        with Session(auth_db) as verify_db:
+            assert verify_db.get(User, user_id) is None
+
+        assert cached_user in session_a
+        assert sa_inspect(cached_user).expired is False
+
+        with pytest.raises(AppError) as exc_info:
+            service.refresh(session_a, refresh_token)
+        assert exc_info.value.code == "UNAUTHENTICATED"
+        assert exc_info.value.status_code == 401

@@ -113,7 +113,7 @@ def login(db: Session, payload: LoginRequest) -> TokenResponse:
 
 
 def refresh(db: Session, token: str) -> TokenResponse:
-    user = db.get(User, decode_token(token, "refresh"))
+    user = db.get(User, decode_token(token, "refresh"), populate_existing=True)
     if user is None:
         raise AppError("UNAUTHENTICATED", "Vui lòng đăng nhập lại.", 401)
     return _tokens(user)
