@@ -43,7 +43,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.10 còn lại | Các nghiệp vụ khác | Tiếp tục tách từng module để commit |
 | Phase 2 | Nghiệp vụ giao dịch, vendor/admin và giao diện | Có backend nghiệp vụ, frontend API, UI customer, hồ sơ/thực đơn vendor; đơn vendor và admin chưa có UI |
 | Phase 3 | AI, tracking và dữ liệu | Đã có API gợi ý và API nhận tracking; ETL/KPI chưa triển khai |
-| Phase 4 | ETL, BI, Power BI và đánh giá | Chưa đưa vào mã nguồn hiện tại |
+| Phase 4 | ETL, BI, Power BI và đánh giá | Đã có migration view BI, ETL quy thuộc/đối soát, tài liệu DAX/dashboard và benchmark; chưa chứng minh kết quả thử nghiệm người dùng/mẫu .pbix |
 | Phase 5 | Tích hợp, kiểm thử và bàn giao | Chưa thực hiện |
 
 Phần đã soạn trước cho các phase sau được lưu cục bộ trong `.runtime/pending-implementation/`, được `.gitignore` bỏ qua. Đây là bản nháp tham khảo, chưa phải thay đổi để commit ở lượt này; mỗi phần phải được kiểm tra lại khi đưa vào dự án.
