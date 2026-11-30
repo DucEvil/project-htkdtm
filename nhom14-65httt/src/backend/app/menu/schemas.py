@@ -1,6 +1,7 @@
 """Schema tách món chuẩn, món bán và nguyên liệu thực tế."""
 
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
@@ -66,9 +67,35 @@ class MenuItemCreate(BaseModel):
     canonical_dish_id: EntityId
     name: str = Field(min_length=1, max_length=180)
     price: Price
+    image_url: str | None = Field(default=None, max_length=2048)
     is_available: StrictBool = False
     ingredients_verified: StrictBool = False
     ingredient_ids: list[EntityId] = Field(default_factory=list, max_length=100)
+
+    @field_validator("image_url", mode="before")
+    @classmethod
+    def clean_image_url(cls, value):
+        if value is None or value == "":
+            return None
+        if not isinstance(value, str):
+            raise ValueError("Ảnh món phải là đường dẫn HTTPS.")
+        value = value.strip()
+        if not value:
+            return None
+        try:
+            parsed = urlsplit(value)
+            valid = (
+                parsed.scheme == "https" and parsed.hostname
+                and not parsed.username and not parsed.password
+                and parsed.port in (None, 443)
+            )
+        except ValueError:
+            valid = False
+        if not valid or any(character.isspace() or ord(character) < 32 for character in value):
+            raise ValueError(
+                "Ảnh món phải là đường dẫn HTTPS hợp lệ, không chứa thông tin đăng nhập."
+            )
+        return value
 
     @field_validator("name", mode="before")
     @classmethod
@@ -128,6 +155,7 @@ class MenuItemPublic(BaseModel):
     canonical_dish_id: int
     name: str
     price: int
+    image_url: str | None = None
     is_available: bool
     ingredients_verified: bool
     canonical_dish: CanonicalDishPublic

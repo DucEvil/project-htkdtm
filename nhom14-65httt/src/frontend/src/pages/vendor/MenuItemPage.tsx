@@ -31,6 +31,7 @@ import {
 import type { MenuItemDetail } from "../../types/menu";
 import type { RestaurantDetail } from "../../types/restaurant";
 import CatalogPicker from "../../components/menu/CatalogPicker";
+import DishImage from "../../components/menu/DishImage";
 import "./menu.css";
 
 export default function MenuItemPage() {
@@ -175,6 +176,7 @@ function MenuEditor({
       ) {
         const fields: Record<string, keyof VendorMenuForm> = {
           name: "name",
+          image_url: "imageUrl",
           price: "price",
           canonical_dish_id: "dish",
           ingredient_ids: "ingredients",
@@ -275,6 +277,34 @@ function MenuEditor({
           )}
           <div className="vendor-menu-panel">
             <h2>Thông tin món tại quán</h2>
+            <label htmlFor="vendor-item-image">
+              Đường dẫn ảnh món (không bắt buộc)
+            </label>
+            <input
+              id="vendor-item-image"
+              type="url"
+              value={form.imageUrl ?? ""}
+              maxLength={2048}
+              onChange={(event) => change("imageUrl", event.target.value)}
+              aria-invalid={Boolean(errors.imageUrl)}
+              aria-describedby={`vendor-image-hint${errors.imageUrl ? " vendor-image-error" : ""}`}
+              placeholder="https://…"
+            />
+            <p id="vendor-image-hint" className="vendor-menu-hint">
+              Dán liên kết HTTPS trực tiếp đến ảnh bạn có quyền sử dụng. Để
+              trống để xóa ảnh. Ảnh được tải từ nơi lưu trữ bên ngoài.
+            </p>
+            {errors.imageUrl && (
+              <p id="vendor-image-error" className="vendor-menu-error">
+                {errors.imageUrl}
+              </p>
+            )}
+            {form.imageUrl?.trim() && !errors.imageUrl && (
+              <DishImage
+                src={form.imageUrl.trim()}
+                name={form.name || "đang chỉnh sửa"}
+              />
+            )}
             <label htmlFor="vendor-item-name">Tên món bán</label>
             <input
               id="vendor-item-name"

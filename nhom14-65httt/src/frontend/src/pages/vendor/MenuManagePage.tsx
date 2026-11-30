@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import DishImage from "../../components/menu/DishImage";
 import {
   listVendorMenuItems,
   stopSellingVendorMenuItem,
@@ -138,6 +139,7 @@ function MenuList() {
               <div className="vendor-menu-grid">
                 {result.data.items.map((item) => (
                   <article className="vendor-menu-card" key={item.id}>
+                    <DishImage src={item.image_url} name={item.name} />
                     <div className="vendor-menu-card-top">
                       <span
                         className={`vendor-selling ${item.is_available ? "selling" : "stopped"}`}

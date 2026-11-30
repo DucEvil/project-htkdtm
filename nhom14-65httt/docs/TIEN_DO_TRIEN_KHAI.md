@@ -465,27 +465,12 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - Sáu Playwright search/maps/catalog đạt với Edge/API kiểm soát (ba search được chạy lại sau khi sửa thao tác mở form tọa độ trong test). Bao phủ gộp quán, đổi lựa chọn/trang/vị trí, kết quả rỗng, liên kết chỉ đường và responsive 360/390/768/1280px; đã xem ảnh mobile. TypeScript/lint/build đạt. Chưa kiểm chứng backend hoặc nhà cung cấp bản đồ trực tiếp.
 - Vitest chưa được kiểm chứng lại do giới hạn native binding đã ghi ở F.12.22. Đây vẫn là bản đồ một quán được chọn, chưa phải bản đồ tổng quan nhiều marker, geocoding hay chọn điểm. Toàn bộ giao diện chưa hoàn tất. Chưa stage/commit/push.
 
-## Hạ tầng PostgreSQL và kiểm thử kết nối (1.2.1–1.2.3)
+## Ảnh món tại quán — bổ sung theo yêu cầu người dùng
 
-Hoàn thiện cấu hình an toàn cho PostgreSQL local trên Docker Compose và bổ sung kiểm thử tích hợp kết nối PostgreSQL 16 thật (giữ nguyên các mốc F.5–F.12 đã ghi nhận):
-
-- **Commit `a4554ed`** (`fix(nhom14-65httt): rang buoc cong postgres vao localhost`) – File: `docker-compose.yml`. Giới hạn cổng publish của service `db` thành `127.0.0.1:${POSTGRES_PORT:-5432}:5432`, giữ khả năng tùy chỉnh `POSTGRES_PORT` và giữ nguyên kết nối nội bộ `db:5432`.
-- **Commit `548b0b6`** (`fix(nhom14-65httt): yeu cau cau hinh mat khau postgres`) – File: `docker-compose.yml`, `.env.example`. Loại bỏ fallback mật khẩu `changeme` trong Compose bằng `${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}`, để trống `POSTGRES_PASSWORD=` kèm hướng dẫn trong `.env.example`, giữ nguyên volume `pgdata` và không sửa `.env` thực tế.
-- **Commit `5a32ea6`** (`feat(nhom14-65httt): bo sung kiem thu ket noi PostgreSQL thuc te`) – File: `src/backend/pyproject.toml`, `src/backend/tests/test_postgresql_connection.py`. Đăng ký pytest marker `postgresql` và bổ sung 8 test case opt-in (`RUN_POSTGRES_TESTS=1`) chỉ dùng truy vấn đọc: kiểm tra dialect `postgresql`/`psycopg2`, kết nối thật, `SELECT 1`, phiên bản major 16 (`server_version_num`), `SessionLocal`, vòng đời `get_db` gọi `Session.close` (luồng bình thường và khi có ngoại lệ), và rollback transaction đọc.
-
-### Kết quả kiểm thử đã xác nhận
-
-- Xác thực cấu hình Compose bằng `docker-compose config --quiet` (v5.5.1): thoát `0` khi có `POSTGRES_PASSWORD` hợp lệ; thoát `1` với thông báo `required variable POSTGRES_PASSWORD is missing a value: POSTGRES_PASSWORD is required` khi thiếu hoặc để trống mật khẩu trong file env.
-- `pytest --markers` xác nhận marker `@pytest.mark.postgresql` đã được đăng ký.
-- `python -m pytest tests/test_postgresql_connection.py -q -rs` (không đặt `RUN_POSTGRES_TESTS=1`): **8 skipped**.
-- `RUN_POSTGRES_TESTS=1 python -m pytest tests/test_postgresql_connection.py -v` trong môi trường sandbox của Agent (không có quyền mở kết nối tới Docker engine và cổng 5432): **1 passed** (`test_engine_uses_postgresql_dialect`), **7 failed** (`OperationalError: Permission denied`), xác nhận khi opt-in bị lỗi kết nối thì test fail rõ ràng, không skip và không fallback SQLite.
-- `ruff check` và `ruff format --check` trên `tests/test_postgresql_connection.py`: đạt (`All checks passed!`, `1 file already formatted`).
-
-### Nội dung chưa kiểm chứng và bước tiếp theo
-
-- **Chưa kiểm chứng trong môi trường Agent:** chưa xác nhận 8/8 test PostgreSQL pass trên PostgreSQL 16 đang chạy bằng Docker Desktop (do hạn chế quyền truy cập Docker engine và cổng TCP 5432 trong sandbox); chưa hoàn tất chạy lại toàn bộ regression `pytest tests/ -m "not postgresql" -q` trong lượt này.
-- **Không đánh đồng phạm vi:** bộ test kết nối chỉ đọc **không** chứng minh đã nghiệm thu toàn bộ stack Docker Compose, Alembic migration trên PostgreSQL thật, khóa hàng cạnh tranh, race condition hay tính nguyên tử của giao dịch đơn hàng.
-- **Bước tiếp theo:** chạy xác nhận 8/8 test PostgreSQL và toàn bộ regression trên máy Windows (Git Bash) với Docker Desktop đang chạy theo [hướng dẫn cài đặt](HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash) và [README backend](../src/backend/README.md#postgresql-integration-tests); sau đó tiếp tục kiểm chứng Alembic migration trên PostgreSQL thật và các hạng mục hạ tầng kế tiếp.
+- Thêm image_url nullable cho MenuItem bằng migration 002, không sửa migration 001. API vendor nhận URL HTTPS tối đa 2.048 ký tự; public/detail/search cùng trả ảnh. PUT thiếu trường giữ ảnh cũ, null/rỗng xóa ảnh. Backend không tải ảnh từ URL.
+- Chủ quán nhập/xem trước/xóa ảnh trong biểu mẫu món; dùng DishImage chung trong danh sách vendor, tìm kiếm, thực đơn và chi tiết khách. Có lazy loading, kích thước ổn định, alt theo tên món, không gửi referrer; ảnh thiếu/lỗi có nội dung thay thế. Chưa có tải file từ máy hay bộ ảnh món mẫu.
+- 199 kiểm thử menu/migration và 99 kiểm thử search backend đạt; năm Playwright catalog/ảnh/vendorMenu đạt với API và ảnh kiểm soát. Xác nhận validation, lưu/xóa ảnh, giữ ảnh với client cũ, ảnh lỗi và bố cục 360/1280px; đã xem ảnh mobile. TypeScript/lint/frontend build và Ruff các file backend thay đổi đạt. Vitest chưa chạy lại do hạn chế native binding đã ghi ở F.12.22; ảnh kiểm thử chỉ là fixture, chưa chứng minh một nhà cung cấp ảnh thực tế.
+- Đã nâng SQLite local lên revision 002, alembic check không phát hiện lệch schema và khởi động lại backend. Tài khoản/dữ liệu hiện có được giữ; tài khoản admin local không đưa vào mã nguồn. Chưa commit/push. Toàn bộ giao diện dự án vẫn chưa hoàn tất.
 
 ## Dọn bản nháp cục bộ
 

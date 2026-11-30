@@ -333,7 +333,9 @@ DELETE catalog xóa vật lý mục chưa được tham chiếu. Món chuẩn c�
 
 ### Response và phạm vi công khai
 
-MenuItem công khai trả `id`, `restaurant_id`, `restaurant_name`, `canonical_dish_id`, `name`, `price`, `is_available`, `ingredients_verified`, đối tượng `canonical_dish` và mảng `ingredients` thực tế. `canonical_dish` gồm id/name/region/method/spice_level/ingredients/labels; mỗi nguyên liệu thực tế chỉ gồm id/name, sắp xếp theo ID. Response vendor thêm `is_simulated` của món bán. Response catalog admin thêm `is_simulated` và `source_id` của món chuẩn; catalog công khai và mọi catalog lồng trong MenuItem không trả các trường nội bộ đó.
+MenuItem công khai trả `id`, `restaurant_id`, `restaurant_name`, `canonical_dish_id`, `name`, `price`, `image_url`, `is_available`, `ingredients_verified`, đối tượng `canonical_dish` và mảng `ingredients` thực tế. `canonical_dish` gồm id/name/region/method/spice_level/ingredients/labels; mỗi nguyên liệu thực tế chỉ gồm id/name, sắp xếp theo ID. Response vendor thêm `is_simulated` của món bán. Response catalog admin thêm `is_simulated` và `source_id` của món chuẩn; catalog công khai và mọi catalog lồng trong MenuItem không trả các trường nội bộ đó.
+
+Ảnh món: POST/PUT vendor nhận thêm `image_url` tùy chọn, tối đa 2.048 ký tự; chỉ URL HTTPS không chứa thông tin đăng nhập, không dùng cổng khác 443. Chuỗi trắng/rỗng hoặc null xóa ảnh; PUT bỏ qua trường này giữ ảnh cũ để tương thích client trước. Backend chỉ lưu URL, không tải ảnh hoặc kiểm chứng nội dung/quyền sử dụng. Trình duyệt tải trực tiếp từ nơi lưu trữ bên ngoài; ảnh lỗi không chặn thực đơn/đặt hàng. Chưa có upload file. Cần migration `002` trước khi chạy phiên bản có ảnh.
 
 Món công khai phải đang bán và quán approved. Món ngừng bán, quán pending/suspended và ID không tồn tại đều trả 404 ở chi tiết. Menu quán chưa công khai/không tồn tại trả 404; quán approved không còn món trả []. Quán approved đóng cửa hoặc tắt nhận đơn vẫn cho đọc món đang bán; API này chưa kiểm tra khoảng cách, vị trí, khẩu vị hoặc điều kiện đặt đơn.
 

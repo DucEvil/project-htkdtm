@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import type { MenuItemPublic } from "../../types/menu";
 import { formatPrice } from "../../utils/catalog";
+import DishImage from "./DishImage";
 
 export default function DishCard({ item }: { item: MenuItemPublic }) {
   return (
     <article className="catalog-dish-card">
+      <DishImage src={item.image_url} name={item.name} />
       <span className="catalog-tag">{item.canonical_dish.region}</span>
       <h3>
         <Link to={`/menu-items/${item.id}`}>{item.name}</Link>
