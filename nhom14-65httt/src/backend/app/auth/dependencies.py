@@ -21,7 +21,7 @@ def get_current_user(
 ) -> User:
     if credentials is None:
         raise AppError("UNAUTHENTICATED", "Vui lòng đăng nhập.", 401)
-    user = db.get(User, decode_token(credentials.credentials, "access"))
+    user = db.get(User, decode_token(credentials.credentials, "access"), populate_existing=True)
     if user is None:
         raise AppError("UNAUTHENTICATED", "Vui lòng đăng nhập lại.", 401)
     return user

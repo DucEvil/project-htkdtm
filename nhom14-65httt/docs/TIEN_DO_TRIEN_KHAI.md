@@ -533,3 +533,236 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - Đã xóa 16 file cục bộ hết dùng: script kiểm tra/chuyển dữ liệu chạy một lần, ảnh chụp giao diện demo/khảo sát/ảnh web/Cloudinary, danh sách đường dẫn PNG nguồn đã chuyển sang JPEG và hai DB preview auth. Dọn ba thư mục preview/sinh migration đã rỗng; giải phóng khoảng 1,94 MiB. Bỏ lệnh chụp ảnh cố định trong test Cloudinary để các lần chạy sau không tạo thêm ảnh vào `.runtime/local`; Playwright vẫn tự lưu ảnh khi test lỗi theo cấu hình chung.
 - Giữ mã nguồn và kiểm thử đang dùng, 8 ảnh AI cùng metadata, file tài khoản/biên nhận tạo quán, bản sao lưu SQLite, log của server đang chạy và công cụ Python/uv. Các bản nháp chưa tích hợp có nội dung riêng nên tiếp tục được bảo toàn, không chép vào source hoặc commit. Helper demo cũ hiện còn được test thay thế dữ liệu cũ sử dụng, không xóa khi chưa thay fixture tương ứng.
 - Không thay `.env`, DB ứng dụng hoặc hành vi nghiệp vụ; chưa stage/commit/push.
+
+
+## Tổng kết đợt hoàn thiện Infrastructure – Backend và Docker
+
+Mục này tổng hợp kết quả triển khai 24 commit Infrastructure cá nhân (trên nhánh `Dinh-Van-Manh`) trước khi đồng bộ và mở Pull Request tích hợp vào `nhom14-65httt`. Hoàn thành đợt Infrastructure không đồng nghĩa toàn bộ dự án đã hoàn tất. Các mốc F.5–F.12, bảng tiến độ ban đầu và nhật ký của thành viên khác phía trên được giữ nguyên.
+
+### Tóm tắt triển khai theo nhóm
+
+- **A. Cấu hình PostgreSQL:** PostgreSQL 16 trên Docker Compose; ràng buộc cổng publish vào `127.0.0.1:${POSTGRES_PORT:-5432}:5432`; bắt buộc cấu hình `POSTGRES_PASSWORD` (bỏ fallback `changeme`); đồng bộ nội suy `POSTGRES_DB`/`POSTGRES_USER`/`POSTGRES_PASSWORD` giữa `db` và `backend`; phân biệt kết nối local (`localhost:<POSTGRES_PORT>`) với mạng nội bộ Docker (`db:5432`, buộc `DATABASE_URL=""`); bảo toàn persistent volume `pgdata`.
+- **B. Backend Docker image:** tối ưu layer cài đặt runtime dependencies trong `src/backend/Dockerfile` (chỉ `COPY requirements.txt` trước `pip install`); sửa lỗi `IndexError: 3` khi đọc cấu hình trong `/app/app/config.py` và bảo toàn tương thích local/Docker cho `.env` và `DATA_DIR`; bổ sung regression tests cấu hình; mở rộng `.dockerignore`; chạy container bằng non-root `appuser` (`UID/GID 10001`, `PYTHONDONTWRITEBYTECODE=1`); bổ sung smoke test cho image độc lập (`scripts/smoke_backend_image.sh`).
+- **C. Tích hợp Docker Compose:** bổ sung Docker healthcheck cho `backend` (`GET /health` bằng `urllib.request`); cấu hình `frontend` chờ `backend` `service_healthy`; khắc phục `src/frontend/package-lock.json` (bổ sung 27 gói optional `esbuild@0.28.2` cho `npm ci` trong `node:20-alpine` mà không đổi phiên bản dependency hiện có); bổ sung smoke test tích hợp toàn stack (`scripts/smoke_compose.sh`).
+- **D. Database readiness và connection timeout:** giữ `GET /health` độc lập cho liveness; bổ sung `check_database_readiness()` (`SELECT 1`) và `GET /ready` (`200` / `503`, không yêu cầu JWT, không lộ credentials/raw exception); bổ sung unit/API tests (`test_readiness.py`) và PostgreSQL integration tests (`test_postgresql_readiness.py`); tích hợp kiểm tra `/ready` vào `scripts/smoke_compose.sh`; bổ sung `POSTGRES_CONNECT_TIMEOUT` (mặc định `3` giây, hợp lệ `2`–`30` giây) cho `postgresql`/`postgresql+psycopg2` và bảo toàn tương thích SQLite (`test_database_timeout.py`).
+- **E. Developer tooling (`Makefile`):** bổ sung `test-infra`, `test-readiness`, `test-postgres`, `smoke-backend`, `smoke-compose`; hỗ trợ override `PYTHON`, `BASH`, `IMAGE`; chuẩn hóa `$(PYTHON) -m pip|pytest|ruff` cho các target local; hoàn thiện `.PHONY` (`build-frontend`); bổ sung kiểm tra tham số bắt buộc (`msg` ở `migrate-new`, `input` ở `load-vifoodrec`) và guard kiểm tra tồn tại module thực tế cho `seed`, `load-vifoodrec`, `etl`.
+- **F. Tài liệu:** đồng bộ `.env.example`, [hướng dẫn cài đặt](HUONG_DAN_CAI_DAT.md#chạy-bằng-docker) và [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure) theo implementation thực tế, gồm hướng dẫn GNU Make và lệnh thay thế khi không có Make.
+
+### Truy vết commit Infrastructure (24 commit)
+
+| Hạng mục | Commit hash | Nội dung triển khai | Trạng thái implementation |
+| :--- | :--- | :--- | :--- |
+| A. Cấu hình PostgreSQL | `a4554ed`, `548b0b6`, `5a32ea6`, `e9a270b` | Ràng buộc cổng PostgreSQL vào `127.0.0.1`; bắt buộc `POSTGRES_PASSWORD`; bổ sung kiểm thử kết nối PostgreSQL opt-in; đồng bộ cấu hình PostgreSQL giữa `db` và `backend` | Đã triển khai |
+| B. Backend Docker image | `88c207a`, `b7bd7ea`, `274bf22`, `2504229`, `d7aacc1`, `e5dfb01` | Tối ưu layer `requirements.txt`; sửa lỗi đọc `.env`/`DATA_DIR` trong Docker; regression tests `test_config.py`; tối ưu `.dockerignore`; non-root `appuser` (`10001:10001`); `scripts/smoke_backend_image.sh` | Đã triển khai |
+| C. Tích hợp Docker Compose | `520a11b`, `837fd6b`, `ac098fb`, `60f1359` | Backend Docker healthcheck; hotfix `package-lock.json` cho frontend `npm ci`; `frontend` chờ `backend` `service_healthy`; `scripts/smoke_compose.sh` | Đã triển khai |
+| D. Readiness và timeout | `011812c`, `b5d4908`, `a5fc086`, `872e11e`, `2f8711b` | `check_database_readiness()` & `GET /ready`; unit/API tests `test_readiness.py`; integration tests `test_postgresql_readiness.py`; tích hợp `/ready` vào `smoke_compose.sh`; cấu hình `POSTGRES_CONNECT_TIMEOUT` & `test_database_timeout.py` | Đã triển khai |
+| E. Developer tooling | `005ac7c`, `cd74042`, `3948655` | Bổ sung `test-infra`/`test-readiness`/`test-postgres`, `smoke-backend`/`smoke-compose`, biến `PYTHON`/`BASH`/`IMAGE`, chuẩn hóa `.PHONY`, validate tham số và guard module chưa tích hợp | Đã triển khai |
+| F. Tài liệu | `0aa4009`, `a3ff874` | Cập nhật `.env.example`, `HUONG_DAN_CAI_DAT.md` và `src/backend/README.md` về PostgreSQL, readiness, timeout, Makefile và smoke tests | Đã triển khai |
+
+### Bằng chứng kiểm thử
+
+| Nhóm kiểm thử | Nguồn / File | Trạng thái xác minh | Ghi chú bằng chứng |
+| :--- | :--- | :--- | :--- |
+| Configuration tests | `tests/test_config.py` | Đã xác minh trực tiếp | Chạy bằng `.venv` đạt cùng `test_database_timeout.py` (tổng 42 passed, 0 failed); Ruff check/format đạt |
+| Backend health tests | `tests/test_health.py` | Chưa xác minh độc lập trong Agent | `FastAPI TestClient`/`anyio` bị chặn socket trong Windows sandbox Agent; developer xác nhận hoàn thành trước khi commit, chưa có log đính kèm |
+| Database readiness tests | `tests/test_readiness.py` | Xác minh một phần trong Agent | 11/17 ca (10 unit test + OpenAPI) đạt 11 passed và Ruff đạt trong Agent; 6 ca dùng `TestClient` bị chặn bởi sandbox (developer xác nhận hoàn thành) |
+| Database timeout tests | `tests/test_database_timeout.py` | Đã xác minh trực tiếp | Đạt trong lượt chạy 42 passed cùng `test_config.py`; Ruff check/format đạt (không chạm DB thật) |
+| PostgreSQL connection integration tests | `tests/test_postgresql_connection.py` | Chỉ xác minh skip mode & Ruff trong Agent | Skip mode: 8 skipped; opt-in trong sandbox bị `Permission denied` cổng 5432 (1 passed dialect, 7 failed kết nối); runtime với PostgreSQL thật do developer chạy ngoài sandbox, chưa có log đính kèm |
+| PostgreSQL readiness integration tests | `tests/test_postgresql_readiness.py` | Chỉ xác minh skip mode & Ruff trong Agent | Skip mode: 4 skipped; Ruff check/format đạt; runtime `RUN_POSTGRES_TESTS=1` chưa chạy trong Agent (cần chạy ngoài sandbox) |
+| Backend Docker image smoke test | `scripts/smoke_backend_image.sh` | Chỉ xác minh tĩnh trong Agent | Thuần LF, Python nhúng hợp lệ (`ast.parse`); `bash -n` (`STATUS_DLL_INIT_FAILED`) và Docker Engine pipe bị chặn trong sandbox (developer xác nhận hoàn thành) |
+| Docker Compose integration smoke test | `scripts/smoke_compose.sh` | Chỉ xác minh tĩnh & unit harness trong Agent | Thuần LF, Python/JS nhúng hợp lệ, 7/7 ca mô phỏng `check_backend_http_readiness()` đạt; runtime Compose và `bash -n` bị chặn trong sandbox (developer xác nhận hoàn thành) |
+| Makefile target verification | `Makefile` | Chỉ xác minh tĩnh trong Agent | Kiểm tra tĩnh đạt 22/22 target `.PHONY`, TAB, `## help`, cân bằng cú pháp; `make.exe` bị chặn trong sandbox (`Illegal System DLL Relocation`) |
+| Documentation consistency | `.env.example`, `HUONG_DAN_CAI_DAT.md`, `src/backend/README.md` | Đã xác minh trực tiếp | Đối chiếu biến `config.py`, target `Makefile`, đường dẫn file, 33/33 liên kết/anchor và cân bằng code fence đều đạt |
+
+### Lệnh tái lập nghiệm thu
+
+Các lệnh sau dùng để thành viên khác tái lập kiểm thử (chạy từ thư mục `nhom14-65httt/` trong Git Bash; đây là hướng dẫn tái lập, không phải tuyên bố Agent đã thực thi trong lượt cập nhật tài liệu này):
+
+```bash
+make SHELL=bash help
+make SHELL=bash test-infra
+make SHELL=bash test-postgres
+make SHELL=bash smoke-backend
+make SHELL=bash smoke-compose
+```
+
+Điều kiện tiên quyết: GNU Make và Bash khả dụng; đã kích hoạt virtual environment `src/backend/.venv` (hoặc truyền `PYTHON=...`) cho `test-infra`/`test-postgres`; PostgreSQL local đang chạy và `.env` hợp lệ cho `test-postgres`; image `nhom14-65httt-backend:latest` đã tồn tại cho `smoke-backend`; stack Docker Compose đang chạy cho `smoke-compose`. Lưu ý **image freshness**: `smoke-backend` chỉ kiểm chứng bản image hiện có, cần chạy `docker compose build backend` nếu mã nguồn mới thay đổi. Xem chi tiết và lệnh thay thế khi không có GNU Make tại [hướng dẫn cài đặt](HUONG_DAN_CAI_DAT.md#sử-dụng-gnu-make-và-kiểm-thử-smoke-docker) và [README backend](../src/backend/README.md#liveness-readiness-và-kiểm-thử-infrastructure).
+
+### Giới hạn kỹ thuật và hạng mục cần kiểm chứng tiếp
+
+- `GET /health` chỉ kiểm tra FastAPI liveness; `GET /ready` chỉ xác nhận kết nối `SELECT 1`, không chứng minh schema đã migrate hoặc toàn bộ API nghiệp vụ hoạt động.
+- `POSTGRES_CONNECT_TIMEOUT` chỉ giới hạn quá trình thiết lập kết nối `psycopg2`, không phải hard deadline cho toàn bộ HTTP request, chưa áp dụng `statement_timeout` toàn cục và không thay đổi `pool_timeout`.
+- Các kiểm thử kết nối/readiness hiện tại là truy vấn đọc tuần tự, không đánh đồng với kiểm thử tranh chấp đồng thời (concurrency), khóa hàng hay rollback giao dịch ghi.
+- `smoke_backend_image.sh` chỉ kiểm thử image độc lập (`--network none`), không thay thế `smoke_compose.sh`; cấu hình Docker Compose hiện tại phục vụ môi trường development, chưa phải production-ready deployment.
+- Qua đối chiếu source tree hiện tại, ba module `scripts.seed`, `scripts.load_vifoodrec` và `app.etl.run_etl` chưa tồn tại (đã có guard trong `Makefile`). Hoàn thiện Infrastructure không đồng nghĩa AI, ETL, BI, Power BI hay dashboard đã hoàn thành.
+- **Cần kiểm chứng tiếp theo:** chưa có bằng chứng chạy `alembic upgrade head`/`check` trên PostgreSQL 16 thật và chưa chạy lại toàn bộ regression suite (>1100 test) sau đợt thay đổi này.
+
+### Checklist nghiệm thu Infrastructure
+
+*(Tách trạng thái implementation khỏi runtime verification và bước tích hợp PR):*
+
+- [x] Cấu hình PostgreSQL an toàn, đồng bộ `db`/`backend` (implementation hoàn tất; runtime xác nhận ngoài sandbox).
+- [x] Backend Docker image tối ưu layer, `.dockerignore`, sửa cấu hình Docker và chạy non-root `appuser` (implementation hoàn tất).
+- [x] Docker Compose orchestration: backend healthcheck, `frontend` chờ `backend` healthy, hotfix `package-lock.json` (implementation hoàn tất).
+- [x] Endpoints `GET /health` (liveness) và `GET /ready` (database readiness) (implementation hoàn tất).
+- [x] Cấu hình `POSTGRES_CONNECT_TIMEOUT` kèm tương thích SQLite (implementation và unit tests hoàn tất).
+- [x] Automated Infrastructure tests (`test_config`, `test_readiness`, `test_database_timeout`, `test_postgresql_connection`, `test_postgresql_readiness`) (implementation hoàn tất; phần `TestClient`/PostgreSQL thật cần xác nhận ngoài sandbox).
+- [x] Docker smoke tests (`scripts/smoke_backend_image.sh`, `scripts/smoke_compose.sh`) (implementation hoàn tất; runtime cần xác nhận trên Docker Desktop).
+- [x] Makefile developer tooling và safety guards (implementation hoàn tất; chạy thực tế `make` cần xác nhận ngoài sandbox).
+- [x] Tài liệu cài đặt, cấu hình và kiểm thử (`.env.example`, `HUONG_DAN_CAI_DAT.md`, `src/backend/README.md`, `TIEN_DO_TRIEN_KHAI.md`) (đã đồng bộ và xác minh tĩnh).
+- [ ] Đồng bộ nhánh cá nhân với `origin/nhom14-65httt` mới nhất trước khi mở Pull Request.
+- [ ] Mở Pull Request, review và merge vào nhánh tích hợp `nhom14-65httt`.
+
+### Định hướng giai đoạn tiếp theo
+
+Các hạng mục sau cần được audit trên source tree hiện tại để xác định đúng phần còn thiếu (không xây dựng lại các module đã tồn tại):
+
+- Rà soát Backend Core và các SQLAlchemy models hiện có.
+- Kiểm chứng Alembic migration `001` (`upgrade head`, `current`, `check`) trên PostgreSQL 16 thật.
+- Đối chiếu schema PostgreSQL thực tế với [ERD](ERD.md) và [từ điển dữ liệu](TU_DIEN_DU_LIEU.md).
+- Rà soát transaction, foreign keys, constraints và indexes cho các luồng nghiệp vụ trọng yếu.
+- Kiểm thử tích hợp nghiệp vụ Auth, Authorization và Orders (bao gồm cạnh tranh/khóa hàng trên PostgreSQL).
+- Phối hợp tích hợp AI, seed/ViFoodRec và ETL/BI với các thành viên phụ trách.
+
+
+## Tổng kết đợt hoàn thiện Backend Core & Database – Commit 26–34
+
+Mục này tổng hợp kết quả đợt hoàn thiện Backend Core & Database (Commit 26–34 trên nhánh `Dinh-Van-Manh`, sau khi PR #16 của giai đoạn Infrastructure đã được merge vào `nhom14-65httt`). Các mốc lịch sử Infrastructure và F.5–F.12 phía trên được giữ nguyên phản ánh trạng thái tại từng thời điểm ghi nhận.
+
+### Truy vết commit Backend Core & Database (Commit 26–34)
+
+| Commit | Hash | Nội dung triển khai |
+| :--- | :--- | :--- |
+| Commit 26 | `6d552b1` | `fix(nhom14-65httt): ap dung connect timeout va dong engine trong alembic env` |
+| Commit 27 | `afcbc5a` | `feat(nhom14-65httt): xay dung fixture co lap database kiem thu postgres` |
+| Commit 28 | `92bbfd5` | `feat(nhom14-65httt): bo sung kiem thu alembic migration tren postgres thuc te` |
+| Commit 29 | `7766e0d` | `feat(nhom14-65httt): bo sung kiem thu rang buoc du lieu tren postgres thuc te` |
+| Commit 30 | `4c2d347` | `feat(nhom14-65httt): bo sung kiem thu idempotency va dat hang dong thoi tren postgres` |
+| Commit 31 | `fb1d136` | `feat(nhom14-65httt): bo sung kiem thu chuyen trang thai don hang dong thoi tren postgres` |
+| Commit 32 | `49cd29a` | `feat(nhom14-65httt): bo sung kiem thu danh gia va khau vi dong thoi tren postgres` |
+| Commit 33 | `9284217` | `feat(nhom14-65httt): bo sung kiem thu tracking transaction va concurrency tren postgres` |
+| Commit 34 | *(pending)* | `docs(nhom14-65httt): tong hop nghiem thu backend core va kiem thu postgres` |
+
+### Bằng chứng kiểm thử lịch sử (Commit 26–33)
+
+*(Các kết quả dưới đây là lịch sử nghiệm thu từng commit do Agent và developer xác nhận, tách biệt với các kiểm tra dry-run/collection/consistency thực hiện tại Commit 34 — không tính gộp các lần chạy lặp thành test mới):*
+
+| Commit | Phạm vi | Kết quả xác minh lịch sử | Nguồn bằng chứng |
+| :--- | :--- | :--- | :--- |
+| Commit 26 | `alembic/env.py` + `tests/test_migrations.py` | 30 passed (connect timeout + explicit `engine.dispose()`) | Agent trực tiếp chạy trong sandbox |
+| Commit 27 | `postgres_test_support.py`, `test_postgres_test_support.py`, `test_postgresql_fixture.py` | 80 safety unit tests passed (Agent); 30 existing migration tests regression (không tính test mới); 2 PostgreSQL 16 fixture runtime tests passed (sau sửa Docker bridge identity guard) | Agent (unit/Ruff) + Developer xác nhận runtime |
+| Commit 28 | `conftest.py` (`postgres_migrated_db`), `test_postgresql_migrations.py` | 8 PostgreSQL 16 migration runtime tests passed (`upgrade`, reflection 15 bảng, `alembic check`, drift, ORM types, repeated upgrade, `downgrade`/`upgrade` round-trip, isolation) | Developer xác nhận runtime |
+| Commit 29 | `test_postgresql_constraints.py` | 9 PostgreSQL 16 constraint runtime tests passed (tập hợp đại diện PK/UNIQUE, single & 3 composite FK, CHECK trọng yếu, NOT NULL, RESTRICT, 2 CASCADE, rollback) | Developer xác nhận runtime |
+| Commit 30 | `test_postgresql_order_idempotency.py` | Lần đầu 4 passed / 1 failed do test harness `NullPool` đổi physical connection/PID; sau khi sửa sang explicit `Connection` + `Session(bind=conn)`, 5 PostgreSQL 16 order idempotency/concurrency tests passed | Developer xác nhận runtime sau bản sửa |
+| Commit 31 | `test_postgresql_order_transitions.py` | 8 PostgreSQL 16 order state transition concurrency tests passed (cancel/confirm, confirm/reject, duplicate confirm, compatible transitions, stale ORM refresh, atomic rollback) | Developer xác nhận runtime |
+| Commit 32 | `test_postgresql_reviews_concurrency.py` (5) & `test_postgresql_preferences_concurrency.py` (4) | `9 passed, 1 warning in 205.41s`, exit code `0` (PASS ngay lần đầu) | Agent trực tiếp chạy qua official command approval |
+| Commit 33 | `test_postgresql_tracking_concurrency.py` (10) | `10 passed, 1 warning in 244.15s`, exit code `0` (PASS ngay lần đầu) | Agent trực tiếp chạy qua official command approval |
+
+### Phạm vi nghiệm thu Backend Core & Database
+
+- **Alembic & DB isolation:** đồng bộ `build_connect_args` và `engine.dispose()` trong `alembic/env.py`; fixture `postgres_test_db` và `postgres_migrated_db` với safety guard local/Docker Compose, OID ownership tracking và cleanup an toàn.
+- **Migration & Schema consistency:** kiểm chứng `upgrade head`, reflection 15 bảng OLTP, `alembic check` (gồm `migration_support.compare_server_default` cho JSON defaults), phát hiện drift cố ý, ORM types (`BIGINT`, `UUID`, `TIMESTAMPTZ`, `JSON`), repeated upgrade và `downgrade base` → `upgrade head`.
+- **Constraint enforcement:** kiểm chứng đại diện PK/UNIQUE (`23505`), single FK & đủ 3 composite FK (`23503`), CHECK trọng yếu (`23514`), NOT NULL (`23502`), `ON DELETE RESTRICT`, đủ 2 `ON DELETE CASCADE` và rollback/phục hồi kết nối.
+- **Transaction & Concurrency (tầng service):** Order idempotency & concurrent creation (gồm `23505` recovery & atomic rollback), Order state transitions (`FOR UPDATE`, `populate_existing=True` refresh, atomic rollback), Reviews concurrency (duplicate, multi-item, review vs completion, rollback), Preferences concurrency (first-time creation, full replacement, cross-user isolation, rollback), Tracking concurrency (identical-batch `23505` recovery, conflict, cross-customer isolation, partial-overlap rollback, impression/click contention, `displayed_at` consistency, atomic batch & `displayed_at` rollback).
+
+### Trạng thái Audit Findings (TASK 2.1)
+
+| Finding | Nội dung | Trạng thái | Ghi chú |
+| :--- | :--- | :--- | :--- |
+| `F-01` | Thiếu kiểm chứng Alembic migration trên PostgreSQL thật | **RESOLVED** | Đã xử lý trong phạm vi 8 migration tests + 9 constraint tests (Commit 28–29) |
+| `F-02` | `alembic/env.py` chưa dùng `build_connect_args` và chưa `engine.dispose()` | **RESOLVED** | Đã xử lý tại Commit 26 (`6d552b1`) |
+| `F-03` | Thiếu kiểm chứng transaction & concurrency trên PostgreSQL thật | **RESOLVED (phạm vi chính)** | Đã kiểm chứng Orders, Reviews, Preferences, Tracking tại Commit 30–33; còn residual limitations bên dưới (không tuyên bố toàn hệ thống deadlock-free) |
+| `F-04` | `API_CONTRACT.md` thiếu đặc tả `GET /ready` | **RESOLVED** | Đã bổ sung `/health` và `/ready` vào [API contract](API_CONTRACT.md#liveness-và-readiness-không-dùng-prefix-apiv1) tại Commit 34 |
+| `F-05` | Tiềm ẩn index dư thừa (`ix_order_items_order_id`, `ix_recommendation_impressions_request_id`, `ix_reviews_order_id`) | **DEFERRED** | Chưa xóa khi chưa có query plan / performance evidence |
+| `F-06` | `auth/service.py` xử lý rollback cho `SQLAlchemyError` tổng quát khi đăng ký | **DEFERRED TO AUTH PHASE** | Review transaction lifecycle trong giai đoạn Auth; chưa kết luận production defect |
+| `F-07` | Chưa có global `statement_timeout` production và chuẩn hóa migration template | **TECHNICAL DEBT / DEFERRED** | Không thay đổi cấu hình production trong đợt này |
+
+### Tracking lock-order inversion (đã xử lý)
+
+- Phát hiện ban đầu từ Commit 33: các dòng `RecommendationImpression` từng được khóa theo thứ tự event trong batch, có thể gây lock-order inversion khi hai batch gửi cùng impression theo thứ tự ngược nhau.
+- Đã sửa bằng cách khóa tập impression hợp lệ theo `(request_id, menu_item_id)` ổn định, đồng thời giữ nguyên thứ tự xử lý event. Kiểm thử API xác nhận truy vấn khóa có thứ tự ổn định và click đứng trước impression vẫn bị từ chối, rollback nguyên batch.
+- Chưa có PostgreSQL runtime reproducer xác nhận `SQLSTATE 40P01` trước khi sửa; kiểm thử mới trên SQLite không thay thế bằng chứng deadlock-free tổng quát. Cần chạy regression PostgreSQL trước khi kết luận về hành vi cạnh tranh thực tế.
+
+### Giới hạn còn tồn tại
+
+- Chưa chạy full PostgreSQL regression cho toàn bộ >1.100 backend tests (HTTP `TestClient` tests hiện vẫn dùng SQLite tạm); chưa kiểm thử full browser E2E trên PostgreSQL thật.
+- Chưa chứng minh toàn hệ thống hoàn toàn thread-safe hoặc deadlock-free; chưa có performance/load test evidence.
+- Một số nhánh fallback `IntegrityError` bị ngăn bởi `FOR UPDATE` trên PostgreSQL (như duplicate-insert recovery của `create_review`/`save_preference` hoặc `ORDER_STATE_CHANGED` của `transition_order`) chưa được kích hoạt tự nhiên ở runtime PostgreSQL.
+- `StarletteDeprecationWarning` (`httpx` / `starlette.testclient`) là cảnh báo dependency có sẵn ngoài phạm vi Backend Core.
+- Bằng chứng dọn DB tạm dựa trên fixture teardown không lỗi (`DROP DATABASE` qua OID), không tương đương cuộc kiểm tra độc lập `pg_database` ngoài fixture; chưa có lượt rebuild Docker image mới trong Commit 34.
+
+### Bước tiếp theo
+
+- Mở Pull Request tích hợp nhánh `Dinh-Van-Manh` (Commit 26–34) vào `nhom14-65httt`.
+- Chuyển sang giai đoạn review/hardening **Auth & Authorization** (bao gồm `F-06`) và xử lý các hạng mục technical debt còn lại (`F-05`, `F-07`) theo task riêng.
+
+
+## Tổng kết đợt hoàn thiện Auth & Authorization – Commit 35–39
+
+Mục này tổng hợp kết quả đợt review và hardening **Auth & Authorization** (Commit 35–39 trên nhánh `Dinh-Van-Manh`, sau khi PR #16 Infrastructure và PR #17 Backend Core & Database đã được merge vào `nhom14-65httt`, và sau read-only audit TASK 3.1 tại baseline `c089035`). Các mốc lịch sử phía trên cùng nội dung cập nhật của nhóm (bao gồm bản sửa `Tracking lock-order inversion`) được giữ nguyên. Commit 39 hiện ở trạng thái chờ developer commit/push và chưa được merge.
+
+### Truy vết commit Auth & Authorization (Commit 35–39)
+
+| Commit | Hash | Nội dung triển khai |
+| :--- | :--- | :--- |
+| Commit 35 | `4e6589a` | `fix(nhom14-65httt): chuan hoa rollback transaction khi dang ky tai khoan` |
+| Commit 36 | `1e571ad` | `feat(nhom14-65httt): bo sung kiem thu dang ky dong thoi tren postgres` |
+| Commit 37 | `e648ed6` | `fix(nhom14-65httt): tang cuong kiem tra claim jti cua jwt` |
+| Commit 38 | `6bad7ad` | `fix(nhom14-65httt): cap nhat trang thai nguoi dung khi xac thuc va lam moi token` |
+| Commit 39 | *(pending)* | `docs(nhom14-65httt): tong hop nghiem thu auth va tich hop kiem thu postgres` |
+
+### Bằng chứng kiểm thử lịch sử (Commit 35–38) và xác minh Commit 39
+
+*(Các kết quả Commit 35–38 là bằng chứng nghiệm thu lịch sử tại thời điểm từng commit, tách biệt với các kiểm tra tĩnh/help/dry-run/collection/skip-mode thực hiện tại Commit 39 — không tính gộp collection/skip thành runtime PASS):*
+
+| Commit | Phạm vi | Kết quả xác minh | Môi trường / Nguồn bằng chứng |
+| :--- | :--- | :--- | :--- |
+| Commit 35 | `app/auth/service.py`, `tests/test_auth.py` | 9 regression cases mới; 93 Auth cases + 15 User Model cases = `108 passed, 1 warning in 22.75s`, exit code `0` | SQLite tạm + synthetic PostgreSQL error metadata (lịch sử Commit 35) |
+| Commit 36 | `tests/test_postgresql_auth_registration.py` | 4 real PostgreSQL 16 registration cases = `4 passed, 1 warning in 77.92s`, exit code `0` (`SQLSTATE 23505`, `23514`, `22001`, fixture teardown không lỗi) | PostgreSQL 16 thật, Agent trực tiếp chạy qua official command approval (lịch sử Commit 36) |
+| Commit 37 | `app/auth/utils.py`, `tests/test_auth.py` | Red-phase pure-Python xác nhận `jti` rỗng/khoảng trắng được chấp nhận trước fix; sau fix thêm 10 JWT cases, `103 passed, 1 warning in 24.56s`, exit code `0` (access & refresh paths, giữ stateless refresh) | SQLite tạm, Agent trực tiếp chạy qua official command approval (lịch sử Commit 37) |
+| Commit 38 | `app/auth/dependencies.py`, `app/auth/service.py`, `tests/test_auth.py` | Thêm 5 stale identity map cases (2 SQLite Sessions độc lập, kiểm chứng cached stale state thực tế); `108 passed, 1 warning in 39.36s`, exit code `0` (1 lượt full regression, không stalled task) | SQLite tạm, Agent trực tiếp chạy qua official command approval (lịch sử Commit 38) |
+| Commit 39 | `Makefile`, `API_CONTRACT.md`, `HUONG_DAN_CAI_DAT.md`, `TIEN_DO_TRIEN_KHAI.md`, `src/backend/README.md` | Actual `make help` (30 targets, exit `0`), 9 PostgreSQL dry-runs + 2 `PYTHON=python3.12` dry-runs (exit `0`), collection 11 PostgreSQL modules (`67 tests collected`) & Auth/User Model (`123 tests collected`: 108 + 15), skip-mode (`67 skipped, 1 warning in 0.27s`, exit `0`) | Xác minh tĩnh/Makefile/collection/skip-mode tại Commit 39 (không chạy PostgreSQL runtime hay full regression) |
+
+### Tổng hợp số lượng test cases liên quan Auth
+
+Theo đối chiếu collection hiện tại trên nhánh `Dinh-Van-Manh`:
+
+- `tests/test_auth.py`: **108 cases** (84 original Auth + 9 Registration regression Commit 35 + 10 JWT `jti` regression Commit 37 + 5 Freshness regression Commit 38; latest runtime evidence tại Commit 38).
+- `tests/test_user_model.py`: **15 cases** (historical runtime evidence tại Commit 35).
+- `tests/test_postgresql_auth_registration.py`: **4 cases** (historical PostgreSQL 16 runtime evidence tại Commit 36).
+- **Tổng các nhóm liên quan Auth:** **127 test cases** *(không diễn giải là 127 tests chạy cùng một lần gọi; mỗi nhóm có bằng chứng thực thi riêng theo bảng trên)*.
+
+### Trạng thái Audit Findings (TASK 3.1)
+
+| Finding | Liên kết | Nội dung | Trạng thái | Ghi chú |
+| :--- | :--- | :--- | :--- | :--- |
+| `AUTH-01` | `F-06` | Registration transaction lifecycle & rollback cho `SQLAlchemyError` | **RESOLVED (trong phạm vi đã kiểm thử)** | Chuẩn hóa rollback, phân loại PostgreSQL `23505`/`uq_users_email`, xác minh bằng cả unit/simulated (Commit 35) và lỗi PostgreSQL thật (Commit 36) |
+| `AUTH-02` | — | Thiếu kiểm thử đăng ký đồng thời trên PostgreSQL 16 thật | **RESOLVED** | 4 focused PostgreSQL 16 integration cases (`tests/test_postgresql_auth_registration.py`, Commit 36) và tích hợp `make test-postgres-auth` / `test-postgres-all` (Commit 39) |
+| `AUTH-03` | — | Generic HTTP 500 JSON error envelope toàn backend | **DEFERRED** | Thuộc phạm vi exception handler dùng chung toàn backend, không xử lý riêng trong Auth phase |
+| `AUTH-04` | — | JWT claim `jti` chấp nhận chuỗi rỗng hoặc chỉ gồm khoảng trắng | **RESOLVED** | Bổ sung kiểm tra `isinstance(token_id, str)` và `token_id.strip()` trong `decode_token()` (Commit 37), giữ tương thích non-UUID `jti` |
+| `AUTH-05` | — | ORM `User` identity map freshness trong xác thực và làm mới token | **RESOLVED (hai User lookup paths)** | Bổ sung `populate_existing=True` cho `get_current_user()` và `service.refresh()` (Commit 38); chưa bao phủ mọi service/model khác |
+| `AUTH-06` | — | Stateless refresh token (token cũ còn hiệu lực đến hết hạn) | **ARCHITECTURAL LIMITATION** | Giữ nguyên theo API contract; chưa có server-side revocation, denylist hay replay protection |
+| `AUTH-07` | — | Browser token storage (`localStorage`/`sessionStorage`) | **ARCHITECTURAL LIMITATION** | Giữ nguyên theo kiến trúc hiện tại; chưa có cơ chế HttpOnly cookie |
+
+### Technical debt bổ sung và đối chiếu hạng mục trước
+
+- **Tiềm ẩn stale identity map ngoài phạm vi Commit 38 (chưa có runtime reproducer trên normal HTTP request, chưa xếp loại confirmed vulnerability):**
+  - `require_vendor_owner()` (`app/auth/dependencies.py`) dùng `db.get(RestaurantMembership, user.id)` chưa có `populate_existing=True`.
+  - `login()` (`app/auth/service.py`) dùng `db.scalar(select(User).where(...))` chưa gắn `execution_options(populate_existing=True)`.
+  - Đề xuất viết focused reproducer trước khi sửa ở đợt sau nếu cần.
+- **Technical debt Backend Core được giữ nguyên:** `F-05` (potential redundant indexes), `F-07` (global `statement_timeout` production & chuẩn hóa migration template).
+- **Tracking lock-order inversion:** bản sửa production khóa tập `RecommendationImpression` theo `(request_id, menu_item_id)` ổn định đã có trên nền code nhóm; tuy nhiên chưa có PostgreSQL deadlock reproducer (`SQLSTATE 40P01`) hoặc regression runtime PostgreSQL sau bản sửa nên chưa tuyên bố deadlock-free tổng quát.
+
+### Giới hạn còn tồn tại
+
+- Chưa chạy full backend regression hay full browser E2E trên PostgreSQL 16 thật.
+- Chưa có kiểm chứng mất kết nối mạng đột ngột (network outage) hoặc kết quả `COMMIT` mơ hồ (ambiguous COMMIT outcome).
+- `populate_existing=True` không vượt qua snapshot của transaction isolation và không loại bỏ hoàn toàn authorization check-then-use race.
+- Bằng chứng dọn DB tạm dựa trên fixture teardown không lỗi (`DROP DATABASE` qua OID), không tương đương cuộc kiểm tra độc lập `pg_database`.
+- `StarletteDeprecationWarning` (`httpx` / `starlette.testclient`) là cảnh báo dependency có sẵn ngoài phạm vi; không có thay đổi production dependencies hay schema/migration trong toàn bộ giai đoạn Auth (Commit 35–39).
+
+### Giai đoạn tiếp theo
+
+- Tạo Pull Request tích hợp nhánh `Dinh-Van-Manh` (Commit 35–39) vào `nhom14-65httt`, review và merge.
+- Đồng bộ lại `Dinh-Van-Manh` theo `nhom14-65httt` mới nhất.
+- Chuyển sang giai đoạn kiểm toán **Business API & Integration**.

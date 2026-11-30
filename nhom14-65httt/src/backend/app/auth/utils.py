@@ -81,8 +81,11 @@ def decode_token(token: str, kind: TokenKind) -> int:
             },
         )
         subject = claims["sub"]
+        token_id = claims["jti"]
         issued_at, expires_at = claims["iat"], claims["exp"]
         now = int(datetime.now(UTC).timestamp())
+        if not isinstance(token_id, str) or not token_id.strip():
+            raise ValueError
         if (
             type(issued_at) is not int
             or type(expires_at) is not int
