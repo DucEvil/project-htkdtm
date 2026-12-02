@@ -515,7 +515,20 @@ Schema vẫn revision 001. API review được mô tả ở F.10.6; frontend F.1
 
 Chỉ người mua đúng đơn ở trạng thái completed mới gửi được; món phải là OrderItem của **đơn đó**. Đơn ngoài quyền hoặc không tồn tại trả cùng 404, món không thuộc đơn trả 404; đơn chưa completed trả 409 `ORDER_NOT_COMPLETED`. Mỗi cặp order_id/menu_item_id được đánh giá tối đa một lần, gửi lại trả 409 `REVIEW_ALREADY_EXISTS` kể cả khi thay nội dung. Món có thể được đánh giá lại sau một đơn mua khác. API ghi cờ mô phỏng false; không liên quan feedback phù hợp của gợi ý.
 
-Response gồm `id`, `order_id`, `menu_item_id`, `snapshot_name`, `snapshot_price`, `rating`, `comment`, `created_at`. Tên/giá lấy từ OrderItem lúc mua, không bị đổi khi quán sửa thực đơn/ngừng bán. Không trả actor/user_id hoặc cờ mô phỏng. Review được lưu cùng transaction, rollback khi lỗi; UNIQUE ghép và FK ghép ở revision 001 bảo vệ chống trùng/món chưa mua ở tầng DB. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; hành vi cạnh tranh đánh giá trùng, đánh giá đồng thời nhiều món, tranh chấp review/completion và rollback CHECK trên PostgreSQL 16 thật đã được kiểm chứng ở tầng service (`test_postgresql_reviews_concurrency.py`). Frontend F.12.7 đã có ReviewForm trong chi tiết đơn completed: POST theo từng món, chỉ hiện thành công từ response hợp lệ, trùng trả thông báo trung lập và khóa gửi. Chưa có API liệt kê/đọc lại/sửa/xóa review; sau reload UI không biết sẵn review cũ và không tự hiển thị điểm/nhận xét chưa đọc được.
+Response gồm `id`, `order_id`, `menu_item_id`, `snapshot_name`, `snapshot_price`, `rating`, `comment`, `created_at`. Tên/giá lấy từ OrderItem lúc mua, không bị đổi khi quán sửa thực đơn/ngừng bán. Không trả actor/user_id hoặc cờ mô phỏng. Review được lưu cùng transaction, rollback khi lỗi; UNIQUE ghép và FK ghép ở revision 001 bảo vệ chống trùng/món chưa mua ở tầng DB. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; hành vi cạnh tranh đánh giá trùng, đánh giá đồng thời nhiều món, tranh chấp review/completion và rollback CHECK trên PostgreSQL 16 thật đã được kiểm chứng ở tầng service (`test_postgresql_reviews_concurrency.py`). Frontend F.12.7 đã có ReviewForm trong chi tiết đơn completed: POST theo từng món, chỉ hiện thành công từ response hợp lệ, trùng trả thông báo trung lập và khóa gửi. Đọc lại review có ở mục bên dưới; chưa có API sửa/xóa review và ReviewForm chưa nối API đọc.
+
+### Đọc lại đánh giá
+
+`GET /api/v1/orders/{order_id}/reviews` yêu cầu access token customer; trả 200 với mảng ReviewOut (cùng trường như POST) của đơn, sắp theo `menu_item_id`. Response có `Cache-Control: no-store`. Đơn ở mọi trạng thái đều đọc được; chưa có review trả `[]`. Đơn của người khác hoặc không tồn tại trả cùng 404 `NOT_FOUND`; vendor/admin 403. Frontend dùng API này để biết món nào đã đánh giá sau khi tải lại trang.
+
+`GET /api/v1/menu-items/{item_id}/reviews?offset=0&limit=20` công khai, không cần đăng nhập. Chỉ món đang bán của quán approved, giống `GET /menu-items/{item_id}`; món ngừng bán, quán pending/suspended hoặc không tồn tại trả 404. `offset` 0–2147483647, `limit` 1–100 (mặc định 20), sai trả 422. Response:
+
+```json
+{"items": [{"id": 3, "rating": 5, "comment": "Ngon", "created_at": "2026-11-22T05:00:00Z"}],
+ "total": 2, "offset": 0, "limit": 20, "average_rating": 4.5}
+```
+
+Sắp xếp mới nhất trước (`created_at`, rồi `id` giảm dần). `total` và `average_rating` (làm tròn 2 chữ số, `null` khi chưa có) tính trên toàn bộ review của món, không phụ thuộc trang. Item ẩn danh: không trả người viết, đơn hàng hay cờ mô phỏng; số liệu gồm cả review mô phỏng của dữ liệu demo.
 
 ## Hồ sơ khẩu vị — F.10.7
 

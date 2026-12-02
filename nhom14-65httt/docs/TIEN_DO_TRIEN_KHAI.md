@@ -24,7 +24,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.10.3 | Tìm món/quán theo chữ, Haversine và phạm vi giao | Có hai GET công khai, 99 kiểm thử backend; SearchPage ở F.12.2, bản đồ chưa tích hợp |
 | F.10.4 | Quy tắc chuyển trạng thái và lịch sử đơn | Có state machine/service và 167 kiểm thử, đã nối API F.10.5 |
 | F.10.5 | Tạo đơn COD, idempotency và API đơn hàng | Có 11 thao tác API customer/vendor; UI customer ở F.12.5–F.12.6, vendor chưa có UI |
-| F.10.6 | Đánh giá món đã mua sau đơn hoàn tất | Có POST customer, 30 kiểm thử backend; ReviewForm ở F.12.7 |
+| F.10.6 | Đánh giá món đã mua sau đơn hoàn tất | Có POST customer, 30 kiểm thử backend; ReviewForm ở F.12.7; API đọc theo đơn và công khai theo món thêm 17 kiểm thử, chưa có sửa/xóa |
 | F.10.7 | Hồ sơ khẩu vị năm câu hỏi | Có GET/PUT customer, 36 kiểm thử backend; PreferencePage ở F.12.1 |
 | F.10.8 | Tiếp nhận sự kiện tương tác | Có POST batch customer, idempotency và kiểm tra impression; API gợi ý backend đã có, UI gợi ý/tracking chưa có |
 | F.10.9 | Thống kê quán của vendor | Có `GET /vendor/stats` theo khoảng ngày giờ Việt Nam: đơn theo trạng thái, doanh thu completed, tỷ lệ hoàn tất, top món, đánh giá, chuỗi theo ngày; 17 kiểm thử backend; chưa có StatsPage frontend |
@@ -263,6 +263,12 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - `from_date`/`to_date` theo ngày giờ Việt Nam, mặc định 30 ngày, tối đa 92 ngày; sai khoảng trả 400 `INVALID_DATE_RANGE`. Doanh thu chỉ tính đơn completed; tỷ lệ hoàn tất chỉ tính trên đơn đã kết thúc; top 5 món theo số lượng snapshot của đơn completed; điểm đánh giá trung bình; chuỗi ngày đủ mọi ngày.
 - Số liệu gồm dữ liệu mô phỏng và trả riêng `simulated_orders`; là số liệu vận hành OLTP, không thay thế KPI ETL/BI. Không đổi schema/revision.
 - `tests/test_vendor_stats.py`: 17 ca (phân quyền, cô lập quán, thành viên chung quán, biên ngày giờ Việt Nam, đơn hủy không vào top món/doanh thu, khoảng rỗng, khoảng tối đa, sai định dạng) đạt trên SQLite tạm; chưa chạy trên PostgreSQL thật. Frontend StatsPage/dashboard số liệu vendor có thể nối API này ở bước sau.
+
+## Đọc lại đánh giá F.10.6 bổ sung
+
+- Thêm `GET /api/v1/orders/{order_id}/reviews` cho người mua đọc lại review của đơn mình (đơn người khác/không tồn tại cùng 404) và `GET /api/v1/menu-items/{item_id}/reviews` công khai, phân trang, mới nhất trước, có `total`/`average_rating` toàn món, ẩn danh người viết.
+- Danh sách công khai dùng cùng quy tắc hiển thị với chi tiết món: món ngừng bán hoặc quán chưa approved trả 404. Không đổi schema/revision; chưa có API sửa/xóa review.
+- `tests/test_reviews_read_api.py`: 17 ca (phân quyền, cô lập người mua, đơn không có review, snapshot, ẩn danh, thứ tự, phân trang, món ẩn, tham số sai) đạt trên SQLite tạm cùng 208 ca review/menu hiện có; chưa chạy PostgreSQL thật. ReviewForm F.12.7 chưa nối API đọc; frontend cần gọi để hiển thị review cũ sau reload.
 
 ## Kiểu dữ liệu và API công khai frontend F.11.1
 

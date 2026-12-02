@@ -28,3 +28,20 @@ class ReviewOut(BaseModel):
     rating: int
     comment: str
     created_at: datetime
+
+
+class PublicReview(BaseModel):
+    """Đánh giá công khai, không lộ người viết, đơn hàng hay cờ mô phỏng."""
+
+    id: int
+    rating: int
+    comment: str
+    created_at: datetime
+
+
+class PublicReviewPage(BaseModel):
+    items: list[PublicReview]
+    total: int
+    offset: int
+    limit: int
+    average_rating: float | None
