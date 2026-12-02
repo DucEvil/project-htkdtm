@@ -27,6 +27,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.10.6 | Đánh giá món đã mua sau đơn hoàn tất | Có POST customer, 30 kiểm thử backend; ReviewForm ở F.12.7 |
 | F.10.7 | Hồ sơ khẩu vị năm câu hỏi | Có GET/PUT customer, 36 kiểm thử backend; PreferencePage ở F.12.1 |
 | F.10.8 | Tiếp nhận sự kiện tương tác | Có POST batch customer, idempotency và kiểm tra impression; API gợi ý backend đã có, UI gợi ý/tracking chưa có |
+| F.10.9 | Thống kê quán của vendor | Có `GET /vendor/stats` theo khoảng ngày giờ Việt Nam: đơn theo trạng thái, doanh thu completed, tỷ lệ hoàn tất, top món, đánh giá, chuỗi theo ngày; 17 kiểm thử backend; chưa có StatsPage frontend |
 | F.11.1 | Kiểu dữ liệu và API client công khai frontend | Có tám hàm đọc quán/món/danh mục/tìm kiếm, SearchPage dùng API ở F.12.2 |
 | F.11.2 | API client nghiệp vụ khách hàng | Có bảy hàm khẩu vị/đơn COD/đánh giá, UI đã nối ở F.12.1 và F.12.5–F.12.7 |
 | F.11.3 | API client chủ quán | Có 15 hàm hồ sơ/thực đơn/xử lý đơn; hồ sơ và thực đơn đã nối UI F.12.8–F.12.9, đơn chưa có UI |
@@ -255,6 +256,13 @@ Không tạo file `.pbix` rỗng thay cho sản phẩm Power BI và không đán
 - Customer gửi batch 1–100 sự kiện với `event_id` UUID v4. Server gắn người dùng từ token, kiểm tra request thuộc đúng người/phiên và món thuộc danh sách gợi ý. `impression` đầu tiên mới ghi `displayed_at`; click/feedback yêu cầu hiển thị trước. Sự kiện mới chỉ nhận trong khoảng 24 giờ trước đến 5 phút sau; gửi lại cùng ID/nội dung được tính trùng, ID khác nội dung trả 409.
 - Ghi cả batch trong một transaction, rollback sự kiện và `displayed_at` khi lỗi. Có 31 ca kiểm thử API ban đầu bao phủ quyền, ngữ cảnh sáu mã, thứ tự, idempotency, cửa sổ thời gian, rollback và OpenAPI. Không đổi schema/migration hoặc giao diện; API gợi ý backend hiện đã có, giao diện gợi ý/tracking chưa tích hợp.
 - Toàn bộ 1133 kiểm thử backend đạt trên SQLite tạm; Ruff/format và diff check đạt. Chưa kiểm chứng PostgreSQL thực tế; chưa stage/commit/push.
+
+## Thống kê quán của vendor F.10.9
+
+- Thêm `app/vendor/stats.py`, schema `VendorStats` và `GET /api/v1/vendor/stats` thuộc module `vendor/` (thiết kế C.5: "thống kê quán mình"). Quán lấy từ membership; customer/admin 403, vendor chưa có quán 404.
+- `from_date`/`to_date` theo ngày giờ Việt Nam, mặc định 30 ngày, tối đa 92 ngày; sai khoảng trả 400 `INVALID_DATE_RANGE`. Doanh thu chỉ tính đơn completed; tỷ lệ hoàn tất chỉ tính trên đơn đã kết thúc; top 5 món theo số lượng snapshot của đơn completed; điểm đánh giá trung bình; chuỗi ngày đủ mọi ngày.
+- Số liệu gồm dữ liệu mô phỏng và trả riêng `simulated_orders`; là số liệu vận hành OLTP, không thay thế KPI ETL/BI. Không đổi schema/revision.
+- `tests/test_vendor_stats.py`: 17 ca (phân quyền, cô lập quán, thành viên chung quán, biên ngày giờ Việt Nam, đơn hủy không vào top món/doanh thu, khoảng rỗng, khoảng tối đa, sai định dạng) đạt trên SQLite tạm; chưa chạy trên PostgreSQL thật. Frontend StatsPage/dashboard số liệu vendor có thể nối API này ở bước sau.
 
 ## Kiểu dữ liệu và API công khai frontend F.11.1
 

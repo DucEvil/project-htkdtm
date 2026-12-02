@@ -574,3 +574,30 @@ Sự kiện mới chỉ được nhận nếu `occurred_at` nằm trong 24 giờ
 | 422 | `VALIDATION_ERROR` | Body, UUID, mã sự kiện, ngữ cảnh hoặc số lượng sai |
 
 API tạo danh sách gợi ý `POST /api/v1/recommendations/` ghi `RecommendationRequest` và các món đề xuất vào `RecommendationImpression`; `displayed_at` để NULL cho đến khi nhận sự kiện `impression` thực tế. Khi nhận batch, server khóa các impression theo thứ tự ổn định `(request_id, menu_item_id)` nhưng vẫn xử lý sự kiện theo thứ tự gửi để giữ ngữ nghĩa impression trước click/feedback. Không đổi migration `001`. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; deduplication, `IntegrityError` recovery (SQLSTATE `23505`), khóa hàng impression, nhất quán `displayed_at` và rollback batch nguyên tử đã được kiểm chứng ở tầng service trên PostgreSQL 16 thật (`test_postgresql_tracking_concurrency.py`, xem [tổng kết Backend Core](TIEN_DO_TRIEN_KHAI.md#tổng-kết-đợt-hoàn-thiện-backend-core--database--commit-2634)). Riêng thứ tự khóa mới hiện có regression test SQLite; chưa chạy reproducer deadlock PostgreSQL.
+
+## Thống kê quán của vendor — F.10.9
+
+`GET /api/v1/vendor/stats` yêu cầu Bearer access token vai trò vendor; quán lấy từ membership, client không gửi ID quán. Vendor chưa liên kết quán trả 404 `NOT_FOUND`; customer/admin trả 403. Mọi thành viên cùng quán đọc cùng số liệu. Response có `Cache-Control: no-store`.
+
+Query tùy chọn `from_date`, `to_date` dạng `YYYY-MM-DD`, tính theo **ngày giờ Việt Nam** (`Asia/Ho_Chi_Minh`) trên thời điểm tạo đơn, gồm cả hai biên. Không gửi gì: 30 ngày gần nhất tính đến hôm nay. Chỉ gửi `from_date`: 30 ngày bắt đầu từ ngày đó; chỉ gửi `to_date`: 30 ngày kết thúc tại ngày đó. Khoảng tối đa 92 ngày. Ngày bắt đầu sau ngày kết thúc hoặc quá 92 ngày trả 400 `INVALID_DATE_RANGE`; sai định dạng ngày trả 422.
+
+```json
+{
+  "restaurant_id": 1, "from_date": "2026-10-28", "to_date": "2026-11-26",
+  "timezone": "Asia/Ho_Chi_Minh", "total_orders": 5, "simulated_orders": 1,
+  "orders_by_status": {"pending": 1, "confirmed": 0, "preparing": 0, "delivering": 0,
+                       "completed": 2, "cancelled": 1, "rejected": 1},
+  "completed_revenue": 120000, "average_completed_order_value": 60000,
+  "completion_rate": 0.5,
+  "top_items": [{"menu_item_id": 1, "name": "Phở bò", "quantity": 2, "revenue": 80000}],
+  "reviews": {"count": 2, "average_rating": 4.5},
+  "daily": [{"date": "2026-11-26", "orders": 3, "completed_orders": 1, "revenue": 40000}]
+}
+```
+
+- `completed_revenue` chỉ cộng `total` của đơn completed (COD đã giao xong), đơn vị VND; `average_completed_order_value` là doanh thu chia số đơn completed, làm tròn, `null` khi chưa có đơn completed.
+- `completion_rate` = completed / (completed + cancelled + rejected), 4 chữ số thập phân; `null` khi chưa có đơn kết thúc. Đơn đang xử lý không vào mẫu số.
+- `top_items` tối đa 5 món theo tổng số lượng trong đơn completed, hòa thì theo `menu_item_id`; tên lấy từ snapshot lúc đặt, doanh thu = số lượng × giá snapshot.
+- `reviews` tính đánh giá thuộc các đơn của quán được tạo trong khoảng; `average_rating` làm tròn 2 chữ số, `null` khi chưa có.
+- `daily` có đủ mọi ngày trong khoảng, ngày không có đơn trả 0.
+- Số liệu gồm cả dữ liệu mô phỏng; `simulated_orders` cho biết số đơn mô phỏng trong `total_orders`. Đây là số liệu vận hành đọc trực tiếp từ OLTP, không thay thế KPI sau ETL/BI và không phải số liệu đối soát.
