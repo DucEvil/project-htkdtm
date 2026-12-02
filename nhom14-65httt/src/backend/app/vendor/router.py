@@ -1,5 +1,6 @@
 """API hồ sơ và thực đơn của vendor đã đăng nhập."""
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Request, Response
@@ -19,6 +20,7 @@ from app.vendor.schemas import (
     VendorMenuItemUpdate,
     VendorRestaurantCreate,
     VendorRestaurantUpdate,
+    VendorStats,
 )
 
 router = APIRouter(prefix="/vendor", tags=["vendor"])
@@ -71,6 +73,18 @@ def create(payload: VendorRestaurantCreate, db: Database, user: Vendor):
 @router.put("/restaurant", response_model=RestaurantDetail)
 def update(payload: VendorRestaurantUpdate, db: Database, user: Vendor):
     return detail_data(service.update_profile(db, user, payload))
+
+
+@router.get("/stats", response_model=VendorStats)
+def stats(
+    db: Database,
+    user: Vendor,
+    response: Response,
+    from_date: Annotated[date | None, Query()] = None,
+    to_date: Annotated[date | None, Query()] = None,
+):
+    response.headers["Cache-Control"] = "no-store"
+    return service.get_stats(db, user, from_date, to_date)
 
 
 @router.get("/menu-items", response_model=MenuItemPage)

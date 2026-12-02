@@ -1,5 +1,7 @@
 """Hồ sơ và thực đơn lấy quán từ membership, không nhận ID quán từ client."""
 
+from datetime import date
+
 from sqlalchemy.orm import Session
 
 from app.exceptions import ForbiddenError, NotFoundError
@@ -8,11 +10,13 @@ from app.menu.schemas import MenuItemDetail, MenuItemPage
 from app.restaurants import service as restaurants
 from app.restaurants.models import Restaurant, RestaurantMembership
 from app.users.models import User, UserRole
+from app.vendor import stats as vendor_stats
 from app.vendor.schemas import (
     VendorMenuItemCreate,
     VendorMenuItemUpdate,
     VendorRestaurantCreate,
     VendorRestaurantUpdate,
+    VendorStats,
 )
 
 
@@ -67,3 +71,9 @@ def save_menu_item(
 
 def stop_selling(db: Session, user: User, item_id: int) -> None:
     menu.stop_selling(db, _restaurant_id(db, user), item_id)
+
+
+def get_stats(db: Session, user: User, from_date: date | None, to_date: date | None) -> VendorStats:
+    restaurant_id = _restaurant_id(db, user)
+    start, end = vendor_stats.resolve_range(from_date, to_date)
+    return vendor_stats.build_stats(db, restaurant_id, start, end)
