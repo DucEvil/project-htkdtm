@@ -1,13 +1,14 @@
 """Chỉ người mua đánh giá một món thuộc đơn đã hoàn tất, một lần mỗi đơn/món."""
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.menu import service as menu
 from app.orders.models import Order, OrderItem, OrderStatus
 from app.reviews.models import Review
-from app.reviews.schemas import ReviewCreate, ReviewOut
+from app.reviews.schemas import PublicReview, PublicReviewPage, ReviewCreate, ReviewOut
 from app.users.models import User, UserRole
 
 
@@ -82,3 +83,48 @@ def create_review(db: Session, actor_id: int, order_id: int, payload: ReviewCrea
         raise
     db.refresh(review)
     return _out(review, line)
+
+
+def order_reviews(db: Session, actor_id: int, order_id: int) -> list[ReviewOut]:
+    """Đánh giá của người mua trong một đơn; đơn của người khác trả cùng 404."""
+    order_id_found = db.scalar(
+        select(Order.id).where(Order.id == order_id, Order.user_id == actor_id)
+    )
+    if order_id_found is None:
+        raise NotFoundError("Không tìm thấy đơn hàng.")
+    rows = db.execute(
+        select(Review, OrderItem)
+        .join(
+            OrderItem,
+            (OrderItem.order_id == Review.order_id)
+            & (OrderItem.menu_item_id == Review.menu_item_id),
+        )
+        .where(Review.order_id == order_id)
+        .order_by(Review.menu_item_id)
+    ).all()
+    return [_out(review, line) for review, line in rows]
+
+
+def menu_item_reviews(db: Session, item_id: int, *, offset: int, limit: int) -> PublicReviewPage:
+    """Đánh giá công khai của món đang bán tại quán approved, mới nhất trước."""
+    menu.public_item(db, item_id)
+    total, average = db.execute(
+        select(func.count(Review.id), func.avg(Review.rating)).where(Review.menu_item_id == item_id)
+    ).one()
+    reviews = db.scalars(
+        select(Review)
+        .where(Review.menu_item_id == item_id)
+        .order_by(Review.created_at.desc(), Review.id.desc())
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    return PublicReviewPage(
+        items=[
+            PublicReview(id=r.id, rating=r.rating, comment=r.comment, created_at=r.created_at)
+            for r in reviews
+        ],
+        total=total,
+        offset=offset,
+        limit=limit,
+        average_rating=round(float(average), 2) if average is not None else None,
+    )
