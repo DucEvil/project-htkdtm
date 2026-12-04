@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { OrderCreate } from "../types/order";
 import type { CheckoutDraft } from "../utils/checkout";
+import { browserSessionId as sessionId } from "../utils/session";
 
 interface Intent {
   userId: number;
@@ -72,18 +73,6 @@ function read(userId: number): Intent | null {
     return clean;
   } catch {
     return null;
-  }
-}
-
-function sessionId() {
-  try {
-    const existing = sessionStorage.getItem("viviet.session.v1");
-    if (existing && uuid.test(existing)) return existing;
-    const id = crypto.randomUUID();
-    sessionStorage.setItem("viviet.session.v1", id);
-    return id;
-  } catch {
-    return crypto.randomUUID();
   }
 }
 
