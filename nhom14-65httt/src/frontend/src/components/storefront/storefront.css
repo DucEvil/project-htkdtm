@@ -1,0 +1,148 @@
+@import "@fontsource/be-vietnam-pro/400.css";
+@import "@fontsource/be-vietnam-pro/500.css";
+@import "@fontsource/be-vietnam-pro/600.css";
+@import "@fontsource/be-vietnam-pro/700.css";
+@import "@fontsource/be-vietnam-pro/800.css";
+
+/* Preflight đã tắt trong tailwind.config.js; base chỉ khai báo biến --tw-*. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Reset cục bộ cho storefront. Dùng :where() để độ ưu tiên chỉ là (1,0,0):
+ * thắng quy tắc phần tử toàn cục trong styles.css (input, label, nav, h1…)
+ * nhưng vẫn thua utility Tailwind dạng "#vv-storefront .class" (1,1,0).
+ */
+#vv-storefront {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f6f8;
+  color: #1f2937;
+  font-family: "Be Vietnam Pro", Inter, system-ui, sans-serif;
+  line-height: 1.5;
+}
+#vv-storefront :where(h1, h2, h3, h4, p, ul, ol, figure, dl, dd) {
+  margin: 0;
+}
+#vv-storefront :where(h1, h2, h3, h4) {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+}
+#vv-storefront :where(ul, ol) {
+  list-style: none;
+  padding: 0;
+}
+#vv-storefront :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+#vv-storefront :where(nav) {
+  display: block;
+  gap: normal;
+  font-size: inherit;
+  font-weight: inherit;
+}
+#vv-storefront :where(label) {
+  display: block;
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+#vv-storefront :where(input) {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+#vv-storefront :where(input)::placeholder {
+  color: #9ca3af;
+  font-size: inherit;
+}
+#vv-storefront :where(button) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#vv-storefront :where(button:disabled) {
+  cursor: not-allowed;
+  opacity: 1;
+}
+#vv-storefront :where(img) {
+  display: block;
+  max-width: 100%;
+}
+#vv-storefront :where(em) {
+  font-family: inherit;
+  color: inherit;
+}
+#vv-storefront :where(:focus-visible) {
+  outline: 3px solid #0f1d3a;
+  outline-offset: 2px;
+}
+#vv-storefront :where(dialog) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  color: inherit;
+}
+#vv-storefront dialog::backdrop {
+  background: rgb(15 29 58 / 0.55);
+}
+
+.vv-no-scrollbar {
+  scrollbar-width: none;
+}
+.vv-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+#vv-storefront .vv-drawer[open] {
+  animation: vv-slide-in 0.25s ease-out;
+}
+#vv-storefront .vv-pop[open] {
+  animation: vv-pop 0.2s ease-out;
+}
+@keyframes vv-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes vv-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #vv-storefront .vv-drawer[open],
+  #vv-storefront .vv-pop[open] {
+    animation: none;
+  }
+  #vv-storefront * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}
