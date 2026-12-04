@@ -72,7 +72,14 @@ Thành công **201**, body UserOut:
 }
 ```
 
-`created_at` trong ví dụ chỉ minh họa định dạng. Response không có mật khẩu hoặc chuỗi băm. Email đã tồn tại sau chuẩn hóa trả **409** `EMAIL_EXISTS`; ràng buộc UNIQUE vẫn bảo vệ khi hai yêu cầu tạo trùng chạy đồng thời.
+`created_at` trong ví dụ chỉ minh họa định dạng. Response không có mật khẩu hoặc chuỗi băm. Email đã tồn tại sau chuẩn hóa trả **409** `EMAIL_EXISTS`; ràng buộc UNIQUE `uq_users_email` vẫn bảo vệ khi hai yêu cầu đăng ký trùng chạy đồng thời.
+
+Chi tiết vòng đời giao dịch đăng ký (sau Commit 35–36):
+
+- Backend chuẩn hóa email, kiểm tra trước trùng email trong DB rồi mới băm mật khẩu và `INSERT`; khi xảy ra tranh chấp đồng thời trên PostgreSQL, mã lỗi `SQLSTATE 23505` gắn với ràng buộc `uq_users_email` được rollback và ánh xạ trực tiếp thành **409** `EMAIL_EXISTS`.
+- Các `IntegrityError` không phải `uq_users_email` (ví dụ vi phạm CHECK `ck_users_role`) không bị ánh xạ nhầm thành `EMAIL_EXISTS`; lỗi `SQLAlchemyError` tổng quát được rollback để khôi phục trạng thái session rồi propagate lên tầng trên (việc chuẩn hóa generic HTTP 500 JSON envelope toàn backend vẫn thuộc hạng mục deferred `AUTH-03`).
+- Chỉ sau khi `COMMIT` thành công mới gọi `db.refresh(user)` để đọc lại đối tượng trả về.
+- **Giới hạn giao dịch:** rollback dọn trạng thái transaction/session khi gặp lỗi phù hợp; nếu `COMMIT` đã thành công nhưng bước `refresh()` sau đó gặp lỗi thì rollback không hoàn tác tài khoản đã lưu. Nếu mất kết nối ngay trong `COMMIT`, phía server/client có thể chưa xác định được kết quả; không tự động retry đăng ký khi kết quả commit chưa rõ.
 
 ## `POST /auth/login`
 
@@ -118,15 +125,15 @@ Không cần header Bearer. Body:
 }
 ```
 
-`refresh_token` bắt buộc, dài 1–4096 ký tự; không nhận trường thừa. Thành công **200**, trả TokenResponse với hai token mới và thông tin tài khoản hiện tại. Token access gửi nhầm, token không hợp lệ/hết hạn hoặc tài khoản không còn tồn tại trả **401** `UNAUTHENTICATED`.
+`refresh_token` bắt buộc, dài 1–4096 ký tự; không nhận trường thừa. Thành công **200**, trả TokenResponse với hai token mới và thông tin tài khoản hiện tại. Token access gửi nhầm, token không hợp lệ/hết hạn hoặc tài khoản không còn tồn tại trả **401** `UNAUTHENTICATED`. `service.refresh()` truy vấn lại `User` từ DB với `populate_existing=True` thay vì chỉ dùng trạng thái ORM đang cache trong session, nên tài khoản bị xóa hoặc đổi vai trò (nếu nhìn thấy được trong transaction hiện tại) được phản ánh trực tiếp.
 
 Refresh hiện **không lưu trạng thái ở DB**: cấp token mới chưa thu hồi token cũ; token cũ còn dùng được đến hạn. Chưa có denylist, phát hiện dùng lại, thu hồi từng thiết bị hoặc endpoint logout phía máy chủ. `jti` giúp phân biệt token, chưa được lưu để chống phát lại. Logout phía giao diện sau này chỉ xóa token cục bộ; không được mô tả thành thu hồi phiên trên máy chủ. Khi cần thu hồi từng phiên phải bổ sung lưu trữ phiên/token bằng migration mới và cập nhật contract.
 
 ## `GET /auth/me`
 
-Yêu cầu access token hợp lệ. Thành công **200** trả UserOut giống response đăng ký. Token không có, sai loại, sai chữ ký, sai thuật toán, sai issuer/audience, thiếu claim bắt buộc, hết hạn hoặc tài khoản đã bị xóa trả **401** `UNAUTHENTICATED`.
+Yêu cầu access token hợp lệ. Thành công **200** trả UserOut giống response đăng ký. Token không có, sai loại, sai chữ ký, sai thuật toán, sai issuer/audience, thiếu claim bắt buộc, `jti` rỗng/chỉ gồm khoảng trắng, hết hạn hoặc tài khoản đã bị xóa trả **401** `UNAUTHENTICATED`.
 
-Không tin vai trò nằm trong token: backend đọc User từ DB mỗi request. Thay đổi `User.role` có hiệu lực với guard ở lần gọi tiếp theo mà không phải chờ token hết hạn. Model User hiện chưa có trạng thái khóa tài khoản.
+Không tin vai trò nằm trong token: `get_current_user()` đọc lại `User` từ DB với `populate_existing=True` để làm mới trạng thái ORM trong session hiện tại. Thay đổi `User.role` hoặc xóa tài khoản đã commit (và nhìn thấy được trong mức cô lập transaction hiện tại) có hiệu lực ở lần gọi tiếp theo mà không phải chờ token hết hạn. Lưu ý: `populate_existing=True` xử lý làm mới ORM identity map trong session, không vượt qua snapshot của transaction isolation, không loại bỏ hoàn toàn race condition check-then-use, và hiện chưa áp dụng cho `require_vendor_owner()` hay `login()`. Model User hiện chưa có trạng thái khóa tài khoản.
 
 ## JWT và cấu hình
 
@@ -139,13 +146,19 @@ Không tin vai trò nằm trong token: backend đọc User từ DB mỗi request
 
 Token có `sub` là ID User dạng chuỗi, `iss=viviet`, `aud=viviet-api`, `iat`, `exp`, `jti` và `token_type=access|refresh`. Không đặt mật khẩu, hash hoặc vai trò trong token. `iat` không được nằm trong tương lai; `exp` phải lớn hơn thời điểm hiện tại và `iat`. Chữ ký được kiểm tra với thuật toán cấu hình cố định, không lấy thuật toán tùy ý từ client.
 
+Quy tắc xác thực claim `jti` (sau Commit 37):
+
+- `jti` là claim bắt buộc và phải có kiểu `str`; chuỗi rỗng (`""`) hoặc chỉ gồm khoảng trắng (`"   "`, `"\t\n"`) đều bị từ chối với **401** `UNAUTHENTICATED` (kèm `WWW-Authenticate: Bearer`) qua cơ chế xử lý lỗi hiện có.
+- Token do backend tạo tiếp tục sinh `jti` bằng `str(uuid4())`; tuy nhiên decoder không ép buộc định dạng UUID v4 nhằm giữ tương thích với mọi chuỗi định danh hợp lệ không rỗng.
+- Kiểm tra `jti` chỉ xác thực tính hợp lệ của claim, **không** phải cơ chế lưu trữ hay chống phát lại (replay prevention).
+
 Khi SECRET_KEY chưa cấu hình hợp lệ, thao tác cần ký/kiểm tra token trả **503** `AUTH_NOT_CONFIGURED`; `/health` và tài liệu API vẫn chạy. Thay khóa sẽ làm token đã ký bằng khóa cũ không hợp lệ. Hướng dẫn tạo khóa ở [cài đặt](HUONG_DAN_CAI_DAT.md); không đưa khóa vào trình duyệt, Git hoặc log.
 
 ## Dependency phân quyền cho các router tiếp theo
 
 | Dependency | Điều kiện | Kết quả |
 | :--- | :--- | :--- |
-| `get_current_user` | Access token hợp lệ, User còn tồn tại | Trả User từ DB, lỗi 401 khi không xác thực được |
+| `get_current_user` | Access token hợp lệ, User còn tồn tại | Đọc lại User từ DB (`populate_existing=True`), lỗi 401 khi không xác thực được |
 | `require_role(*roles)` | User có một trong các vai trò cho phép | Trả User, lỗi 403 khi không đủ quyền |
 | `require_vendor_owner` | Vai trò vendor và membership trùng `restaurant_id` trên route | Trả ID quán, lỗi 403 nếu sai vai trò/chưa có membership/khác quán |
 
@@ -153,7 +166,10 @@ Admin không tự vượt qua guard sở hữu của vendor; router admin dùng 
 
 ## Phạm vi kiểm chứng
 
-API auth được kiểm thử với FastAPI TestClient và SQLite tạm có schema tạo bằng migration `001`, gồm dữ liệu tài khoản, token và phân quyền. Frontend F.8 đã tích hợp và được kiểm tra bằng Playwright/Edge với backend thật trên DB SQLite tạm: đăng ký/đăng nhập, tải lại, route theo vai trò và logout. Chưa chạy PostgreSQL/Docker thực tế.
+- **Auth HTTP API & stale identity map (SQLite tạm):** Toàn bộ bộ kiểm thử HTTP API auth (108 ca sau Commit 38) tiếp tục chạy với FastAPI `TestClient` và SQLite tạm có schema tạo bằng migration `001` (gồm đăng ký, đăng nhập, phân loại lỗi rollback, kiểm tra `jti`, refresh, phân quyền và 5 ca kiểm chứng làm mới `User`/vai trò trên 2 SQLite Sessions độc lập).
+- **Registration service trên PostgreSQL 16 thật (Commit 36):** `tests/test_postgresql_auth_registration.py` đã kiểm chứng trực tiếp `app.auth.service.register` trên database tạm PostgreSQL 16 cô lập với 4 kịch bản: đăng ký đồng thời cùng email chuẩn hóa (`SQLSTATE 23505` / `uq_users_email` ánh xạ `EMAIL_EXISTS`), đăng ký đồng thời hai email khác nhau, vi phạm CHECK thật (`SQLSTATE 23514` / `ck_users_role`), và lỗi `DataError` thật (`SQLSTATE 22001`), kèm xác minh rollback và phục hồi cùng `Session`.
+- **Frontend (bằng chứng lịch sử F.8):** Đã tích hợp và kiểm tra bằng Playwright/Edge với backend thật trên DB SQLite tạm (đăng ký/đăng nhập, tải lại, route theo vai trò và logout).
+- **Giới hạn phạm vi:** Chưa chạy toàn bộ Auth HTTP suite hay browser E2E trên PostgreSQL 16 thật.
 
 Frontend lưu hai token dưới khóa `viviet.auth.v1`: `localStorage` khi bật “Ghi nhớ đăng nhập”, `sessionStorage` của tab khi tắt. Refresh giữ nguyên nơi lưu, logout xóa cả hai. Không lưu password hoặc dùng User/role trong storage để cấp quyền. Sau tải lại, frontend gọi `/auth/me`; nếu access hết hạn thì gọi `/auth/refresh` và thử lại request một lần. Refresh bị từ chối xóa phiên; lỗi mạng/5xx cho phép thử lại. Request đồng thời dùng chung một refresh; phản hồi từ phiên trước không khôi phục được phiên sau logout/đổi tài khoản. Các phiên localStorage được đồng bộ giữa tab; sessionStorage theo phiên riêng của tab. Backend vẫn nhận token qua JSON/Bearer, chưa có cookie HttpOnly hoặc thu hồi token phía máy chủ.
 
@@ -499,7 +515,20 @@ Schema vẫn revision 001. API review được mô tả ở F.10.6; frontend F.1
 
 Chỉ người mua đúng đơn ở trạng thái completed mới gửi được; món phải là OrderItem của **đơn đó**. Đơn ngoài quyền hoặc không tồn tại trả cùng 404, món không thuộc đơn trả 404; đơn chưa completed trả 409 `ORDER_NOT_COMPLETED`. Mỗi cặp order_id/menu_item_id được đánh giá tối đa một lần, gửi lại trả 409 `REVIEW_ALREADY_EXISTS` kể cả khi thay nội dung. Món có thể được đánh giá lại sau một đơn mua khác. API ghi cờ mô phỏng false; không liên quan feedback phù hợp của gợi ý.
 
-Response gồm `id`, `order_id`, `menu_item_id`, `snapshot_name`, `snapshot_price`, `rating`, `comment`, `created_at`. Tên/giá lấy từ OrderItem lúc mua, không bị đổi khi quán sửa thực đơn/ngừng bán. Không trả actor/user_id hoặc cờ mô phỏng. Review được lưu cùng transaction, rollback khi lỗi; UNIQUE ghép và FK ghép ở revision 001 bảo vệ chống trùng/món chưa mua ở tầng DB. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; hành vi cạnh tranh đánh giá trùng, đánh giá đồng thời nhiều món, tranh chấp review/completion và rollback CHECK trên PostgreSQL 16 thật đã được kiểm chứng ở tầng service (`test_postgresql_reviews_concurrency.py`). Frontend F.12.7 đã có ReviewForm trong chi tiết đơn completed: POST theo từng món, chỉ hiện thành công từ response hợp lệ, trùng trả thông báo trung lập và khóa gửi. Chưa có API liệt kê/đọc lại/sửa/xóa review; sau reload UI không biết sẵn review cũ và không tự hiển thị điểm/nhận xét chưa đọc được.
+Response gồm `id`, `order_id`, `menu_item_id`, `snapshot_name`, `snapshot_price`, `rating`, `comment`, `created_at`. Tên/giá lấy từ OrderItem lúc mua, không bị đổi khi quán sửa thực đơn/ngừng bán. Không trả actor/user_id hoặc cờ mô phỏng. Review được lưu cùng transaction, rollback khi lỗi; UNIQUE ghép và FK ghép ở revision 001 bảo vệ chống trùng/món chưa mua ở tầng DB. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; hành vi cạnh tranh đánh giá trùng, đánh giá đồng thời nhiều món, tranh chấp review/completion và rollback CHECK trên PostgreSQL 16 thật đã được kiểm chứng ở tầng service (`test_postgresql_reviews_concurrency.py`). Frontend F.12.7 đã có ReviewForm trong chi tiết đơn completed: POST theo từng món, chỉ hiện thành công từ response hợp lệ, trùng trả thông báo trung lập và khóa gửi. Đọc lại review có ở mục bên dưới; chưa có API sửa/xóa review và ReviewForm chưa nối API đọc.
+
+### Đọc lại đánh giá
+
+`GET /api/v1/orders/{order_id}/reviews` yêu cầu access token customer; trả 200 với mảng ReviewOut (cùng trường như POST) của đơn, sắp theo `menu_item_id`. Response có `Cache-Control: no-store`. Đơn ở mọi trạng thái đều đọc được; chưa có review trả `[]`. Đơn của người khác hoặc không tồn tại trả cùng 404 `NOT_FOUND`; vendor/admin 403. Frontend dùng API này để biết món nào đã đánh giá sau khi tải lại trang.
+
+`GET /api/v1/menu-items/{item_id}/reviews?offset=0&limit=20` công khai, không cần đăng nhập. Chỉ món đang bán của quán approved, giống `GET /menu-items/{item_id}`; món ngừng bán, quán pending/suspended hoặc không tồn tại trả 404. `offset` 0–2147483647, `limit` 1–100 (mặc định 20), sai trả 422. Response:
+
+```json
+{"items": [{"id": 3, "rating": 5, "comment": "Ngon", "created_at": "2026-11-22T05:00:00Z"}],
+ "total": 2, "offset": 0, "limit": 20, "average_rating": 4.5}
+```
+
+Sắp xếp mới nhất trước (`created_at`, rồi `id` giảm dần). `total` và `average_rating` (làm tròn 2 chữ số, `null` khi chưa có) tính trên toàn bộ review của món, không phụ thuộc trang. Item ẩn danh: không trả người viết, đơn hàng hay cờ mô phỏng; số liệu gồm cả review mô phỏng của dữ liệu demo.
 
 ## Hồ sơ khẩu vị — F.10.7
 
@@ -558,3 +587,30 @@ Sự kiện mới chỉ được nhận nếu `occurred_at` nằm trong 24 giờ
 | 422 | `VALIDATION_ERROR` | Body, UUID, mã sự kiện, ngữ cảnh hoặc số lượng sai |
 
 API tạo danh sách gợi ý `POST /api/v1/recommendations/` ghi `RecommendationRequest` và các món đề xuất vào `RecommendationImpression`; `displayed_at` để NULL cho đến khi nhận sự kiện `impression` thực tế. Khi nhận batch, server khóa các impression theo thứ tự ổn định `(request_id, menu_item_id)` nhưng vẫn xử lý sự kiện theo thứ tự gửi để giữ ngữ nghĩa impression trước click/feedback. Không đổi migration `001`. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; deduplication, `IntegrityError` recovery (SQLSTATE `23505`), khóa hàng impression, nhất quán `displayed_at` và rollback batch nguyên tử đã được kiểm chứng ở tầng service trên PostgreSQL 16 thật (`test_postgresql_tracking_concurrency.py`, xem [tổng kết Backend Core](TIEN_DO_TRIEN_KHAI.md#tổng-kết-đợt-hoàn-thiện-backend-core--database--commit-2634)). Riêng thứ tự khóa mới hiện có regression test SQLite; chưa chạy reproducer deadlock PostgreSQL.
+
+## Thống kê quán của vendor — F.10.9
+
+`GET /api/v1/vendor/stats` yêu cầu Bearer access token vai trò vendor; quán lấy từ membership, client không gửi ID quán. Vendor chưa liên kết quán trả 404 `NOT_FOUND`; customer/admin trả 403. Mọi thành viên cùng quán đọc cùng số liệu. Response có `Cache-Control: no-store`.
+
+Query tùy chọn `from_date`, `to_date` dạng `YYYY-MM-DD`, tính theo **ngày giờ Việt Nam** (`Asia/Ho_Chi_Minh`) trên thời điểm tạo đơn, gồm cả hai biên. Không gửi gì: 30 ngày gần nhất tính đến hôm nay. Chỉ gửi `from_date`: 30 ngày bắt đầu từ ngày đó; chỉ gửi `to_date`: 30 ngày kết thúc tại ngày đó. Khoảng tối đa 92 ngày. Ngày bắt đầu sau ngày kết thúc hoặc quá 92 ngày trả 400 `INVALID_DATE_RANGE`; sai định dạng ngày trả 422.
+
+```json
+{
+  "restaurant_id": 1, "from_date": "2026-10-28", "to_date": "2026-11-26",
+  "timezone": "Asia/Ho_Chi_Minh", "total_orders": 5, "simulated_orders": 1,
+  "orders_by_status": {"pending": 1, "confirmed": 0, "preparing": 0, "delivering": 0,
+                       "completed": 2, "cancelled": 1, "rejected": 1},
+  "completed_revenue": 120000, "average_completed_order_value": 60000,
+  "completion_rate": 0.5,
+  "top_items": [{"menu_item_id": 1, "name": "Phở bò", "quantity": 2, "revenue": 80000}],
+  "reviews": {"count": 2, "average_rating": 4.5},
+  "daily": [{"date": "2026-11-26", "orders": 3, "completed_orders": 1, "revenue": 40000}]
+}
+```
+
+- `completed_revenue` chỉ cộng `total` của đơn completed (COD đã giao xong), đơn vị VND; `average_completed_order_value` là doanh thu chia số đơn completed, làm tròn, `null` khi chưa có đơn completed.
+- `completion_rate` = completed / (completed + cancelled + rejected), 4 chữ số thập phân; `null` khi chưa có đơn kết thúc. Đơn đang xử lý không vào mẫu số.
+- `top_items` tối đa 5 món theo tổng số lượng trong đơn completed, hòa thì theo `menu_item_id`; tên lấy từ snapshot lúc đặt, doanh thu = số lượng × giá snapshot.
+- `reviews` tính đánh giá thuộc các đơn của quán được tạo trong khoảng; `average_rating` làm tròn 2 chữ số, `null` khi chưa có.
+- `daily` có đủ mọi ngày trong khoảng, ngày không có đơn trả 0.
+- Số liệu gồm cả dữ liệu mô phỏng; `simulated_orders` cho biết số đơn mô phỏng trong `total_orders`. Đây là số liệu vận hành đọc trực tiếp từ OLTP, không thay thế KPI sau ETL/BI và không phải số liệu đối soát.
