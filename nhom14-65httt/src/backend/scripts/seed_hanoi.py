@@ -12,6 +12,7 @@ from sqlalchemy import delete, exists, func, select
 from sqlalchemy.orm import Session
 
 from app.auth.utils import hash_password
+from app.config import settings
 from app.database import SessionLocal, engine
 from app.menu.images import illustration_for
 from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient
@@ -26,8 +27,10 @@ from app.tracking.models import (
 )
 from app.users.models import User, UserRole
 
-ROOT = Path(__file__).resolve().parents[3]
-DATA = ROOT / "src/database/seed/manual_restaurants_thuy_loi.json"
+# Cục bộ: thư mục repo; trong Docker (/app/scripts) không có đủ 3 cấp cha nên dùng /app.
+_PARENTS = Path(__file__).resolve().parents
+ROOT = _PARENTS[3] if len(_PARENTS) > 3 else _PARENTS[1]
+DATA = Path(settings.DATA_DIR) / "seed/manual_restaurants_thuy_loi.json"
 CENTER = (21.0100, 105.8255)
 
 

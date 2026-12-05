@@ -77,6 +77,15 @@ Google Maps hỗ trợ vị trí, hiển thị quán và chỉ đường. Nếu 
 | Người dùng thử (`User`) | 30 | Đánh giá khẩu vị và trải nghiệm thực tế |
 | Đơn kiểm thử (`Order`) | 100 | Kiểm thử nghiệp vụ và đối soát BI (`is_simulated = true`) |
 
+**Đã thực hiện (05/12/2026):** `python -m scripts.seed_bi_sample` (hoặc `make seed-bi`) sinh dữ liệu kiểm thử cho ETL/BI trên PostgreSQL và SQLite:
+- quán và thực đơn lấy từ bộ local `seed_hanoi` (14 quán, 116 món);
+- 30 khách thử `bi.khach01…30@viviet.local`, 26 hồ sơ khẩu vị;
+- 300 phiên trong 60 ngày;
+- khoảng 250 lần gợi ý (1.270 món được gợi ý, 2 phiên bản thuật toán) và các sự kiện hiển thị, click, thêm giỏ;
+- 100 đơn kèm lịch sử trạng thái, khoảng 65 đánh giá.
+
+Mọi bản ghi đều có `is_simulated = TRUE`. Kết quả cố định theo `--seed`; `--reset` chỉ xóa namespace `bi.khach*`. Mật khẩu ghi vào `.runtime/local/`, không vào Git. Hành vi click và đặt món sinh theo xác suất giả định nên **không dùng làm kết quả đánh giá mô hình**. Món chuẩn 100 món từ ViFoodRec vẫn là kế hoạch.
+
 > [!IMPORTANT]
 > **Quy định cờ mô phỏng:** Mọi bản ghi quán ăn, thực đơn, đơn hàng tạo ra bằng seed script bắt buộc phải đánh dấu `is_simulated = TRUE` để đảm bảo tính minh bạch học thuật, tuyệt đối không bịa đặt đối tác thương mại hoặc doanh thu thực tế.
 
