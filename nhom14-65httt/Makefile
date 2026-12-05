@@ -1,5 +1,5 @@
 .PHONY: help dev dev-db stop smoke-backend smoke-compose migrate migrate-new migrate-check migrate-status \
-        seed load-vifoodrec test test-infra test-readiness test-postgres \
+        seed seed-bi seed-bi-reset etl-all load-vifoodrec test test-infra test-readiness test-postgres \
         test-postgres-schema test-postgres-orders test-postgres-reviews test-postgres-preferences \
         test-postgres-tracking test-postgres-auth test-postgres-core test-postgres-all \
         etl benchmark lint-backend lint-frontend install-backend install-frontend build-frontend
@@ -57,6 +57,12 @@ migrate-status: ## Xem revision hiện tại của cơ sở dữ liệu
 seed: ## Nạp dữ liệu mẫu
 	$(if $(wildcard src/backend/scripts/seed.py src/backend/scripts/seed/__init__.py),docker compose exec backend python -m scripts.seed,$(error Module scripts.seed chua ton tai trong src/backend/scripts/. Khong the chay seed))
 
+seed-bi: ## Sinh dữ liệu mẫu BI (30 khách, 100 đơn, gợi ý, đánh giá; is_simulated = TRUE)
+	docker compose exec backend python -m scripts.seed_bi_sample
+
+seed-bi-reset: ## Xóa bộ mẫu BI cũ rồi sinh lại
+	docker compose exec backend python -m scripts.seed_bi_sample --reset
+
 load-vifoodrec: ## Nhập dữ liệu ViFoodRec (input="đường_dẫn")
 	$(if $(strip $(input)),$(if $(wildcard src/backend/scripts/load_vifoodrec.py src/backend/scripts/load_vifoodrec/__init__.py),docker compose exec backend python -m scripts.load_vifoodrec '$(subst ','\'',$(strip $(input)))',$(error Module scripts.load_vifoodrec chua ton tai trong src/backend/scripts/. Khong the chay load-vifoodrec)),$(error Thieu tham so input. Cach dung: make load-vifoodrec input="path/to/vifoodrec"))
 
@@ -98,6 +104,9 @@ test-postgres-all: ## Chạy toàn bộ 11 bộ kiểm thử PostgreSQL (hạ t�
 
 etl: ## Chạy ETL
 	$(if $(wildcard src/backend/app/etl/run_etl.py src/backend/app/etl/run_etl/__init__.py),docker compose exec backend python -m app.etl.run_etl,$(error Module app.etl.run_etl chua ton tai trong src/backend/app/etl/. Khong the chay etl))
+
+etl-all: ## Chạy ETL, KPI tính cả dữ liệu mô phỏng
+	docker compose exec backend python -m app.etl.run_etl --include-simulated
 
 benchmark: ## Chạy benchmark Precision@5 và độ trễ gợi ý
 	cd src/backend && $(PYTHON) scripts/benchmark_recommendation.py

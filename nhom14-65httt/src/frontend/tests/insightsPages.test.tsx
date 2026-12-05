@@ -1,0 +1,276 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import AppRouter from "../src/router";
+import { AuthContext, type AuthState } from "../src/contexts/authState";
+import { getAdminDataQuality, listAdminUsers } from "../src/api/admin";
+import { getVendorStats } from "../src/api/vendor";
+import { ApiError } from "../src/api/client";
+import type { UserRole } from "../src/types/auth";
+import type {
+  AdminUserPage,
+  DataQualityReport,
+  VendorStats,
+} from "../src/types/insights";
+import { minusDays, vietnamToday } from "../src/utils/insights";
+
+vi.mock("../src/api/admin", () => ({
+  listAdminUsers: vi.fn(),
+  getAdminDataQuality: vi.fn(),
+}));
+vi.mock("../src/api/vendor", () => ({ getVendorStats: vi.fn() }));
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+function auth(role: UserRole): AuthState {
+  return {
+    user: {
+      id: 9,
+      full_name: "Người dùng",
+      email: "u@example.vn",
+      role,
+      is_simulated: false,
+      created_at: "2026-11-27T00:00:00Z",
+    },
+    status: "authenticated",
+    persisted: true,
+    error: "",
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+    retry: vi.fn(),
+  };
+}
+
+function mount(path: string, role: UserRole) {
+  render(
+    <AuthContext.Provider value={auth(role)}>
+      <MemoryRouter initialEntries={[path]}>
+        <AppRouter />
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  );
+}
+
+const stats: VendorStats = {
+  restaurant_id: 1,
+  from_date: "2026-11-24",
+  to_date: "2026-11-26",
+  timezone: "Asia/Ho_Chi_Minh",
+  total_orders: 4,
+  simulated_orders: 1,
+  orders_by_status: {
+    pending: 1,
+    confirmed: 0,
+    preparing: 0,
+    delivering: 0,
+    completed: 2,
+    cancelled: 1,
+    rejected: 0,
+  },
+  completed_revenue: 120000,
+  average_completed_order_value: 60000,
+  completion_rate: 2 / 3,
+  top_items: [
+    { menu_item_id: 1, name: "Phở bò tái", quantity: 3, revenue: 120000 },
+  ],
+  reviews: { count: 2, average_rating: 4.5 },
+  daily: [
+    { date: "2026-11-24", orders: 1, completed_orders: 0, revenue: 0 },
+    { date: "2026-11-25", orders: 2, completed_orders: 1, revenue: 80000 },
+    { date: "2026-11-26", orders: 1, completed_orders: 1, revenue: 40000 },
+  ],
+};
+
+it("vendor stats shows KPI tiles, chart, table and status counts", async () => {
+  vi.mocked(getVendorStats).mockResolvedValue(stats);
+  mount("/vendor/stats", "vendor");
+  expect(
+    await screen.findByText("120.000 đ", { selector: ".insights-value" }),
+  ).toBeTruthy();
+  expect(getVendorStats).toHaveBeenCalledWith(
+    {},
+    { signal: expect.any(AbortSignal) },
+  );
+  expect(screen.getByText("66,7%")).toBeTruthy();
+  expect(screen.getByText("4,5/5")).toBeTruthy();
+  expect(screen.getByText(/Gồm 1 đơn mô phỏng/)).toBeTruthy();
+  expect(
+    screen.getByRole("img", { name: /Doanh thu hoàn tất theo ngày/ }),
+  ).toBeTruthy();
+  expect(screen.getByText("Phở bò tái")).toBeTruthy();
+  const table = screen.getByText("2026-11-25").closest("tr")!;
+  expect(within(table).getByText("80.000 đ")).toBeTruthy();
+});
+
+it("vendor stats presets and custom range send Vietnam dates", async () => {
+  vi.mocked(getVendorStats).mockResolvedValue(stats);
+  mount("/vendor/stats", "vendor");
+  await screen.findByText("Phở bò tái");
+  await userEvent.click(screen.getByRole("button", { name: "7 ngày" }));
+  const today = vietnamToday();
+  expect(getVendorStats).toHaveBeenLastCalledWith(
+    { from_date: minusDays(today, 6), to_date: today },
+    { signal: expect.any(AbortSignal) },
+  );
+  await screen.findByText("Phở bò tái");
+  const from = screen.getByLabelText("Từ ngày");
+  await userEvent.type(from, "2026-10-01");
+  await userEvent.click(screen.getByRole("button", { name: "Xem khoảng này" }));
+  expect(getVendorStats).toHaveBeenLastCalledWith(
+    { from_date: "2026-10-01", to_date: undefined },
+    { signal: expect.any(AbortSignal) },
+  );
+});
+
+it("vendor without restaurant is sent to profile", async () => {
+  vi.mocked(getVendorStats).mockRejectedValue(
+    new ApiError("Không tìm thấy", 404, "NOT_FOUND"),
+  );
+  mount("/vendor/stats", "vendor");
+  expect(
+    await screen.findByRole("link", { name: "Tạo hồ sơ quán" }),
+  ).toBeTruthy();
+});
+
+it("vendor stats is not available to customers", async () => {
+  mount("/vendor/stats", "customer");
+  expect(getVendorStats).not.toHaveBeenCalled();
+});
+
+const users: AdminUserPage = {
+  items: [
+    {
+      id: 2,
+      email: "vendor2@example.vn",
+      full_name: "Chủ quán Hai",
+      role: "vendor",
+      is_simulated: true,
+      created_at: "2026-11-20T00:00:00Z",
+      restaurant_count: 1,
+      order_count: 0,
+    },
+  ],
+  total: 25,
+  offset: 0,
+  limit: 20,
+  role_counts: { customer: 20, vendor: 4, admin: 1 },
+};
+
+it("admin users filters by role, searches and paginates", async () => {
+  vi.mocked(listAdminUsers).mockResolvedValue(users);
+  mount("/admin/users", "admin");
+  expect(await screen.findByText("Chủ quán Hai")).toBeTruthy();
+  expect(screen.getByText("Mô phỏng")).toBeTruthy();
+  expect(screen.getByText("25 tài khoản")).toBeTruthy();
+  await userEvent.selectOptions(screen.getByLabelText("Vai trò"), "vendor");
+  expect(listAdminUsers).toHaveBeenLastCalledWith(
+    { offset: 0, limit: 20, role: "vendor", q: undefined },
+    { signal: expect.any(AbortSignal) },
+  );
+  await screen.findByText("Chủ quán Hai");
+  await userEvent.type(
+    screen.getByLabelText("Tìm theo email hoặc họ tên"),
+    "  hai ",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Tìm" }));
+  expect(listAdminUsers).toHaveBeenLastCalledWith(
+    { offset: 0, limit: 20, role: "vendor", q: "hai" },
+    { signal: expect.any(AbortSignal) },
+  );
+  await screen.findByText("Chủ quán Hai");
+  await userEvent.click(screen.getByRole("button", { name: "Trang sau" }));
+  expect(listAdminUsers).toHaveBeenLastCalledWith(
+    { offset: 20, limit: 20, role: "vendor", q: "hai" },
+    { signal: expect.any(AbortSignal) },
+  );
+});
+
+const report: DataQualityReport = {
+  generated_at: "2026-12-05T03:00:00Z",
+  passed: false,
+  include_simulated: false,
+  reconciliation: [
+    {
+      name: "completed_revenue",
+      description: "Doanh thu đơn completed (VND)",
+      source: 99000,
+      fact: 80000,
+      passed: false,
+    },
+  ],
+  quality_checks: [
+    {
+      name: "order_total_mismatch",
+      description: "Đơn có tổng tiền khác tổng các món",
+      severity: "error",
+      violations: 1,
+      passed: false,
+    },
+    {
+      name: "vendor_without_restaurant",
+      description: "Tài khoản vendor chưa gắn với quán nào",
+      severity: "warning",
+      violations: 3,
+      passed: false,
+    },
+    {
+      name: "menu_item_non_positive_price",
+      description: "Món có giá không dương",
+      severity: "error",
+      violations: 0,
+      passed: true,
+    },
+  ],
+  kpis: [
+    { name: "rec_ctr", description: "CTR", value: 0.25 },
+    { name: "completed_revenue", description: "Doanh thu", value: 80000 },
+    { name: "average_rating", description: "Điểm", value: null },
+  ],
+};
+
+it("admin data quality shows failures with icon labels and KPIs", async () => {
+  vi.mocked(getAdminDataQuality).mockResolvedValue(report);
+  mount("/admin/data-quality", "admin");
+  expect(
+    await screen.findByText(/Có lỗi đối soát hoặc lỗi dữ liệu/),
+  ).toBeTruthy();
+  expect(screen.getByText(/1 cảnh báo/)).toBeTruthy();
+  expect(screen.getByText("25%")).toBeTruthy();
+  expect(screen.getByText("80.000 đ")).toBeTruthy();
+  expect(screen.getByText("—")).toBeTruthy();
+  const mismatch = screen.getByText("order_total_mismatch").closest("tr")!;
+  expect(within(mismatch).getByText("Lỗi")).toBeTruthy();
+  const warning = screen.getByText("vendor_without_restaurant").closest("tr")!;
+  expect(within(warning).getByText("Cảnh báo")).toBeTruthy();
+  const ok = screen.getByText("menu_item_non_positive_price").closest("tr")!;
+  expect(within(ok).getByText("Đạt")).toBeTruthy();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Chạy lại kiểm tra" }),
+  );
+  expect(getAdminDataQuality).toHaveBeenCalledTimes(2);
+});
+
+it("admin data quality can include simulated data in KPIs", async () => {
+  vi.mocked(getAdminDataQuality).mockImplementation(
+    async ({ includeSimulated = false } = {}) => ({
+      ...report,
+      include_simulated: includeSimulated,
+    }),
+  );
+  mount("/admin/data-quality", "admin");
+  expect(await screen.findByText(/đã loại dữ liệu mô phỏng/)).toBeTruthy();
+  expect(getAdminDataQuality).toHaveBeenLastCalledWith(
+    { includeSimulated: false },
+    { signal: expect.any(AbortSignal) },
+  );
+  await userEvent.click(screen.getByLabelText("Tính KPI cả dữ liệu mô phỏng"));
+  expect(await screen.findByText(/gồm cả dữ liệu mô phỏng/)).toBeTruthy();
+  expect(getAdminDataQuality).toHaveBeenLastCalledWith(
+    { includeSimulated: true },
+    { signal: expect.any(AbortSignal) },
+  );
+});

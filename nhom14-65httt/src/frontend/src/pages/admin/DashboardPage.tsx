@@ -4,6 +4,7 @@ import {
   listAdminRestaurants,
   listAdminCanonicalDishes,
   listAdminIngredients,
+  listAdminUsers,
 } from "../../api/admin";
 import { errorMessage } from "../../api/client";
 import { useAuth } from "../../hooks/useAuth";
@@ -46,6 +47,14 @@ const sections = [
     load: (signal: AbortSignal) =>
       listAdminIngredients({ offset: 0, limit: 1 }, { signal }),
   },
+  {
+    title: "Người dùng",
+    description: "Tài khoản khách, chủ quán và quản trị viên.",
+    path: "/admin/users",
+    link: "Quản lý người dùng",
+    load: (signal: AbortSignal) =>
+      listAdminUsers({ offset: 0, limit: 1 }, { signal }),
+  },
 ];
 
 export default function DashboardPage() {
@@ -61,6 +70,11 @@ export default function DashboardPage() {
       <p>
         Số lượng được tải riêng theo từng mục, có thể thay đổi khi dữ liệu được
         cập nhật. Bao gồm dữ liệu mô phỏng nếu có.
+      </p>
+      <p>
+        <Link to="/admin/data-quality">
+          Kiểm tra chất lượng dữ liệu và KPI BI →
+        </Link>
       </p>
       <div className="admin-restaurant-grid">
         {sections.map((section) => (

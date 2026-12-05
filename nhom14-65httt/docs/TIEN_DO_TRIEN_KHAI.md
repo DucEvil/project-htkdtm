@@ -44,7 +44,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.10 còn lại | Các nghiệp vụ khác | Tiếp tục tách từng module để commit |
 | Phase 2 | Nghiệp vụ giao dịch, vendor/admin và giao diện | Có backend nghiệp vụ, frontend API, UI customer, hồ sơ/thực đơn vendor; đơn vendor và admin chưa có UI |
 | Phase 3 | AI, tracking và dữ liệu | Đã có API gợi ý và API nhận tracking; ETL/KPI chưa triển khai |
-| Phase 4 | ETL, BI, Power BI và đánh giá | Đã có migration view BI, ETL quy thuộc/đối soát, tài liệu DAX/dashboard và benchmark; chưa chứng minh kết quả thử nghiệm người dùng/mẫu .pbix |
+| Phase 4 | ETL, BI, Power BI và đánh giá | Đã có Star Schema (revision `004`: 4 fact, 4 dimension, cờ quy thuộc 30 phút), ETL đối soát 6 chỉ tiêu, 13 kiểm tra chất lượng, 8 KPI, trang `/admin/data-quality`, `/admin/users`, `/vendor/stats`, tài liệu DAX/dashboard đầy đủ, benchmark, dữ liệu mẫu BI (`seed_bi_sample`, `is_simulated = TRUE`). Đã chạy trên PostgreSQL 16 (ETL PASS). Đã có `Vi_Viet_Dashboard.pbix` 4 trang, số liệu là dữ liệu mô phỏng |
 | Phase 5 | Tích hợp, kiểm thử và bàn giao | Chưa thực hiện |
 
 Phần đã soạn trước cho các phase sau được lưu cục bộ trong `.runtime/pending-implementation/`, được `.gitignore` bỏ qua. Đây là bản nháp tham khảo, chưa phải thay đổi để commit ở lượt này; mỗi phần phải được kiểm tra lại khi đưa vào dự án.
@@ -780,3 +780,17 @@ Theo đối chiếu collection hiện tại trên nhánh `Dinh-Van-Manh`:
 - Tạo Pull Request tích hợp nhánh `Dinh-Van-Manh` (Commit 35–39) vào `nhom14-65httt`, review và merge.
 - Đồng bộ lại `Dinh-Van-Manh` theo `nhom14-65httt` mới nhất.
 - Chuyển sang giai đoạn kiểm toán **Business API & Integration**.
+
+## Hoàn thiện Star Schema, ETL và trang số liệu (05/12/2026)
+
+- Migration `004_bi_star_schema.py` thêm `fact_review` và các dimension `dim_date`, `dim_user` (không có email/họ tên), `dim_restaurant`, `dim_dish`. `fact_order_item` có thêm `line_total`, `order_date_key` (giờ Việt Nam), `is_valid_order`, `is_completed`, `is_rec_attributed`; `fact_rec_impression` có thêm `request_date_key`. `fact_session` được viết lại không dùng `FULL OUTER JOIN` và có thêm `has_add_to_cart`, `has_attributed_order`, `order_count`. Revision `003` được sửa phép so sánh boolean (`= 1` → `= TRUE`) để tạo được view trên PostgreSQL.
+- `src/database/bi/` có `reconciliation.sql`, `data_quality_checks.sql`, `kpi_queries.sql`; `run_etl` đọc các file này, in kết quả đối soát/chất lượng/KPI và trả mã thoát 1 khi có lỗi. Quy thuộc Python và cờ của view được kiểm tra chéo (`attribution_consistency`).
+- API admin `GET /admin/users`, `GET /admin/data-quality`; frontend `/vendor/stats`, `/admin/users`, `/admin/data-quality`.
+- Kiểm thử: `tests/test_etl.py` (18 ca, chạy trên DB migration thật), `tests/test_admin_insights.py` (11 ca), frontend `tests/insightsPages.test.tsx` (6 ca). `run_etl` trên `viviet.db`: ETL PASS.
+- ~~Còn lại: dựng `.pbix`, chạy `004` trên PostgreSQL 16.~~ Đã làm ngày 05/12/2026:
+  - PostgreSQL 16 (Docker) ở revision `004`;
+  - `scripts/seed_bi_sample.py` sinh 30 khách và 100 đơn mô phỏng;
+  - `run_etl --include-simulated`: ETL PASS;
+  - `Vi_Viet_Dashboard.pbix` 4 trang, KPI khớp `run_etl`.
+- Còn lại: chỉnh lại trang 3 khi món có nhãn vùng miền và độ cay đã xác minh; áp dụng slicer *Chế độ dữ liệu* vào file.
+

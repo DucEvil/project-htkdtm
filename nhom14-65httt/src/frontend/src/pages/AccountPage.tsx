@@ -54,6 +54,12 @@ export default function AccountPage() {
           <Link className="button secondary" to="/admin/ingredients">
             Danh mục nguyên liệu
           </Link>
+          <Link className="button" to="/admin/users">
+            Người dùng
+          </Link>
+          <Link className="button secondary" to="/admin/data-quality">
+            Chất lượng dữ liệu
+          </Link>
         </div>
       )}
       {user.role === "vendor" && (
@@ -69,6 +75,9 @@ export default function AccountPage() {
           </Link>
           <Link className="button secondary" to="/vendor/menu">
             Quản lý thực đơn
+          </Link>
+          <Link className="button secondary" to="/vendor/stats">
+            Thống kê quán
           </Link>
         </div>
       )}

@@ -1,13 +1,31 @@
-"""Quản trị trạng thái quán và danh mục món chuẩn/nguyên liệu."""
+"""Quản trị quán, danh mục món chuẩn/nguyên liệu, người dùng và báo cáo chất lượng dữ liệu."""
 
+from datetime import UTC, datetime
+
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.admin.schemas import AdminCanonicalDishPage, AdminIngredientPage, AdminRestaurantPage
+from app.admin.schemas import (
+    AdminCanonicalDishPage,
+    AdminIngredientPage,
+    AdminRestaurantPage,
+    AdminUser,
+    AdminUserPage,
+    DataQualityReport,
+    KpiItem,
+    QualityItem,
+    ReconciliationItem,
+)
+from app.etl.fact_builders import reconcile
+from app.etl.kpi import compute_kpis
+from app.etl.validation import run_quality_checks
 from app.menu import service as menu
 from app.menu.models import CanonicalDish, Ingredient
 from app.menu.schemas import CanonicalDishCreate, CanonicalDishUpdate, IngredientInput
+from app.orders.models import Order
 from app.restaurants import service as restaurants
-from app.restaurants.models import Restaurant, RestaurantStatus
+from app.restaurants.models import Restaurant, RestaurantMembership, RestaurantStatus
+from app.users.models import User, UserRole
 
 
 def list_restaurants(
@@ -61,3 +79,88 @@ def save_ingredient(
 
 def delete_ingredient(db: Session, entry_id: int) -> None:
     menu.delete_catalog_entry(db, Ingredient, entry_id)
+
+
+def list_users(
+    db: Session, *, offset: int, limit: int, role: UserRole | None, q: str | None
+) -> AdminUserPage:
+    filters = []
+    if role is not None:
+        filters.append(User.role == role)
+    if q:
+        pattern = f"%{q.strip().lower()}%"
+        filters.append(
+            or_(func.lower(User.email).like(pattern), func.lower(User.full_name).like(pattern))
+        )
+    restaurants_count = (
+        select(func.count())
+        .where(RestaurantMembership.user_id == User.id)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    orders_count = (
+        select(func.count()).where(Order.user_id == User.id).correlate(User).scalar_subquery()
+    )
+    total = db.scalar(select(func.count()).select_from(User).where(*filters)) or 0
+    rows = db.execute(
+        select(User, restaurants_count, orders_count)
+        .where(*filters)
+        .order_by(User.id.desc())
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    role_counts = {r.value: 0 for r in UserRole}
+    for value, count in db.execute(select(User.role, func.count()).group_by(User.role)).all():
+        role_counts[UserRole(value).value] = count
+    return AdminUserPage(
+        items=[
+            AdminUser(
+                id=user.id,
+                email=user.email,
+                full_name=user.full_name,
+                role=user.role,
+                is_simulated=user.is_simulated,
+                created_at=user.created_at,
+                restaurant_count=restaurant_count,
+                order_count=order_count,
+            )
+            for user, restaurant_count, order_count in rows
+        ],
+        total=total,
+        offset=offset,
+        limit=limit,
+        role_counts=role_counts,
+    )
+
+
+def data_quality_report(db: Session, include_simulated: bool = False) -> DataQualityReport:
+    """Same reconciliation, quality checks and KPIs as `python -m app.etl.run_etl`."""
+    result = reconcile(db)
+    checks = run_quality_checks(db)
+    kpis = compute_kpis(db, include_simulated=include_simulated)
+    return DataQualityReport(
+        generated_at=datetime.now(UTC),
+        include_simulated=include_simulated,
+        passed=result.passed and all(c.passed for c in checks if c.severity == "error"),
+        reconciliation=[
+            ReconciliationItem(
+                name=c.name,
+                description=c.description,
+                source=float(c.source),
+                fact=float(c.fact),
+                passed=c.passed,
+            )
+            for c in result.checks
+        ],
+        quality_checks=[
+            QualityItem(
+                name=c.name,
+                description=c.description,
+                severity=c.severity,
+                violations=c.violations,
+                passed=c.passed,
+            )
+            for c in checks
+        ],
+        kpis=[KpiItem(name=k.name, description=k.description, value=k.value) for k in kpis],
+    )
