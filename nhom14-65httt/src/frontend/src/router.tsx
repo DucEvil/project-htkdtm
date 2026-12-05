@@ -27,6 +27,9 @@ import AdminRestaurantManagePage from "./pages/admin/RestaurantManagePage";
 import AdminDashboardPage from "./pages/admin/DashboardPage";
 import IngredientCatalogPage from "./pages/admin/IngredientCatalogPage";
 import DishCatalogPage from "./pages/admin/DishCatalogPage";
+import AdminUserManagePage from "./pages/admin/UserManagePage";
+import AdminDataQualityPage from "./pages/admin/DataQualityPage";
+import VendorStatsPage from "./pages/vendor/StatsPage";
 
 export default function AppRouter() {
   return (
@@ -58,6 +61,7 @@ export default function AppRouter() {
                 element={<VendorDashboardPage />}
               />
               <Route path="vendor/profile" element={<VendorProfilePage />} />
+              <Route path="vendor/stats" element={<VendorStatsPage />} />
               <Route path="vendor/orders" element={<VendorOrderManagePage />} />
               <Route
                 path="vendor/orders/:id"
@@ -80,6 +84,11 @@ export default function AppRouter() {
               <Route path="admin" element={<AccountPage />} />
               <Route path="admin/dashboard" element={<AdminDashboardPage />} />
               <Route path="admin/dishes" element={<DishCatalogPage />} />
+              <Route path="admin/users" element={<AdminUserManagePage />} />
+              <Route
+                path="admin/data-quality"
+                element={<AdminDataQualityPage />}
+              />
               <Route
                 path="admin/ingredients"
                 element={<IngredientCatalogPage />}

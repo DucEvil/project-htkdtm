@@ -120,6 +120,13 @@ function Dashboard() {
             Mở đơn hàng của quán
           </Link>
         </article>
+        <article className="vendor-menu-card">
+          <h2>Thống kê kinh doanh</h2>
+          <p>Doanh thu, tỷ lệ hoàn tất, món bán chạy và đánh giá theo ngày.</p>
+          <Link className="vendor-menu-back" to="/vendor/stats">
+            Xem thống kê quán
+          </Link>
+        </article>
       </div>
     </section>
   );

@@ -26,6 +26,7 @@ import type {
   MenuItemUpdate,
 } from "../types/menu";
 import type { OrderDetail } from "../types/order";
+import type { VendorStats, VendorStatsQuery } from "../types/insights";
 import type {
   RestaurantCreate,
   RestaurantDetail,
@@ -144,4 +145,15 @@ export function completeVendorOrder(id: number): Promise<OrderDetail> {
   return apiClient.request(`/vendor/orders/${id}/complete`, {
     method: "PATCH",
   });
+}
+
+/** Thống kê quán của chính vendor; khoảng ngày tối đa 92 ngày, mặc định 30 ngày gần nhất. */
+export function getVendorStats(
+  { from_date, to_date }: VendorStatsQuery = {},
+  { signal }: ReadOptions = {},
+): Promise<VendorStats> {
+  return apiClient.request(
+    `/vendor/stats${queryString({ from_date, to_date })}`,
+    { signal },
+  );
 }
