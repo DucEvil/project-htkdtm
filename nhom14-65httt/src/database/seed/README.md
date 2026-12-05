@@ -35,8 +35,8 @@ Theo yêu cầu nghiêm ngặt trong đề cương và đạo đức học thu�
 | `canonical_dishes.json` | 100 món Việt chuẩn hóa trích xuất từ ViFoodRec | Đang chuẩn bị |
 | `sample_restaurants.json` | 20 quán ăn mô phỏng khu vực quanh trường ĐH Thủy Lợi | Đang chuẩn bị |
 | `sample_menu_items.json` | 200 mục món ăn thực tế bán tại 20 quán ăn | Đang chuẩn bị |
-| `sample_users.json` | 30 hồ sơ người dùng thử nghiệm khai báo khẩu vị | Đang chuẩn bị |
-| `sample_orders.json` | 100 đơn hàng kiểm thử luồng trạng thái và ETL | Đang chuẩn bị |
+| `sample_users.json` | 30 hồ sơ người dùng thử nghiệm khai báo khẩu vị | Thay bằng `scripts/seed_bi_sample.py` (sinh trực tiếp vào DB) |
+| `sample_orders.json` | 100 đơn hàng kiểm thử luồng trạng thái và ETL | Thay bằng `scripts/seed_bi_sample.py` (sinh trực tiếp vào DB) |
 
 ---
 
@@ -67,6 +67,27 @@ Món mới của bộ local dùng ảnh minh họa AI theo nhóm cơm/bún/ăn v
 Để bổ sung ảnh vào món local đã tạo nhưng còn thiếu, chạy `python -m scripts.assign_menu_images` trong `src/backend/`. Lệnh sao lưu SQLite rồi chỉ cập nhật món mô phỏng thuộc namespace `local:hanoi:v1:` đang có image_url null/rỗng; giữ ảnh đã thêm và bản ghi ngoài bộ local. Chạy lại không tạo món/tài khoản hoặc ghi đè ảnh. Chưa tạo dữ liệu khẩu vị, đơn, review, sự kiện hay kết quả đánh giá AI; không sử dụng bộ này làm kết quả đánh giá thực tế.
 
 Đã bỏ ảnh thử lấy từ web, file ảnh/metadata và script thử tương ứng. 8 món bún chả local đã khôi phục ảnh AI. Seed tiếp tục dùng 8 nhóm ảnh AI ở trên; chủ quán có thể chọn file từ máy và tải lên Cloudinary qua biểu mẫu thêm/sửa món. Không tự tải lại toàn bộ ảnh seed lên Cloudinary. Cấu hình và thao tác xem [hướng dẫn cài đặt](../../../docs/HUONG_DAN_CAI_DAT.md#cấu-hình-ảnh-món-với-cloudinary).
+
+### 4.1. Dữ liệu mẫu cho ETL và Power BI
+
+```bash
+python -m scripts.seed_bi_sample            # trong src/backend; hoặc make seed-bi (Docker)
+python -m scripts.seed_bi_sample --reset    # xóa bộ mẫu BI cũ rồi sinh lại
+```
+
+Lệnh chạy được trên cả PostgreSQL và SQLite, trong một transaction. Các bước:
+1. Gọi `seed_hanoi` để bảo đảm có 14 quán, 116 món; phần đã có được giữ nguyên.
+2. Trên PostgreSQL, đẩy sequence ID lên mức lớn nhất hiện có.
+3. Sinh 30 khách `bi.khach01…30@viviet.local`, hồ sơ khẩu vị, 300 phiên trong 60 ngày gần nhất, lần gợi ý (`content_v1`, rồi A/B với `content_v2_ab`), sự kiện hiển thị, click, thêm giỏ, 100 đơn kèm lịch sử trạng thái, và đánh giá.
+
+Mọi bản ghi đều có `is_simulated = TRUE`. Có 62 đơn đặt trong 30 phút sau khi click gợi ý (được quy thuộc), 8 đơn đặt sau 35–55 phút (không quy thuộc) và 30 đơn đặt trực tiếp. 4 đơn mới nhất còn đang xử lý.
+
+Chạy lần hai mà không có `--reset` sẽ bị từ chối. `--reset` chỉ xóa namespace `bi.khach*` và dữ liệu phát sinh từ các tài khoản đó. Mật khẩu ngẫu nhiên lưu ở `.runtime/local/bi-sample-accounts-*.json`.
+
+KPI mặc định loại dữ liệu mô phỏng. Muốn xem số trên bộ mẫu thì dùng một trong các cách sau:
+- `python -m app.etl.run_etl --include-simulated` (`make etl-all`);
+- ô *Tính KPI cả dữ liệu mô phỏng* ở `/admin/data-quality`;
+- slicer *Gồm dữ liệu mô phỏng* trong Power BI.
 
 ## 5. Khảo sát thủ công quán quanh Đại học Thủy Lợi
 

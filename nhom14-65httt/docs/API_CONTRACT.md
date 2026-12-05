@@ -614,3 +614,53 @@ Query tùy chọn `from_date`, `to_date` dạng `YYYY-MM-DD`, tính theo **ngày
 - `reviews` tính đánh giá thuộc các đơn của quán được tạo trong khoảng; `average_rating` làm tròn 2 chữ số, `null` khi chưa có.
 - `daily` có đủ mọi ngày trong khoảng, ngày không có đơn trả 0.
 - Số liệu gồm cả dữ liệu mô phỏng; `simulated_orders` cho biết số đơn mô phỏng trong `total_orders`. Đây là số liệu vận hành đọc trực tiếp từ OLTP, không thay thế KPI sau ETL/BI và không phải số liệu đối soát.
+
+Frontend: trang `/vendor/stats` (tab 7/30/90 ngày, chọn khoảng ngày tùy ý, biểu đồ doanh thu theo ngày kèm bảng số liệu).
+
+## Người dùng và chất lượng dữ liệu cho admin — F.10.10
+
+| Method | Path | Quyền | Mục đích |
+|---|---|---|---|
+| GET | `/admin/users` | admin | Trang danh sách tài khoản, có lọc theo vai trò và tìm kiếm |
+| GET | `/admin/data-quality` | admin | Đối soát OLTP ↔ view BI, kiểm tra chất lượng dữ liệu, KPI |
+
+Hai endpoint chỉ đọc. Vai trò admin được đọc lại từ DB như các API admin khác; customer/vendor trả 403, thiếu token trả 401. Response có `Cache-Control: no-store`.
+
+### `GET /admin/users`
+
+Query: `offset` (≥ 0, mặc định 0), `limit` (1–100, mặc định 20), `role` (`customer` | `vendor` | `admin`), `q` (tối đa 100 ký tự, tìm không phân biệt hoa thường trong email hoặc họ tên). Sắp xếp theo `id` giảm dần (tài khoản mới nhất trước). Sai tham số trả 422.
+
+```json
+{
+  "items": [{"id": 2, "email": "vendor2@example.vn", "full_name": "Chủ quán", "role": "vendor",
+             "is_simulated": false, "created_at": "2026-11-20T00:00:00Z",
+             "restaurant_count": 1, "order_count": 0}],
+  "total": 25, "offset": 0, "limit": 20,
+  "role_counts": {"customer": 20, "vendor": 4, "admin": 1}
+}
+```
+
+`role_counts` đếm toàn hệ thống, không phụ thuộc bộ lọc. Response không bao giờ có mật khẩu băm. Chưa có API khóa tài khoản hay đổi vai trò.
+
+### `GET /admin/data-quality`
+
+Chạy cùng các truy vấn với `python -m app.etl.run_etl`. Query tùy chọn `include_simulated` (bool, mặc định `false`) tương ứng với cờ `--include-simulated`. Truy vấn được đọc từ `src/database/bi/reconciliation.sql`, `data_quality_checks.sql`, `kpi_queries.sql`.
+
+```json
+{
+  "generated_at": "2026-12-05T03:00:00Z",
+  "passed": true,
+  "include_simulated": false,
+  "reconciliation": [{"name": "order_items", "description": "Số dòng món trong đơn",
+                      "source": 2, "fact": 2, "passed": true}],
+  "quality_checks": [{"name": "order_total_mismatch", "description": "…",
+                      "severity": "error", "violations": 0, "passed": true}],
+  "kpis": [{"name": "rec_ctr", "description": "…", "value": 0.25}]
+}
+```
+
+- `passed` = mọi cặp đối soát bằng nhau **và** không quy tắc mức `error` nào có vi phạm. Quy tắc mức `warning` không làm `passed` thành `false`.
+- `quality_checks` gồm 13 quy tắc SQL và quy tắc `attribution_consistency` (quy thuộc tính bằng Python phải trùng cờ `is_rec_attributed` của view).
+- KPI loại dữ liệu mô phỏng, trừ khi `include_simulated=true`. `value` là `null` khi mẫu số bằng 0. Đối soát và quy tắc chất lượng luôn chạy trên toàn bộ dữ liệu.
+
+Frontend: `/admin/users` và `/admin/data-quality`.
