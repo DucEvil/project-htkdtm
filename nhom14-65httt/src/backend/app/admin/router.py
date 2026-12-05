@@ -1,4 +1,4 @@
-"""API quản trị quán và catalog; mọi endpoint yêu cầu vai trò admin từ DB."""
+"""API quản trị quán, catalog, người dùng và chất lượng dữ liệu; yêu cầu vai trò admin từ DB."""
 
 from typing import Annotated
 
@@ -6,7 +6,13 @@ from fastapi import APIRouter, Depends, Path, Query, Response
 from sqlalchemy.orm import Session
 
 from app.admin import service
-from app.admin.schemas import AdminCanonicalDishPage, AdminIngredientPage, AdminRestaurantPage
+from app.admin.schemas import (
+    AdminCanonicalDishPage,
+    AdminIngredientPage,
+    AdminRestaurantPage,
+    AdminUserPage,
+    DataQualityReport,
+)
 from app.auth.dependencies import require_role
 from app.database import get_db
 from app.menu.schemas import (
@@ -91,3 +97,22 @@ def update_ingredient(entry_id: EntryId, payload: IngredientInput, db: Database)
 def delete_ingredient(entry_id: EntryId, db: Database):
     service.delete_ingredient(db, entry_id)
     return Response(status_code=204)
+
+
+@router.get("/users", response_model=AdminUserPage)
+def users(
+    db: Database,
+    response: Response,
+    offset: Offset = 0,
+    limit: Limit = 20,
+    role: UserRole | None = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+):
+    response.headers["Cache-Control"] = "no-store"
+    return service.list_users(db, offset=offset, limit=limit, role=role, q=q)
+
+
+@router.get("/data-quality", response_model=DataQualityReport)
+def data_quality(db: Database, response: Response, include_simulated: bool = False):
+    response.headers["Cache-Control"] = "no-store"
+    return service.data_quality_report(db, include_simulated=include_simulated)
