@@ -1,21 +1,71 @@
-"""Print BI reconciliation for the migration-backed views."""
+"""Validate the BI layer: reconciliation, data quality and KPI summary.
+
+Usage: ``python -m app.etl.run_etl [--include-simulated]`` (or ``make etl``).
+Exits 1 when a reconciliation pair differs or an error-level quality check has
+violations. The BI layer is made of views (revisions 003/004), so there is nothing
+to load and the command is idempotent. KPIs exclude simulated data unless
+``--include-simulated`` is given.
+"""
+
+import argparse
+import sys
 
 from app.database import SessionLocal
 from app.etl.fact_builders import reconcile
-from app.etl.validation import validate_reconciliation
+from app.etl.kpi import compute_kpis
+from app.etl.validation import run_quality_checks, validate_quality, validate_reconciliation
 
 
-def main() -> None:
+def _format_kpi(name: str, value: float | None) -> str:
+    if value is None:
+        return "n/a"
+    if name in {"completed_revenue", "average_order_value"}:
+        return f"{value:,.0f} đ"
+    if name == "average_rating":
+        return f"{value:.2f}"
+    return f"{value:.2%}"
+
+
+def main(argv: list[str] | tuple[str, ...] = ()) -> int:
+    parser = argparse.ArgumentParser(description="Kiểm tra lớp BI")
+    parser.add_argument(
+        "--include-simulated",
+        action="store_true",
+        help="Tính KPI trên cả dữ liệu mô phỏng (is_simulated = TRUE).",
+    )
+    args = parser.parse_args(list(argv))
     with SessionLocal() as db:
         result = reconcile(db)
-        validate_reconciliation(result)
-        print(
-            "BI reconciliation PASS "
-            f"(orders={result.source_orders}, "
-            f"order_items={result.fact_order_items}, "
-            f"impressions={result.fact_impressions})"
-        )
+        quality = run_quality_checks(db)
+        kpis = compute_kpis(db, include_simulated=args.include_simulated)
+
+    print("== Đối soát OLTP ↔ view BI")
+    for check in result.checks:
+        mark = "PASS" if check.passed else "FAIL"
+        print(f"  [{mark}] {check.name}: nguồn={check.source} fact={check.fact}")
+
+    print("== Chất lượng dữ liệu")
+    for check in quality:
+        mark = "PASS" if check.passed else check.severity.upper()
+        print(f"  [{mark}] {check.name}: {check.violations} — {check.description}")
+
+    scope = "gồm cả dữ liệu mô phỏng" if args.include_simulated else "loại dữ liệu mô phỏng"
+    print(f"== KPI ({scope})")
+    for kpi in kpis:
+        print(f"  {kpi.name}: {_format_kpi(kpi.name, kpi.value)} — {kpi.description}")
+
+    errors = []
+    for validate, arg in ((validate_reconciliation, result), (validate_quality, quality)):
+        try:
+            validate(arg)
+        except RuntimeError as exc:
+            errors.append(str(exc))
+    if errors:
+        print("ETL FAIL: " + "; ".join(errors), file=sys.stderr)
+        return 1
+    print("ETL PASS")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))
