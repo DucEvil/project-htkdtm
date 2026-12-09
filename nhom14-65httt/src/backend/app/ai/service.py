@@ -43,7 +43,7 @@ from app.ai.schemas import (
 )
 from app.ai.scorer import RecommendationScorer, ScoredCandidate, compute_distance_score
 from app.menu.models import CanonicalDish, MenuItem, MenuItemIngredient
-from app.orders.models import OrderItem
+from app.orders.models import Order, OrderItem, OrderStatus
 from app.preferences.models import Preference
 from app.restaurants import service as restaurant_service
 from app.restaurants.models import Restaurant, RestaurantStatus
@@ -97,7 +97,9 @@ class RecommendationService:
         total_after_filter = len(filtered)
 
         # 4. Chuẩn hóa candidate dict cho Scorer / Baseline
-        popularity_map = self._load_popularity_counts(db)
+        popularity_map = (
+            self._load_popularity_counts(db) if not is_personalized and filtered else {}
+        )
         flat_candidates = self._flatten_candidates(filtered, popularity_map)
 
         # 5. Chấm điểm, đa dạng hóa & giải thích
@@ -142,7 +144,7 @@ class RecommendationService:
                 recommended_items.append(self._to_schema(rank=rank_idx, cand=cand, reasons=reasons))
         else:
             baseline_res = BaselineRecommender.recommend(flat_candidates, top_k=top_k)
-            note = "Chưa có hồ sơ khẩu vị cá nhân, đang hiển thị món phổ biến gần bạn."
+            note = "Chưa có hồ sơ khẩu vị cá nhân, đang gợi ý các món phù hợp gần bạn."
             if baseline_res.note and total_after_filter < top_k:
                 note = f"{note} {baseline_res.note}"
 
@@ -255,23 +257,32 @@ class RecommendationService:
 
     @staticmethod
     def _load_popularity_counts(db: Session) -> dict[int, tuple[int, int]]:
-        """Trả về map {menu_item_id: (order_count, view_count)}."""
+        """Trả về map {menu_item_id: (order_count, view_count)} từ dữ liệu thật hợp lệ.
+
+        - order_count: tổng số lượng mua từ đơn hàng hoàn tất (COMPLETED) không mô phỏng.
+        - view_count: tổng lượt tương tác CLICK / ADD_TO_CART không mô phỏng có menu_item_id.
+        """
         order_rows = db.execute(
-            select(OrderItem.menu_item_id, func.coalesce(func.sum(OrderItem.quantity), 0)).group_by(
-                OrderItem.menu_item_id
+            select(OrderItem.menu_item_id, func.coalesce(func.sum(OrderItem.quantity), 0))
+            .join(Order, OrderItem.order_id == Order.id)
+            .where(
+                Order.status == OrderStatus.COMPLETED,
+                Order.is_simulated.is_(False),
             )
+            .group_by(OrderItem.menu_item_id)
         ).all()
-        orders_by_item = {row[0]: int(row[1]) for row in order_rows}
+        orders_by_item = {int(row[0]): int(row[1]) for row in order_rows}
 
         click_rows = db.execute(
             select(InteractionEvent.menu_item_id, func.count(InteractionEvent.event_id))
             .where(
                 InteractionEvent.menu_item_id.is_not(None),
                 InteractionEvent.event_type.in_([EventType.CLICK, EventType.ADD_TO_CART]),
+                InteractionEvent.is_simulated.is_(False),
             )
             .group_by(InteractionEvent.menu_item_id)
         ).all()
-        clicks_by_item = {row[0]: int(row[1]) for row in click_rows}
+        clicks_by_item = {int(row[0]): int(row[1]) for row in click_rows}
 
         all_ids = set(orders_by_item) | set(clicks_by_item)
         return {mid: (orders_by_item.get(mid, 0), clicks_by_item.get(mid, 0)) for mid in all_ids}
@@ -345,10 +356,14 @@ class RecommendationService:
     @staticmethod
     def _cold_start_reasons(item: dict, dist_km: float) -> list[str]:
         reasons: list[str] = []
-        if item.get("order_count", 0) > 0:
-            reasons.append("Món ăn được nhiều khách hàng đặt gần đây.")
+        order_count = int(item.get("order_count", 0) or 0)
+        view_count = int(item.get("view_count", 0) or 0)
+        if order_count > 0:
+            reasons.append("Món ăn đã có lượt mua hoàn tất.")
+        elif view_count > 0:
+            reasons.append("Món ăn đã có lượt tương tác.")
         else:
-            reasons.append("Món ăn phổ biến trong khu vực của bạn.")
+            reasons.append("Món ăn phù hợp với phạm vi tìm kiếm của bạn.")
         if dist_km < 0.5:
             reasons.append(f"Rất gần bạn – chỉ cách khoảng {int(dist_km * 1000)} mét.")
         else:

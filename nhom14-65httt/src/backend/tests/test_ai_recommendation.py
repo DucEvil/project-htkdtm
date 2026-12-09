@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.baseline import BaselineRecommender
 from app.ai.candidate_filter import CandidateFilter
 from app.ai.config import DEFAULT_TOP_K, MAX_TOP_K
 from app.ai.explainer import Explainer
@@ -28,9 +29,11 @@ from app.ai.scorer import RecommendationScorer, ScoredCandidate, compute_distanc
 from app.ai.service import RecommendationService
 from app.auth.utils import create_token
 from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient
+from app.orders.models import Order, OrderItem, OrderStatus
 from app.preferences.models import Preference
 from app.restaurants.models import Restaurant
 from app.tracking.models import (
+    EventType,
     InteractionEvent,
     RecommendationImpression,
     RecommendationRequest,
@@ -1450,4 +1453,580 @@ def test_http_all_candidates_excluded_by_avoidance_returns_empty_without_relaxat
     assert body["algorithm_version"] == "content_v1"
     assert body["total_candidates_after_filter"] == 0
     assert body["items"] == []
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+# ---------------------------------------------------------------------------
+# BIZ-11: Recommendation Popularity Scoring & Aggregation Correctness
+# ---------------------------------------------------------------------------
+
+
+def _seed_order_with_items(
+    db: Session,
+    *,
+    status: OrderStatus,
+    items: list[tuple[int, int, int]],
+    is_simulated: bool = False,
+    user_id: int = 1,
+    restaurant_id: int = 1,
+) -> Order:
+    """Create a valid Order + OrderItem rows satisfying all DB/ORM constraints."""
+    total = sum(qty * price for _mid, qty, price in items)
+    order = Order(
+        user_id=user_id,
+        restaurant_id=restaurant_id,
+        status=status,
+        total=total,
+        delivery_address="123 Phố Huế, Hai Bà Trưng, Hà Nội",
+        latitude=21.0,
+        longitude=105.0,
+        session_id=uuid4(),
+        idempotency_key=uuid4(),
+        payload_hash="a" * 64,
+        is_simulated=is_simulated,
+        created_at=datetime.now(UTC),
+    )
+    db.add(order)
+    db.flush()
+    for mid, qty, price in items:
+        db.add(
+            OrderItem(
+                order_id=order.id,
+                menu_item_id=mid,
+                quantity=qty,
+                snapshot_price=price,
+                snapshot_name=f"Món {mid}",
+            )
+        )
+    db.flush()
+    return order
+
+
+def _seed_request_with_impressions(
+    db: Session,
+    *,
+    menu_item_ids: list[int],
+    user_id: int = 1,
+    is_simulated: bool = False,
+) -> RecommendationRequest:
+    """Create a RecommendationRequest and up to 5 impressions for FK-backed events."""
+    req = RecommendationRequest(
+        id=uuid4(),
+        user_id=user_id,
+        session_id=uuid4(),
+        algorithm_version="explore_v1",
+        is_simulated=is_simulated,
+    )
+    db.add(req)
+    db.flush()
+    for rank, mid in enumerate(menu_item_ids[:5], start=1):
+        db.add(
+            RecommendationImpression(
+                request_id=req.id,
+                menu_item_id=mid,
+                rank=rank,
+                is_simulated=is_simulated,
+            )
+        )
+    db.flush()
+    return req
+
+
+def _seed_interaction(
+    db: Session,
+    *,
+    event_type: EventType,
+    menu_item_id: int | None = None,
+    request: RecommendationRequest | None = None,
+    is_simulated: bool = False,
+    user_id: int = 1,
+    value: int | None = None,
+) -> InteractionEvent:
+    """Create a valid InteractionEvent satisfying context/feedback constraints."""
+    event = InteractionEvent(
+        event_id=uuid4(),
+        user_id=user_id,
+        session_id=request.session_id if request is not None else uuid4(),
+        event_type=event_type,
+        request_id=request.id if request is not None else None,
+        menu_item_id=menu_item_id,
+        value=value,
+        occurred_at=datetime.now(UTC),
+        is_simulated=is_simulated,
+    )
+    db.add(event)
+    db.flush()
+    return event
+
+
+@pytest.fixture
+def popularity_api(restaurant_api):
+    """Seed 6 eligible MenuItems (incl. 1 simulated catalog item) + 1 unavailable item."""
+    client, engine = restaurant_api
+    with Session(engine) as db:
+        specs = [
+            (601, "Phở bò đặc biệt", True, False),
+            (602, "Bún chả Hà Nội", True, False),
+            (603, "Bún bò Huế", True, False),
+            (604, "Cơm tấm sườn", True, False),
+            (605, "Mì Quảng mô phỏng", True, True),  # simulated catalog item, still eligible
+            (606, "Cháo sườn", True, False),
+            (607, "Bánh cuốn tạm ngưng", False, False),  # unavailable -> filtered out
+        ]
+        for mid, name, is_available, is_sim_catalog in specs:
+            db.add(
+                CanonicalDish(
+                    id=mid,
+                    name=name,
+                    region="Bắc",
+                    spice_level=1,
+                    method="nước",
+                    ingredients=["thịt bò", "hành lá"],
+                )
+            )
+            db.flush()
+            db.add(
+                MenuItem(
+                    id=mid,
+                    restaurant_id=1,
+                    canonical_dish_id=mid,
+                    name=name,
+                    price=45000,
+                    is_available=is_available,
+                    is_simulated=is_sim_catalog,
+                    ingredients_verified=False,
+                )
+            )
+        db.commit()
+    return client, engine
+
+
+def test_load_popularity_counts_sums_completed_non_simulated_order_quantities(popularity_api):
+    _client, engine = popularity_api
+    with Session(engine) as db:
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 2, 45000)])
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 3, 45000)])
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(602, 4, 45000)])
+        db.commit()
+
+        counts = RecommendationService._load_popularity_counts(db)
+        assert counts == {601: (5, 0), 602: (4, 0)}
+
+
+def test_load_popularity_counts_excludes_all_non_completed_order_statuses(popularity_api):
+    _client, engine = popularity_api
+    non_completed_statuses = [
+        OrderStatus.PENDING,
+        OrderStatus.CONFIRMED,
+        OrderStatus.PREPARING,
+        OrderStatus.DELIVERING,
+        OrderStatus.CANCELLED,
+        OrderStatus.REJECTED,
+    ]
+    with Session(engine) as db:
+        for order_status in non_completed_statuses:
+            _seed_order_with_items(db, status=order_status, items=[(602, 10, 45000)])
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 1, 45000)])
+        db.commit()
+
+        counts = RecommendationService._load_popularity_counts(db)
+        assert counts == {601: (1, 0)}
+        assert 602 not in counts
+
+
+def test_load_popularity_counts_excludes_simulated_completed_orders(popularity_api):
+    _client, engine = popularity_api
+    with Session(engine) as db:
+        _seed_order_with_items(
+            db, status=OrderStatus.COMPLETED, items=[(601, 2, 45000)], is_simulated=False
+        )
+        _seed_order_with_items(
+            db, status=OrderStatus.COMPLETED, items=[(601, 20, 45000)], is_simulated=True
+        )
+        _seed_order_with_items(
+            db, status=OrderStatus.COMPLETED, items=[(602, 15, 45000)], is_simulated=True
+        )
+        db.commit()
+
+        counts = RecommendationService._load_popularity_counts(db)
+        assert counts == {601: (2, 0)}
+        assert 602 not in counts
+
+
+def test_load_popularity_counts_filters_interaction_events_strictly(popularity_api):
+    _client, engine = popularity_api
+    with Session(engine) as db:
+        req_real = _seed_request_with_impressions(db, menu_item_ids=[601, 602], is_simulated=False)
+        req_sim = _seed_request_with_impressions(db, menu_item_ids=[601, 602], is_simulated=True)
+
+        # Valid counted events for 601: 2 real CLICK + 1 real ADD_TO_CART = 3
+        _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=601, request=req_real)
+        _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=601, request=req_real)
+        _seed_interaction(db, event_type=EventType.ADD_TO_CART, menu_item_id=601)
+
+        # Excluded events for 601: IMPRESSION, FEEDBACK, simulated CLICK/ADD_TO_CART
+        _seed_interaction(db, event_type=EventType.IMPRESSION, menu_item_id=601, request=req_real)
+        _seed_interaction(
+            db, event_type=EventType.FEEDBACK, menu_item_id=601, request=req_real, value=1
+        )
+        _seed_interaction(
+            db,
+            event_type=EventType.CLICK,
+            menu_item_id=601,
+            request=req_sim,
+            is_simulated=True,
+        )
+        _seed_interaction(
+            db,
+            event_type=EventType.ADD_TO_CART,
+            menu_item_id=601,
+            is_simulated=True,
+        )
+
+        # Excluded-only events for 602
+        _seed_interaction(db, event_type=EventType.IMPRESSION, menu_item_id=602, request=req_real)
+        _seed_interaction(
+            db, event_type=EventType.FEEDBACK, menu_item_id=602, request=req_real, value=0
+        )
+        _seed_interaction(
+            db,
+            event_type=EventType.CLICK,
+            menu_item_id=602,
+            request=req_sim,
+            is_simulated=True,
+        )
+        _seed_interaction(db, event_type=EventType.ADD_TO_CART, menu_item_id=602, is_simulated=True)
+
+        # Session-level events with menu_item_id=None (real and simulated)
+        _seed_interaction(db, event_type=EventType.SESSION_START, is_simulated=False)
+        _seed_interaction(db, event_type=EventType.SESSION_END, is_simulated=True)
+        db.commit()
+
+        counts = RecommendationService._load_popularity_counts(db)
+        assert counts == {601: (0, 3)}
+        assert 602 not in counts
+
+
+def test_load_popularity_counts_union_and_zero_fallback_in_flatten(popularity_api):
+    _client, engine = popularity_api
+    with Session(engine) as db:
+        req = _seed_request_with_impressions(db, menu_item_ids=[601, 603, 604])
+        # 601: both orders and interactions
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 3, 45000)])
+        _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=601, request=req)
+        _seed_interaction(db, event_type=EventType.ADD_TO_CART, menu_item_id=601)
+        # 602: orders only
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(602, 4, 45000)])
+        # 603: interactions only
+        _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=603, request=req)
+        _seed_interaction(db, event_type=EventType.ADD_TO_CART, menu_item_id=603)
+        # 604: excluded-only history
+        _seed_order_with_items(db, status=OrderStatus.CANCELLED, items=[(604, 8, 45000)])
+        _seed_interaction(
+            db, event_type=EventType.CLICK, menu_item_id=604, request=req, is_simulated=True
+        )
+        db.commit()
+
+        counts = RecommendationService._load_popularity_counts(db)
+        assert counts == {601: (3, 2), 602: (4, 0), 603: (0, 2)}
+
+        context = RecommendationService._load_menu_context(db)
+        filtered = CandidateFilter.filter_candidates(
+            context, user_lat=21.0, user_lng=105.0, max_radius_km=5.0
+        )
+        flattened = {
+            c["menu_item_id"]: (c["order_count"], c["view_count"])
+            for c in RecommendationService._flatten_candidates(filtered, counts)
+        }
+        assert flattened[601] == (3, 2)
+        assert flattened[602] == (4, 0)
+        assert flattened[603] == (0, 2)
+        assert flattened[604] == (0, 0)
+        assert flattened[606] == (0, 0)
+
+
+def test_load_popularity_counts_has_no_join_fan_out(popularity_api):
+    _client, engine = popularity_api
+    with Session(engine) as db:
+        req = _seed_request_with_impressions(db, menu_item_ids=[601])
+        # 3 completed orders with quantities 2 + 3 + 4 = 9
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 2, 45000)])
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 3, 45000)])
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 4, 45000)])
+        # 4 real interactions (2 CLICK + 2 ADD_TO_CART)
+        _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=601, request=req)
+        _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=601, request=req)
+        _seed_interaction(db, event_type=EventType.ADD_TO_CART, menu_item_id=601)
+        _seed_interaction(db, event_type=EventType.ADD_TO_CART, menu_item_id=601)
+        db.commit()
+
+        counts = RecommendationService._load_popularity_counts(db)
+        # No fan-out: must be (9, 4), not (36, 12)
+        assert counts == {601: (9, 4)}
+
+
+def test_baseline_ranking_orders_by_real_completed_quantity_interactions_and_id(popularity_api):
+    _client, engine = popularity_api
+    with Session(engine) as db:
+        req = _seed_request_with_impressions(db, menu_item_ids=[603, 604])
+        # 601: 7 real completed (3 + 4)
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 3, 45000)])
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 4, 45000)])
+        # 602: 3 real completed + 50 cancelled + 40 simulated completed
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(602, 3, 45000)])
+        _seed_order_with_items(db, status=OrderStatus.CANCELLED, items=[(602, 50, 45000)])
+        _seed_order_with_items(
+            db, status=OrderStatus.COMPLETED, items=[(602, 40, 45000)], is_simulated=True
+        )
+        # 603 & 604: 0 orders, 2 real interactions each -> tiebreak menu_item_id ASC
+        for mid in (603, 604):
+            _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=mid, request=req)
+            _seed_interaction(db, event_type=EventType.ADD_TO_CART, menu_item_id=mid)
+        # 605: 0 real orders/interactions, 99 simulated completed -> stays last
+        _seed_order_with_items(
+            db, status=OrderStatus.COMPLETED, items=[(605, 99, 45000)], is_simulated=True
+        )
+        db.commit()
+
+        counts = RecommendationService._load_popularity_counts(db)
+        context = RecommendationService._load_menu_context(db)
+        filtered = CandidateFilter.filter_candidates(
+            context, user_lat=21.0, user_lng=105.0, max_radius_km=5.0
+        )
+        # Feed candidates in reverse ID order to rule out input-order bias
+        flat_reversed = sorted(
+            RecommendationService._flatten_candidates(filtered, counts),
+            key=lambda c: -c["menu_item_id"],
+        )
+        res = BaselineRecommender.recommend(flat_reversed, top_k=5)
+        assert [c["menu_item_id"] for c in res.items] == [601, 602, 603, 604, 605]
+
+
+def test_baseline_ranking_interaction_tiebreak_when_order_counts_equal(popularity_api):
+    _client, engine = popularity_api
+    with Session(engine) as db:
+        req = _seed_request_with_impressions(db, menu_item_ids=[601, 602, 603])
+        for mid in (601, 602, 603):
+            _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(mid, 2, 45000)])
+        # 601: 1 click; 602 & 603: 3 interactions each
+        _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=601, request=req)
+        for mid in (602, 603):
+            _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=mid, request=req)
+            _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=mid, request=req)
+            _seed_interaction(db, event_type=EventType.ADD_TO_CART, menu_item_id=mid)
+        db.commit()
+
+        counts = RecommendationService._load_popularity_counts(db)
+        candidates = [
+            {"menu_item_id": mid, "order_count": counts[mid][0], "view_count": counts[mid][1]}
+            for mid in (603, 602, 601)
+        ]
+        res = BaselineRecommender.recommend(candidates, top_k=3)
+        assert [c["menu_item_id"] for c in res.items] == [602, 603, 601]
+
+
+def test_http_cold_start_ranking_excludes_fake_popularity_and_respects_hard_filter(popularity_api):
+    client, engine = popularity_api
+    with Session(engine) as db:
+        req_real = _seed_request_with_impressions(db, menu_item_ids=[603, 604], is_simulated=False)
+        req_sim = _seed_request_with_impressions(db, menu_item_ids=[604, 605], is_simulated=True)
+
+        # 607 is unavailable -> must NOT appear despite 50 real completed orders
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(607, 50, 45000)])
+        # 601: 6 real completed (2 + 4) -> Rank 1
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 2, 45000)])
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(601, 4, 45000)])
+        # 602: 2 real completed + 20 cancelled + 20 simulated -> Rank 2
+        _seed_order_with_items(db, status=OrderStatus.COMPLETED, items=[(602, 2, 45000)])
+        _seed_order_with_items(db, status=OrderStatus.CANCELLED, items=[(602, 20, 45000)])
+        _seed_order_with_items(
+            db, status=OrderStatus.COMPLETED, items=[(602, 20, 45000)], is_simulated=True
+        )
+        # 603: 0 real orders + 3 real interactions -> Rank 3
+        _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=603, request=req_real)
+        _seed_interaction(db, event_type=EventType.CLICK, menu_item_id=603, request=req_real)
+        _seed_interaction(db, event_type=EventType.ADD_TO_CART, menu_item_id=603)
+        # 604: 0 real orders + 1 real interaction + 5 simulated clicks -> Rank 4
+        _seed_interaction(db, event_type=EventType.ADD_TO_CART, menu_item_id=604)
+        for _ in range(5):
+            _seed_interaction(
+                db,
+                event_type=EventType.CLICK,
+                menu_item_id=604,
+                request=req_sim,
+                is_simulated=True,
+            )
+        # 605 (simulated catalog item): 0 real orders/interactions, 30 simulated orders -> Rank 5
+        _seed_order_with_items(
+            db, status=OrderStatus.COMPLETED, items=[(605, 30, 45000)], is_simulated=True
+        )
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["algorithm_version"] == "explore_v1"
+    assert body["is_personalized"] is False
+    assert body["total_candidates_after_filter"] == 6
+    assert len(body["items"]) == 5
+    assert [item["menu_item_id"] for item in body["items"]] == [601, 602, 603, 604, 605]
+    assert 607 not in [item["menu_item_id"] for item in body["items"]]
+    assert body["note"] == "Chưa có hồ sơ khẩu vị cá nhân, đang gợi ý các món phù hợp gần bạn."
+    assert "phổ biến" not in body["note"].lower()
+
+    by_id = {item["menu_item_id"]: item for item in body["items"]}
+    for item in body["items"]:
+        assert item["score"] == item["distance_score"]
+        for reason in item["reasons"]:
+            assert "nhiều khách hàng" not in reason.lower()
+            assert "gần đây" not in reason.lower()
+            assert "phổ biến" not in reason.lower()
+
+    assert by_id[601]["reasons"][0] == "Món ăn đã có lượt mua hoàn tất."
+    assert by_id[602]["reasons"][0] == "Món ăn đã có lượt mua hoàn tất."
+    assert by_id[603]["reasons"][0] == "Món ăn đã có lượt tương tác."
+    assert by_id[604]["reasons"][0] == "Món ăn đã có lượt tương tác."
+    assert by_id[605]["reasons"][0] == "Món ăn phù hợp với phạm vi tìm kiếm của bạn."
+
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+def test_http_personalized_skips_popularity_query(popularity_api, monkeypatch):
+    client, engine = popularity_api
+    with Session(engine) as db:
+        db.add(
+            Preference(
+                user_id=1,
+                regions=["Bắc"],
+                spice_level=1,
+                liked_ingredients=["thịt bò"],
+                avoided_ingredients=[],
+                exploration_level=1,
+            )
+        )
+        db.commit()
+
+    calls = 0
+
+    def _spy_load_popularity(_db: Session) -> dict[int, tuple[int, int]]:
+        nonlocal calls
+        calls += 1
+        return {}
+
+    monkeypatch.setattr(RecommendationService, "_load_popularity_counts", _spy_load_popularity)
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["algorithm_version"] == "content_v1"
+    assert body["is_personalized"] is True
+    assert len(body["items"]) == 5
+    assert calls == 0
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+def test_http_cold_start_empty_pool_skips_popularity_query(popularity_api, monkeypatch):
+    client, engine = popularity_api
+    calls = 0
+
+    def _spy_load_popularity(_db: Session) -> dict[int, tuple[int, int]]:
+        nonlocal calls
+        calls += 1
+        return {}
+
+    monkeypatch.setattr(RecommendationService, "_load_popularity_counts", _spy_load_popularity)
+
+    session_id = str(uuid4())
+    # Coordinates far from Hanoi restaurant (21.0, 105.0) -> empty filtered candidate pool
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={
+            "latitude": 10.77,
+            "longitude": 106.70,
+            "radius_km": 1.0,
+            "session_id": session_id,
+            "top_k": 5,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["algorithm_version"] == "explore_v1"
+    assert body["is_personalized"] is False
+    assert body["total_candidates_after_filter"] == 0
+    assert body["items"] == []
+    assert calls == 0
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+@pytest.mark.parametrize(
+    ("order_count", "view_count", "dist_km", "expected_first", "expected_distance"),
+    [
+        (
+            3,
+            0,
+            0.2,
+            "Món ăn đã có lượt mua hoàn tất.",
+            "Rất gần bạn – chỉ cách khoảng 200 mét.",
+        ),
+        (
+            0,
+            2,
+            1.4,
+            "Món ăn đã có lượt tương tác.",
+            "Cách bạn khoảng 1.4 km – trong vùng giao hàng.",
+        ),
+        (
+            0,
+            0,
+            0.45,
+            "Món ăn phù hợp với phạm vi tìm kiếm của bạn.",
+            "Rất gần bạn – chỉ cách khoảng 450 mét.",
+        ),
+    ],
+)
+def test_cold_start_reasons_reflect_actual_history_and_preserve_distance(
+    order_count, view_count, dist_km, expected_first, expected_distance
+):
+    reasons = RecommendationService._cold_start_reasons(
+        {"order_count": order_count, "view_count": view_count}, dist_km
+    )
+    assert reasons == [expected_first, expected_distance]
+    for reason in reasons:
+        assert "nhiều khách hàng" not in reason.lower()
+        assert "gần đây" not in reason.lower()
+        assert "phổ biến" not in reason.lower()
+
+
+def test_http_cold_start_zero_history_returns_neutral_reasons_and_note(popularity_api):
+    client, engine = popularity_api
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["algorithm_version"] == "explore_v1"
+    assert body["is_personalized"] is False
+    assert [item["menu_item_id"] for item in body["items"]] == [601, 602, 603, 604, 605]
+    assert body["note"] == "Chưa có hồ sơ khẩu vị cá nhân, đang gợi ý các món phù hợp gần bạn."
+    assert "phổ biến" not in body["note"].lower()
+    for item in body["items"]:
+        assert item["reasons"][0] == "Món ăn phù hợp với phạm vi tìm kiếm của bạn."
+        for reason in item["reasons"]:
+            assert "nhiều khách hàng" not in reason.lower()
+            assert "gần đây" not in reason.lower()
+            assert "phổ biến" not in reason.lower()
     _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
