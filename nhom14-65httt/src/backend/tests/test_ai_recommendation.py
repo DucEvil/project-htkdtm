@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import math
 import unicodedata
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from types import SimpleNamespace
 from uuid import UUID, uuid4
 
@@ -22,11 +23,12 @@ from app.ai.schemas import (
     RecommendationResponseSchema,
     RecommendedItemSchema,
 )
-from app.ai.scorer import RecommendationScorer, ScoredCandidate
+from app.ai.scorer import RecommendationScorer, ScoredCandidate, compute_distance_score
 from app.ai.service import RecommendationService
 from app.auth.utils import create_token
 from app.menu.models import CanonicalDish, MenuItem
 from app.preferences.models import Preference
+from app.restaurants.models import Restaurant
 from app.tracking.models import (
     InteractionEvent,
     RecommendationImpression,
@@ -716,3 +718,345 @@ def test_save_tracking_rejects_invalid_internal_invariants_before_db_writes(
     with Session(engine) as verify_db:
         assert verify_db.get(RecommendationRequest, req_id) is not None
         assert verify_db.scalars(select(RecommendationImpression)).all() == []
+
+
+@pytest.mark.parametrize(
+    ("distance_km", "radius_km", "expected"),
+    [
+        (0.0, 5.0, 1.0),
+        (1.0, 5.0, 0.8),
+        (2.5, 5.0, 0.5),
+        (5.0, 5.0, 0.0),
+        (6.0, 5.0, 0.0),
+        (6.0, 10.0, 0.4),
+        (8.0, 10.0, 0.2),
+        (1.5, 2.0, 0.25),
+        (25.0, 50.0, 0.5),
+        (0.05, 0.1, 0.5),
+    ],
+)
+def test_compute_distance_score_scales_with_actual_radius(distance_km, radius_km, expected):
+    assert compute_distance_score(distance_km, radius_km) == pytest.approx(expected, abs=1e-9)
+
+
+def test_compute_distance_score_default_radius_compatibility():
+    assert compute_distance_score(1.0) == pytest.approx(0.8, abs=1e-9)
+    assert RecommendationScorer._compute_distance_score(1.0) == pytest.approx(0.8, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("distance_km", "radius_km"),
+    [
+        (1.0, 0.0),
+        (1.0, -5.0),
+        (1.0, math.nan),
+        (1.0, math.inf),
+        (1.0, -math.inf),
+        (-0.1, 5.0),
+        (math.nan, 5.0),
+        (math.inf, 5.0),
+    ],
+)
+def test_compute_distance_score_rejects_invalid_numeric_inputs(distance_km, radius_km):
+    with pytest.raises(ValueError):
+        compute_distance_score(distance_km, radius_km)
+
+
+def test_scorer_propagates_custom_radius_and_breaks_distance_ties_above_5km():
+    scorer = RecommendationScorer()
+    # Put farther candidate BEFORE closer candidate to rule out input-order bias
+    candidates = [
+        {
+            "menu_item_id": 301,
+            "restaurant_id": 21,
+            "canonical_dish_id": 1,
+            "dish_name": "Phở xa 8km",
+            "price": 45000,
+            "distance_km": 8.0,
+            "region": "Bắc",
+            "spiciness_level": 0,
+            "ingredients": [],
+            "restaurant_name": "Quán 8km",
+        },
+        {
+            "menu_item_id": 302,
+            "restaurant_id": 22,
+            "canonical_dish_id": 2,
+            "dish_name": "Phở gần 6km",
+            "price": 45000,
+            "distance_km": 6.0,
+            "region": "Bắc",
+            "spiciness_level": 0,
+            "ingredients": [],
+            "restaurant_name": "Quán 6km",
+        },
+    ]
+    user_pref = {"regions": ["Bắc"], "spice_level": 0, "liked_ingredients": []}
+
+    scored = scorer.score_candidates(candidates, user_pref, feedback_map={}, radius_km=10.0)
+    assert [item.menu_item_id for item in scored] == [302, 301]
+
+    closer, farther = scored
+    assert closer.distance_score == pytest.approx(0.4, abs=1e-4)
+    assert farther.distance_score == pytest.approx(0.2, abs=1e-4)
+    assert closer.total_score == pytest.approx(round((0.70 * 1.0 + 0.20 * 0.4) / 0.90, 4), abs=1e-4)
+    assert farther.total_score == pytest.approx(
+        round((0.70 * 1.0 + 0.20 * 0.2) / 0.90, 4), abs=1e-4
+    )
+    assert closer.total_score > farther.total_score
+
+
+def test_scorer_preserves_feedback_weighted_formula_with_custom_radius():
+    scorer = RecommendationScorer()
+    candidates = [
+        {
+            "menu_item_id": 303,
+            "restaurant_id": 23,
+            "canonical_dish_id": 1,
+            "dish_name": "Phở có feedback",
+            "price": 45000,
+            "distance_km": 6.0,
+            "region": "Bắc",
+            "spiciness_level": 0,
+            "ingredients": [],
+            "restaurant_name": "Quán Feedback",
+        }
+    ]
+    user_pref = {"regions": ["Bắc"], "spice_level": 0, "liked_ingredients": []}
+    scored = scorer.score_candidates(candidates, user_pref, {1: 0.5}, radius_km=10.0)
+    assert len(scored) == 1
+    item = scored[0]
+    assert item.similarity_score == pytest.approx(1.0, abs=1e-4)
+    assert item.distance_score == pytest.approx(0.4, abs=1e-4)
+    assert item.feedback_score == pytest.approx(0.5, abs=1e-4)
+    assert item.total_score == pytest.approx(
+        round(0.70 * 1.0 + 0.20 * 0.4 + 0.10 * 0.5, 4), abs=1e-4
+    )
+
+
+@pytest.fixture
+def distance_recommendation_api(restaurant_api):
+    """Fixture with non-zero-distance restaurants (~1.5 km and ~6.0 km from (21.0, 105.0))."""
+    client, engine = restaurant_api
+    with Session(engine) as db:
+        db.add_all(
+            [
+                Restaurant(
+                    id=101,
+                    name="Quán Gần 1.5km",
+                    address="Hà Nội",
+                    latitude=21.0135,
+                    longitude=105.0,
+                    delivery_radius_km=15.0,
+                    status="approved",
+                    opens_at=time(8),
+                    closes_at=time(22),
+                    accepting_orders=True,
+                ),
+                Restaurant(
+                    id=102,
+                    name="Quán Xa 6km",
+                    address="Hà Nội",
+                    latitude=21.0540,
+                    longitude=105.0,
+                    delivery_radius_km=15.0,
+                    status="approved",
+                    opens_at=time(8),
+                    closes_at=time(22),
+                    accepting_orders=True,
+                ),
+                Restaurant(
+                    id=103,
+                    name="Quán Ngoài Phạm Vi Giao",
+                    address="Hà Nội",
+                    latitude=21.0540,
+                    longitude=105.0,
+                    delivery_radius_km=3.0,
+                    status="approved",
+                    opens_at=time(8),
+                    closes_at=time(22),
+                    accepting_orders=True,
+                ),
+            ]
+        )
+        db.add_all(
+            [
+                CanonicalDish(
+                    id=201,
+                    name="Phở Gần",
+                    region="Bắc",
+                    spice_level=0,
+                    method="nước",
+                    ingredients=[],
+                ),
+                CanonicalDish(
+                    id=202,
+                    name="Phở Xa",
+                    region="Bắc",
+                    spice_level=0,
+                    method="nước",
+                    ingredients=[],
+                ),
+                CanonicalDish(
+                    id=203,
+                    name="Món Ngoài Giao",
+                    region="Bắc",
+                    spice_level=0,
+                    method="nước",
+                    ingredients=[],
+                ),
+            ]
+        )
+        db.flush()
+        db.add_all(
+            [
+                MenuItem(
+                    id=301,
+                    restaurant_id=101,
+                    canonical_dish_id=201,
+                    name="Phở Gần 1.5km",
+                    price=45000,
+                    is_available=True,
+                    ingredients_verified=True,
+                ),
+                MenuItem(
+                    id=302,
+                    restaurant_id=102,
+                    canonical_dish_id=202,
+                    name="Phở Xa 6km",
+                    price=45000,
+                    is_available=True,
+                    ingredients_verified=True,
+                ),
+                MenuItem(
+                    id=303,
+                    restaurant_id=103,
+                    canonical_dish_id=203,
+                    name="Món Ngoài Giao 6km",
+                    price=45000,
+                    is_available=True,
+                    ingredients_verified=True,
+                ),
+            ]
+        )
+        db.commit()
+    return client, engine
+
+
+def _seed_north_preference(engine, user_id: int = 1) -> None:
+    with Session(engine) as db:
+        db.add(
+            Preference(
+                user_id=user_id,
+                regions=["Bắc"],
+                spice_level=0,
+                liked_ingredients=[],
+                avoided_ingredients=[],
+                exploration_level=1,
+            )
+        )
+        db.commit()
+
+
+@pytest.mark.parametrize("personalized", [True, False])
+def test_http_recommendations_custom_large_radius_for_personalized_and_cold_start(
+    distance_recommendation_api, personalized
+):
+    client, engine = distance_recommendation_api
+    if personalized:
+        _seed_north_preference(engine, user_id=1)
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={
+            "latitude": 21.0,
+            "longitude": 105.0,
+            "session_id": session_id,
+            "radius_km": 10.0,
+            "top_k": 5,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["algorithm_version"] == ("content_v1" if personalized else "explore_v1")
+    assert body["is_personalized"] is personalized
+
+    by_id = {item["menu_item_id"]: item for item in body["items"]}
+    # Restaurant 103 (delivery_radius_km=3.0 < 6.0 km) must still be excluded
+    assert set(by_id) == {301, 302}
+
+    far_item = by_id[302]
+    assert far_item["distance_km"] > 5.0
+    expected_far_dist = round(1.0 - far_item["distance_km"] / 10.0, 4)
+    assert far_item["distance_score"] > 0.0
+    assert far_item["distance_score"] == pytest.approx(expected_far_dist, abs=1e-4)
+
+    if personalized:
+        expected_total = round(
+            (0.70 * far_item["similarity_score"] + 0.20 * (1.0 - far_item["distance_km"] / 10.0))
+            / 0.90,
+            4,
+        )
+        assert far_item["score"] == pytest.approx(expected_total, abs=1e-4)
+        assert [item["menu_item_id"] for item in body["items"]] == [301, 302]
+    else:
+        assert far_item["score"] == pytest.approx(far_item["distance_score"], abs=1e-4)
+        assert far_item["similarity_score"] == 0.0
+        assert far_item["feedback_score"] == 0.0
+
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+@pytest.mark.parametrize("personalized", [True, False])
+def test_http_recommendations_small_radius_and_hard_filter_preservation(
+    distance_recommendation_api, personalized
+):
+    client, engine = distance_recommendation_api
+    if personalized:
+        _seed_north_preference(engine, user_id=1)
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={
+            "latitude": 21.0,
+            "longitude": 105.0,
+            "session_id": session_id,
+            "radius_km": 2.0,
+            "top_k": 5,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [item["menu_item_id"] for item in body["items"]] == [301]
+    near_item = body["items"][0]
+    assert 1.0 < near_item["distance_km"] < 2.0
+    expected_dist_score = round(1.0 - near_item["distance_km"] / 2.0, 4)
+    assert near_item["distance_score"] == pytest.approx(expected_dist_score, abs=1e-4)
+    if not personalized:
+        assert near_item["score"] == pytest.approx(expected_dist_score, abs=1e-4)
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+@pytest.mark.parametrize("radius_field", [{}, {"radius_km": None}, {"radius_km": 5.0}])
+def test_http_recommendations_default_radius_compatibility(
+    distance_recommendation_api, radius_field
+):
+    client, engine = distance_recommendation_api
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, **radius_field},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [item["menu_item_id"] for item in body["items"]] == [301]
+    near_item = body["items"][0]
+    expected_dist_score = round(1.0 - near_item["distance_km"] / 5.0, 4)
+    assert near_item["distance_score"] == pytest.approx(expected_dist_score, abs=1e-4)
+    assert near_item["score"] == pytest.approx(expected_dist_score, abs=1e-4)
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)

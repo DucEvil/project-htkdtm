@@ -41,7 +41,7 @@ from app.ai.schemas import (
     RecommendationResponseSchema,
     RecommendedItemSchema,
 )
-from app.ai.scorer import RecommendationScorer, ScoredCandidate
+from app.ai.scorer import RecommendationScorer, ScoredCandidate, compute_distance_score
 from app.menu.models import CanonicalDish, MenuItem, MenuItemIngredient
 from app.orders.models import OrderItem
 from app.preferences.models import Preference
@@ -69,7 +69,7 @@ class RecommendationService:
     ) -> RecommendationResponseSchema:
         """Thực thi pipeline gợi ý và lưu tracking vào cơ sở dữ liệu."""
         session_uuid = self._parse_session_uuid(payload.session_id)
-        radius_km = payload.radius_km or DEFAULT_RADIUS_KM
+        radius_km = payload.radius_km if payload.radius_km is not None else DEFAULT_RADIUS_KM
         top_k = payload.top_k or DEFAULT_TOP_K
 
         # 1. Load hồ sơ khẩu vị của người dùng
@@ -115,6 +115,7 @@ class RecommendationService:
                 candidates=flat_candidates,
                 user_preference=pref_dict,
                 feedback_map=feedback_map,
+                radius_km=radius_km,
             )
             diversified = Diversifier.diversify(scored, top_k=top_k)
             note = diversified.note
@@ -130,7 +131,7 @@ class RecommendationService:
 
             for rank_idx, item in enumerate(baseline_res.items, start=1):
                 dist_km = float(item.get("distance_km", 0.0))
-                dist_score = round(max(0.0, 1.0 - dist_km / DEFAULT_RADIUS_KM), 4)
+                dist_score = round(compute_distance_score(dist_km, radius_km), 4)
                 reasons = self._cold_start_reasons(item, dist_km)
                 recommended_items.append(
                     RecommendedItemSchema(
