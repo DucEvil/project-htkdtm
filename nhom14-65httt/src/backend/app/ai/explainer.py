@@ -9,8 +9,7 @@ Nguyên tắc:
 
 from __future__ import annotations
 
-from typing import List
-
+from app.ai.region_normalizer import normalize_region, normalize_regions
 from app.ai.scorer import ScoredCandidate
 
 # Ánh xạ region code → tên tiếng Việt
@@ -36,7 +35,7 @@ class Explainer:
     def explain(
         candidate: ScoredCandidate,
         user_preference: dict,
-    ) -> List[str]:
+    ) -> list[str]:
         """
         Args:
             candidate:       ScoredCandidate đã có đầy đủ metadata.
@@ -44,17 +43,18 @@ class Explainer:
                                region, spiciness_level, preferred_ingredients.
 
         Returns:
-            List[str] – tối đa 4 lý do, ít nhất 1 (khoảng cách luôn có).
+            list[str] – tối đa 4 lý do, ít nhất 1 (khoảng cách luôn có).
         """
-        reasons: List[str] = []
+        reasons: list[str] = []
 
         # 1. Region match
-        user_regions = user_preference.get("regions") or (
-            [user_preference["region"]] if user_preference.get("region") else []
-        )
-        dish_region = candidate.region
-        if dish_region and dish_region in user_regions:
-            region_name = _REGION_LABELS.get(dish_region, dish_region)
+        raw_user_regions = user_preference.get("regions")
+        if raw_user_regions is None and user_preference.get("region") is not None:
+            raw_user_regions = [user_preference["region"]]
+        canonical_user_regions = normalize_regions(raw_user_regions)
+        canonical_dish_region = normalize_region(candidate.region)
+        if canonical_dish_region is not None and canonical_dish_region in canonical_user_regions:
+            region_name = _REGION_LABELS[canonical_dish_region]
             reasons.append(f"Phù hợp sở thích ẩm thực {region_name} của bạn.")
 
         # 2. Spice level match
@@ -84,13 +84,9 @@ class Explainer:
         # 4. Distance (luôn hiển thị)
         dist_km = candidate.distance_km
         if dist_km < 0.5:
-            reasons.append(
-                f"Rất gần bạn – chỉ cách khoảng {int(dist_km * 1000)} mét."
-            )
+            reasons.append(f"Rất gần bạn – chỉ cách khoảng {int(dist_km * 1000)} mét.")
         else:
-            reasons.append(
-                f"Cách bạn khoảng {dist_km:.1f} km – trong vùng giao hàng."
-            )
+            reasons.append(f"Cách bạn khoảng {dist_km:.1f} km – trong vùng giao hàng.")
 
         # Đảm bảo luôn có ít nhất 1 lý do
         if not reasons:
