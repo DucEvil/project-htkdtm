@@ -2,13 +2,12 @@
 
 from dataclasses import dataclass
 
-from sqlalchemy import select, text
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
-from app.etl.attribution import is_attributed
+from app.etl.attribution import bulk_attribution_flags
 from app.etl.fact_builders import ReconciliationResult, scalar
 from app.etl.sql_files import load_queries
-from app.orders.models import OrderItem
 
 QUALITY_FILE = "data_quality_checks.sql"
 
@@ -28,11 +27,9 @@ class QualityCheck:
 def attribution_consistency(db: Session) -> QualityCheck:
     """Python attribution rule and the SQL view flag must agree on every order line."""
     flags = dict(db.execute(text("SELECT fact_id, is_rec_attributed FROM fact_order_item")).all())
-    items = db.scalars(select(OrderItem).options(joinedload(OrderItem.order))).all()
+    expected_flags = bulk_attribution_flags(db)
     mismatches = sum(
-        1
-        for item in items
-        if bool(flags.get(item.id)) != is_attributed(db, item.order, item.menu_item_id)
+        1 for item_id, expected in expected_flags.items() if bool(flags.get(item_id)) != expected
     )
     return QualityCheck(
         name="attribution_consistency",
