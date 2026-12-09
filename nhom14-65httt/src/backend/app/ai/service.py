@@ -120,8 +120,25 @@ class RecommendationService:
             diversified = Diversifier.diversify(scored, top_k=top_k)
             note = diversified.note
 
+            verified_actual_by_item: dict[int, list[str]] = {}
+            for item in filtered:
+                mi: MenuItem = item["menu_item"]
+                actual = item.get("actual_ingredients") or []
+                if (
+                    mi.ingredients_verified is True
+                    and not item.get("actual_ingredients_incomplete")
+                    and actual
+                ):
+                    verified_actual_by_item[mi.id] = list(actual)
+                else:
+                    verified_actual_by_item[mi.id] = []
+
             for rank_idx, cand in enumerate(diversified.items, start=1):
-                reasons = Explainer.explain(cand, pref_dict)
+                reasons = Explainer.explain(
+                    cand,
+                    pref_dict,
+                    actual_ingredients=verified_actual_by_item.get(cand.menu_item_id, []),
+                )
                 recommended_items.append(self._to_schema(rank=rank_idx, cand=cand, reasons=reasons))
         else:
             baseline_res = BaselineRecommender.recommend(flat_candidates, top_k=top_k)
@@ -211,17 +228,27 @@ class RecommendationService:
         for mi in menu_items:
             if not restaurant_service.is_open(mi.restaurant, now):
                 continue
-            link_ingredients = [
-                link.ingredient.name for link in mi.ingredient_links if link.ingredient is not None
-            ]
-            # Ưu tiên danh sách nguyên liệu thực tế tại quán; fallback canonical
-            ingredients = link_ingredients or list(mi.canonical_dish.ingredients)
+            actual_ingredients: list[str] = []
+            actual_ingredients_incomplete = False
+            for link in mi.ingredient_links:
+                if (
+                    link.ingredient is None
+                    or not isinstance(link.ingredient.name, str)
+                    or not link.ingredient.name.strip()
+                ):
+                    actual_ingredients_incomplete = True
+                else:
+                    actual_ingredients.append(link.ingredient.name)
+            # Đặc trưng scoring dùng nguyên liệu thực tế trước, fallback mô tả món chuẩn
+            feature_ingredients = actual_ingredients or list(mi.canonical_dish.ingredients)
             context_list.append(
                 {
                     "menu_item": mi,
                     "restaurant": mi.restaurant,
                     "canonical_dish": mi.canonical_dish,
-                    "ingredients": ingredients,
+                    "actual_ingredients": actual_ingredients,
+                    "actual_ingredients_incomplete": actual_ingredients_incomplete,
+                    "ingredients": feature_ingredients,
                 }
             )
         return context_list

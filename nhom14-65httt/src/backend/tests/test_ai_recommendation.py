@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.candidate_filter import CandidateFilter
 from app.ai.config import DEFAULT_TOP_K, MAX_TOP_K
 from app.ai.explainer import Explainer
 from app.ai.feature_encoder import FeatureEncoder
@@ -26,7 +27,7 @@ from app.ai.schemas import (
 from app.ai.scorer import RecommendationScorer, ScoredCandidate, compute_distance_score
 from app.ai.service import RecommendationService
 from app.auth.utils import create_token
-from app.menu.models import CanonicalDish, MenuItem
+from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient
 from app.preferences.models import Preference
 from app.restaurants.models import Restaurant
 from app.tracking.models import (
@@ -1059,4 +1060,394 @@ def test_http_recommendations_default_radius_compatibility(
     expected_dist_score = round(1.0 - near_item["distance_km"] / 5.0, 4)
     assert near_item["distance_score"] == pytest.approx(expected_dist_score, abs=1e-4)
     assert near_item["score"] == pytest.approx(expected_dist_score, abs=1e-4)
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+def _filter_context(
+    *,
+    verified: object = True,
+    include_verified_key: bool = True,
+    actual_ingredients: object = ("thịt bò", "bánh phở"),
+    include_actual_key: bool = True,
+    actual_incomplete: bool = False,
+    feature_ingredients: list[str] | None = None,
+    canonical_ingredients: list[str] | None = None,
+    canonical_allergens: object = None,
+) -> dict:
+    menu_item: dict = {"id": 1, "name": "Phở bò", "price": 45000, "is_available": True}
+    if include_verified_key:
+        menu_item["ingredients_verified"] = verified
+    canonical: dict = {
+        "id": 1,
+        "region": "Bắc",
+        "spiciness_level": 0,
+        "ingredients": canonical_ingredients if canonical_ingredients is not None else ["thịt bò"],
+    }
+    if canonical_allergens is not None:
+        canonical["allergens"] = canonical_allergens
+    ctx: dict = {
+        "menu_item": menu_item,
+        "restaurant": {
+            "id": 1,
+            "name": "Quán 1",
+            "latitude": 21.0,
+            "longitude": 105.0,
+            "delivery_radius_km": 5.0,
+            "status": "approved",
+            "accepting_orders": True,
+        },
+        "canonical_dish": canonical,
+        "ingredients": feature_ingredients if feature_ingredients is not None else ["thịt bò"],
+    }
+    if include_actual_key:
+        ctx["actual_ingredients"] = (
+            list(actual_ingredients)
+            if isinstance(actual_ingredients, tuple)
+            else actual_ingredients
+        )
+    if actual_incomplete:
+        ctx["actual_ingredients_incomplete"] = True
+    return ctx
+
+
+@pytest.mark.parametrize("avoided", [None, []])
+def test_candidate_filter_no_avoidance_keeps_unverified_and_missing_actual(avoided):
+    unverified_ctx = _filter_context(verified=False, include_actual_key=False)
+    result = CandidateFilter.filter_candidates(
+        [unverified_ctx], user_lat=21.0, user_lng=105.0, avoided_ingredients=avoided
+    )
+    assert len(result) == 1
+
+
+@pytest.mark.parametrize(
+    ("actual_list", "avoided_list"),
+    [
+        (["đậu phộng", "bún"], ["đậu phộng"]),
+        (["  ĐẬU PHỘNG  ", "bún"], ["đậu phộng"]),
+        ([unicodedata.normalize("NFD", "đậu phộng"), "bún"], ["đậu phộng"]),
+        (["dầu đậu phộng", "bún"], ["đậu phộng"]),
+    ],
+)
+def test_candidate_filter_rejects_actual_ingredient_match_across_normalizations(
+    actual_list, avoided_list
+):
+    ctx = _filter_context(verified=True, actual_ingredients=actual_list)
+    result = CandidateFilter.filter_candidates(
+        [ctx], user_lat=21.0, user_lng=105.0, avoided_ingredients=avoided_list
+    )
+    assert result == []
+
+
+def test_candidate_filter_keeps_verified_candidate_without_avoided_match():
+    ctx = _filter_context(verified=True, actual_ingredients=["thịt bò", "bánh phở"])
+    result = CandidateFilter.filter_candidates(
+        [ctx], user_lat=21.0, user_lng=105.0, avoided_ingredients=["đậu phộng"]
+    )
+    assert len(result) == 1
+
+
+@pytest.mark.parametrize(
+    ("verified", "include_key"),
+    [
+        (False, True),
+        (None, True),
+        (False, False),
+        ("true", True),
+        (1, True),
+    ],
+)
+def test_candidate_filter_rejects_unverified_or_non_boolean_verified_when_avoiding(
+    verified, include_key
+):
+    ctx = _filter_context(
+        verified=verified,
+        include_verified_key=include_key,
+        actual_ingredients=["thịt bò", "bánh phở"],
+    )
+    result = CandidateFilter.filter_candidates(
+        [ctx], user_lat=21.0, user_lng=105.0, avoided_ingredients=["đậu phộng"]
+    )
+    assert result == []
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"actual_ingredients": []},
+        {"actual_ingredients": None},
+        {"include_actual_key": False},
+        {"actual_ingredients": ["thịt bò"], "actual_incomplete": True},
+    ],
+)
+def test_candidate_filter_rejects_missing_actual_ingredients_without_canonical_fallback(kwargs):
+    ctx = _filter_context(
+        verified=True,
+        feature_ingredients=["thịt bò", "bánh phở"],
+        canonical_ingredients=["thịt bò", "bánh phở"],
+        **kwargs,
+    )
+    result = CandidateFilter.filter_candidates(
+        [ctx], user_lat=21.0, user_lng=105.0, avoided_ingredients=["đậu phộng"]
+    )
+    assert result == []
+
+
+def test_candidate_filter_actual_precedence_over_canonical_contradiction():
+    # Scenario A: canonical does not contain avoided ingredient, but actual does -> reject
+    ctx_a = _filter_context(
+        verified=True,
+        actual_ingredients=["đậu phộng", "bún"],
+        canonical_ingredients=["thịt bò"],
+    )
+    assert (
+        CandidateFilter.filter_candidates(
+            [ctx_a], user_lat=21.0, user_lng=105.0, avoided_ingredients=["đậu phộng"]
+        )
+        == []
+    )
+
+    # Scenario B: canonical lists avoided ingredient, but verified actual does not -> keep
+    ctx_b = _filter_context(
+        verified=True,
+        actual_ingredients=["thịt bò", "bánh phở"],
+        canonical_ingredients=["đậu phộng"],
+    )
+    assert (
+        len(
+            CandidateFilter.filter_candidates(
+                [ctx_b], user_lat=21.0, user_lng=105.0, avoided_ingredients=["đậu phộng"]
+            )
+        )
+        == 1
+    )
+
+
+@pytest.mark.parametrize(
+    "bad_actual",
+    [
+        ["thịt bò", "   "],
+        ["thịt bò", 123],
+        "thịt bò",
+    ],
+)
+def test_candidate_filter_rejects_malformed_actual_ingredients(bad_actual):
+    ctx = _filter_context(verified=True, actual_ingredients=bad_actual)
+    result = CandidateFilter.filter_candidates(
+        [ctx], user_lat=21.0, user_lng=105.0, avoided_ingredients=["đậu phộng"]
+    )
+    assert result == []
+
+
+@pytest.mark.parametrize("bad_avoided", [[""], ["   "], [123], "đậu phộng"])
+def test_candidate_filter_rejects_malformed_avoided_input(bad_avoided):
+    ctx = _filter_context(verified=True, actual_ingredients=["thịt bò"])
+    with pytest.raises(ValueError):
+        CandidateFilter.filter_candidates(
+            [ctx], user_lat=21.0, user_lng=105.0, avoided_ingredients=bad_avoided
+        )
+
+
+def test_candidate_filter_benchmark_synthetic_dict_contract():
+    safe_ctx = _filter_context(
+        verified=True,
+        actual_ingredients=["bánh phở", "thịt bò"],
+        canonical_allergens=["gluten"],
+    )
+    allergen_hit_ctx = _filter_context(
+        verified=True,
+        actual_ingredients=["bánh phở", "thịt bò"],
+        canonical_allergens=["peanut"],
+    )
+    no_allergen_ctx = _filter_context(
+        verified=True,
+        actual_ingredients=["bánh phở", "thịt bò"],
+        canonical_allergens=None,
+    )
+    unverified_dict_ctx = _filter_context(
+        verified=False,
+        actual_ingredients=["bánh phở", "thịt bò"],
+        canonical_allergens=[],
+    )
+
+    assert (
+        len(
+            CandidateFilter.filter_candidates(
+                [safe_ctx, allergen_hit_ctx, no_allergen_ctx, unverified_dict_ctx],
+                user_lat=21.0,
+                user_lng=105.0,
+                avoided_ingredients=["peanut"],
+            )
+        )
+        == 2
+    )
+
+
+@pytest.fixture
+def ingredient_filter_api(restaurant_api):
+    """Seed 6 representative MenuItems testing actual ingredient provenance & verification."""
+    client, engine = restaurant_api
+    with Session(engine) as db:
+        ing_beef = Ingredient(id=501, name="thịt bò")
+        ing_pho = Ingredient(id=502, name="bánh phở")
+        ing_peanut = Ingredient(id=503, name="đậu phộng")
+        ing_peanut_oil = Ingredient(id=504, name="dầu đậu phộng")
+        ing_bun = Ingredient(id=505, name="bún")
+        db.add_all([ing_beef, ing_pho, ing_peanut, ing_peanut_oil, ing_bun])
+
+        dishes = [
+            (401, "Phở bò sạch", ["đậu phộng"]),  # canonical contradicts clean actual
+            (402, "Bún đậu phộng", ["thịt bò"]),  # canonical clean, actual has peanut
+            (403, "Phở chưa xác minh", ["thịt bò"]),
+            (404, "Phở thiếu nguyên liệu", ["thịt bò"]),
+            (405, "Phở cờ verified rỗng links", ["thịt bò"]),
+            (406, "Bún dầu đậu phộng", ["bún"]),
+        ]
+        for cid, name, canon_ings in dishes:
+            db.add(
+                CanonicalDish(
+                    id=cid,
+                    name=name,
+                    region="Bắc",
+                    spice_level=0,
+                    method="nước",
+                    ingredients=canon_ings,
+                )
+            )
+        db.flush()
+
+        items_spec = [
+            (401, True, [501, 502]),  # A: verified, clean actual
+            (402, True, [503, 505]),  # B: verified, actual contains avoided
+            (403, False, [501, 502]),  # C: unverified, clean actual
+            (404, False, []),  # D: unverified, no actual links (canonical fallback only)
+            (405, True, []),  # E: verified flag True, no actual links (legacy inconsistency)
+            (406, True, [504, 505]),  # F: verified, compound avoided match ("dầu đậu phộng")
+        ]
+        for mid, verified, ing_ids in items_spec:
+            db.add(
+                MenuItem(
+                    id=mid,
+                    restaurant_id=1,
+                    canonical_dish_id=mid,
+                    name=f"Món {mid}",
+                    price=45000,
+                    is_available=True,
+                    ingredients_verified=verified,
+                )
+            )
+        db.flush()
+        for mid, _verified, ing_ids in items_spec:
+            for iid in ing_ids:
+                db.add(MenuItemIngredient(menu_item_id=mid, ingredient_id=iid))
+        db.commit()
+    return client, engine
+
+
+def test_http_personalized_with_avoided_ingredients_enforces_strict_verified_policy(
+    ingredient_filter_api,
+):
+    client, engine = ingredient_filter_api
+    with Session(engine) as db:
+        db.add(
+            Preference(
+                user_id=1,
+                regions=["Bắc"],
+                spice_level=0,
+                # Include avoided ingredient in liked_ingredients to prove avoidance precedence
+                liked_ingredients=["thịt bò", "đậu phộng"],
+                avoided_ingredients=["đậu phộng"],
+                exploration_level=1,
+            )
+        )
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["is_personalized"] is True
+    assert body["algorithm_version"] == "content_v1"
+    assert body["total_candidates_after_filter"] == 1
+    assert [item["menu_item_id"] for item in body["items"]] == [401]
+    assert any("Có nguyên liệu bạn yêu thích: thịt bò." in r for r in body["items"][0]["reasons"])
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+@pytest.mark.parametrize("personalized", [True, False])
+def test_http_no_avoidance_and_cold_start_keep_discovery_and_truthful_reasons(
+    ingredient_filter_api, personalized
+):
+    client, engine = ingredient_filter_api
+    if personalized:
+        with Session(engine) as db:
+            db.add(
+                Preference(
+                    user_id=1,
+                    regions=["Bắc"],
+                    spice_level=0,
+                    liked_ingredients=["thịt bò"],
+                    avoided_ingredients=[],
+                    exploration_level=1,
+                )
+            )
+            db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["total_candidates_after_filter"] == 6
+    assert len(body["items"]) == 5
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+    if personalized:
+        by_id = {item["menu_item_id"]: item for item in body["items"]}
+        if 401 in by_id:
+            assert any("Có nguyên liệu bạn yêu thích: thịt bò." in r for r in by_id[401]["reasons"])
+        # Unverified (403, 404) or missing actual links (405) must NOT claim actual ingredient match
+        for unverified_id in (403, 404, 405):
+            if unverified_id in by_id:
+                assert not any(
+                    r.startswith("Có nguyên liệu bạn yêu thích:")
+                    for r in by_id[unverified_id]["reasons"]
+                )
+
+
+def test_http_all_candidates_excluded_by_avoidance_returns_empty_without_relaxation(
+    ingredient_filter_api,
+):
+    client, engine = ingredient_filter_api
+    with Session(engine) as db:
+        db.add(
+            Preference(
+                user_id=1,
+                regions=["Bắc"],
+                spice_level=0,
+                liked_ingredients=[],
+                avoided_ingredients=["đậu phộng", "thịt bò"],
+                exploration_level=1,
+            )
+        )
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["is_personalized"] is True
+    assert body["algorithm_version"] == "content_v1"
+    assert body["total_candidates_after_filter"] == 0
+    assert body["items"] == []
     _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
