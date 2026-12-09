@@ -1,13 +1,19 @@
 """API admin: danh sách người dùng và báo cáo chất lượng dữ liệu BI."""
 
+import sqlite3
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import event, func
+from fastapi.testclient import TestClient
+from sqlalchemy import event, func, select, text
 from sqlalchemy.dialects import postgresql
+from sqlalchemy.exc import DBAPIError, OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
+from app.admin import service as admin_service
 from app.auth.utils import create_token
+from app.exceptions import AppError
 from app.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from app.users.models import User, UserRole
 
@@ -344,3 +350,361 @@ def test_contains_autoescape_compiles_with_bound_param_and_escape_clause_on_post
     assert "ESCAPE '/'" in sql_text.upper()
     assert "a%_b/c" not in sql_text
     assert list(compiled.params.values()) == ["a/%/_b//c"]
+
+
+# ---------------------------------------------------------------------------
+# BIZ-05 (Part 1): Admin Data Quality Error Handling & Transaction Recovery
+# ---------------------------------------------------------------------------
+
+
+def _assert_temp_sqlite_engine(engine) -> None:
+    assert engine.url.get_backend_name() == "sqlite"
+
+
+def _make_pg_orig(
+    *,
+    pgcode: str | None = None,
+    sqlstate: str | None = None,
+    table_name: str | None = None,
+    message_primary: str | None = None,
+    text_msg: str = "synthetic pg error",
+) -> Exception:
+    class _FakePgOrigError(Exception):
+        pass
+
+    orig = _FakePgOrigError(text_msg)
+    if pgcode is not None:
+        orig.pgcode = pgcode
+    if sqlstate is not None:
+        orig.sqlstate = sqlstate
+    if table_name is not None or message_primary is not None:
+        orig.diag = SimpleNamespace(table_name=table_name, message_primary=message_primary)
+    return orig
+
+
+@pytest.mark.parametrize(
+    "view_name",
+    ["fact_order_item", "fact_rec_impression", "fact_session", "fact_review"],
+)
+def test_data_quality_returns_503_when_required_bi_view_missing(menu_api, view_name):
+    client, engine = menu_api
+    _assert_temp_sqlite_engine(engine)
+    with Session(engine) as db:
+        db.execute(text(f"DROP VIEW {view_name}"))
+        db.commit()
+
+    response = client.get(QUALITY, headers=auth(3))
+    assert response.status_code == 503, response.text
+    assert response.headers["content-type"].startswith("application/json")
+    assert response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert body == {
+        "error": {
+            "code": admin_service.BI_UNAVAILABLE_CODE,
+            "message": admin_service.BI_UNAVAILABLE_MESSAGE,
+            "details": {},
+        }
+    }
+    assert view_name not in body["error"]["message"]
+    assert "no such table" not in body["error"]["message"].lower()
+    for partial_key in ("reconciliation", "quality_checks", "kpis", "passed"):
+        assert partial_key not in body
+
+
+def test_data_quality_missing_view_still_enforces_auth_before_service(menu_api):
+    client, engine = menu_api
+    _assert_temp_sqlite_engine(engine)
+    with Session(engine) as db:
+        db.execute(text("DROP VIEW fact_review"))
+        db.commit()
+
+    assert client.get(QUALITY).status_code == 401
+    assert client.get(QUALITY, headers=auth(1)).status_code == 403
+    assert client.get(QUALITY, headers=auth(2)).status_code == 403
+
+
+def test_data_quality_recovers_after_restoring_original_bi_view(menu_api):
+    client, engine = menu_api
+    _assert_temp_sqlite_engine(engine)
+    with Session(engine) as db:
+        original_sql = db.scalar(
+            text("SELECT sql FROM sqlite_master WHERE type = 'view' AND name = 'fact_review'")
+        )
+        assert isinstance(original_sql, str) and "CREATE VIEW" in original_sql.upper()
+        db.execute(text("DROP VIEW fact_review"))
+        db.commit()
+
+    unavailable = client.get(QUALITY, headers=auth(3))
+    assert unavailable.status_code == 503
+    assert unavailable.json()["error"]["code"] == "BI_UNAVAILABLE"
+
+    with Session(engine) as db:
+        db.execute(text(original_sql))
+        db.commit()
+
+    recovered = client.get(QUALITY, headers=auth(3))
+    assert recovered.status_code == 200, recovered.text
+    assert recovered.headers["cache-control"] == "no-store"
+    body = recovered.json()
+    # Clean fixture has warning-only violations (e.g., unverified items / vendors without shops)
+    assert body["passed"] is True
+    assert any(c["severity"] == "warning" and not c["passed"] for c in body["quality_checks"])
+    assert all(c["passed"] for c in body["reconciliation"])
+    kpis = {k["name"]: k["value"] for k in body["kpis"]}
+    assert kpis["rec_ctr"] is None
+
+
+def test_data_quality_rolls_back_and_recovers_same_sqlite_session_on_missing_view(menu_api):
+    _client, engine = menu_api
+    _assert_temp_sqlite_engine(engine)
+    with Session(engine) as setup_db:
+        original_sql = setup_db.scalar(
+            text("SELECT sql FROM sqlite_master WHERE type = 'view' AND name = 'fact_review'")
+        )
+        setup_db.execute(text("DROP VIEW fact_review"))
+        setup_db.commit()
+
+    with Session(engine) as db:
+        rollback_calls = 0
+        original_rollback = db.rollback
+
+        def _spy_rollback():
+            nonlocal rollback_calls
+            rollback_calls += 1
+            return original_rollback()
+
+        db.rollback = _spy_rollback  # type: ignore[method-assign]
+        with pytest.raises(AppError) as exc_info:
+            admin_service.data_quality_report(db)
+        assert exc_info.value.status_code == 503
+        assert exc_info.value.code == "BI_UNAVAILABLE"
+        assert rollback_calls == 1
+
+        # Restore original view and verify the same SQLite Session remains usable
+        with Session(engine) as restore_db:
+            restore_db.execute(text(original_sql))
+            restore_db.commit()
+
+        assert db.scalar(select(func.count()).select_from(User)) == 7
+        report = admin_service.data_quality_report(db)
+        assert report.passed is True
+
+
+def test_data_quality_rolls_back_and_propagates_unexpected_sqlalchemy_error(menu_api, monkeypatch):
+    _client, engine = menu_api
+    unexpected = ProgrammingError(
+        "SELECT missing_col FROM orders",
+        {},
+        _make_pg_orig(pgcode="42703", text_msg='column "missing_col" does not exist'),
+    )
+    monkeypatch.setattr(admin_service, "reconcile", lambda _db: (_ for _ in ()).throw(unexpected))
+
+    with Session(engine) as db:
+        rollback_calls = 0
+        original_rollback = db.rollback
+
+        def _spy_rollback():
+            nonlocal rollback_calls
+            rollback_calls += 1
+            return original_rollback()
+
+        db.rollback = _spy_rollback  # type: ignore[method-assign]
+        with pytest.raises(ProgrammingError) as exc_info:
+            admin_service.data_quality_report(db)
+        assert exc_info.value is unexpected
+        assert rollback_calls == 1
+
+
+def test_data_quality_preserves_primary_error_when_rollback_fails(menu_api, monkeypatch):
+    _client, engine = menu_api
+    primary = OperationalError(
+        "SELECT 1 FROM fact_order_item",
+        {},
+        _make_pg_orig(pgcode="57P03", text_msg="the database system is starting up"),
+    )
+    monkeypatch.setattr(admin_service, "reconcile", lambda _db: (_ for _ in ()).throw(primary))
+
+    with Session(engine) as db:
+
+        def _failing_rollback():
+            raise OperationalError("ROLLBACK", {}, RuntimeError("rollback failed"))
+
+        db.rollback = _failing_rollback  # type: ignore[method-assign]
+        with pytest.raises(OperationalError) as exc_info:
+            admin_service.data_quality_report(db)
+        assert exc_info.value is primary
+
+
+@pytest.mark.parametrize("failing_stage", ["reconcile", "quality_checks", "kpis"])
+def test_data_quality_stage_failures_rollback_and_short_circuit(
+    menu_api, monkeypatch, failing_stage
+):
+    _client, engine = menu_api
+    calls = {"reconcile": 0, "quality_checks": 0, "kpis": 0}
+    orig_reconcile = admin_service.reconcile
+    orig_checks = admin_service.run_quality_checks
+    orig_kpis = admin_service.compute_kpis
+    pg_unavailable = OperationalError(
+        "SELECT 1",
+        {},
+        _make_pg_orig(pgcode="57P03", text_msg="cannot connect now"),
+    )
+
+    def _reconcile(db):
+        calls["reconcile"] += 1
+        if failing_stage == "reconcile":
+            raise pg_unavailable
+        return orig_reconcile(db)
+
+    def _checks(db):
+        calls["quality_checks"] += 1
+        if failing_stage == "quality_checks":
+            raise pg_unavailable
+        return orig_checks(db)
+
+    def _kpis(db, include_simulated=False):
+        calls["kpis"] += 1
+        if failing_stage == "kpis":
+            raise pg_unavailable
+        return orig_kpis(db, include_simulated=include_simulated)
+
+    monkeypatch.setattr(admin_service, "reconcile", _reconcile)
+    monkeypatch.setattr(admin_service, "run_quality_checks", _checks)
+    monkeypatch.setattr(admin_service, "compute_kpis", _kpis)
+
+    with Session(engine) as db:
+        rollback_calls = 0
+        original_rollback = db.rollback
+
+        def _spy_rollback():
+            nonlocal rollback_calls
+            rollback_calls += 1
+            return original_rollback()
+
+        db.rollback = _spy_rollback  # type: ignore[method-assign]
+        with pytest.raises(AppError) as exc_info:
+            admin_service.data_quality_report(db)
+        assert exc_info.value.status_code == 503
+        assert exc_info.value.code == "BI_UNAVAILABLE"
+        assert rollback_calls == 1
+
+    if failing_stage == "reconcile":
+        assert calls == {"reconcile": 1, "quality_checks": 0, "kpis": 0}
+    elif failing_stage == "quality_checks":
+        assert calls == {"reconcile": 1, "quality_checks": 1, "kpis": 0}
+    else:
+        assert calls == {"reconcile": 1, "quality_checks": 1, "kpis": 1}
+
+
+@pytest.mark.parametrize(
+    ("exc", "expected"),
+    [
+        # Synthetic PostgreSQL positive metadata cases
+        (
+            ProgrammingError(
+                "SELECT 1", {}, _make_pg_orig(pgcode="42P01", table_name="fact_order_item")
+            ),
+            True,
+        ),
+        (
+            ProgrammingError(
+                "SELECT 1",
+                {},
+                _make_pg_orig(
+                    pgcode="42P01",
+                    message_primary='relation "fact_review" does not exist',
+                ),
+            ),
+            True,
+        ),
+        (
+            ProgrammingError(
+                "SELECT 1",
+                {},
+                _make_pg_orig(
+                    pgcode="42P01",
+                    message_primary='relation "public.fact_session" does not exist',
+                ),
+            ),
+            True,
+        ),
+        (OperationalError("SELECT 1", {}, _make_pg_orig(pgcode="08006")), True),
+        (OperationalError("SELECT 1", {}, _make_pg_orig(sqlstate="08001")), True),
+        (OperationalError("SELECT 1", {}, _make_pg_orig(pgcode="57P01")), True),
+        (OperationalError("SELECT 1", {}, _make_pg_orig(pgcode="57P02")), True),
+        (OperationalError("SELECT 1", {}, _make_pg_orig(pgcode="57P03")), True),
+        (
+            DBAPIError("SELECT 1", {}, RuntimeError("disconnected"), connection_invalidated=True),
+            True,
+        ),
+        # Synthetic PostgreSQL & SQLite negative cases (must NOT map to BI_UNAVAILABLE)
+        (
+            ProgrammingError("SELECT 1", {}, _make_pg_orig(pgcode="42P01", table_name="orders")),
+            False,
+        ),
+        (
+            ProgrammingError(
+                "SELECT * FROM fact_order_item JOIN other_table",
+                {},
+                _make_pg_orig(
+                    pgcode="42P01",
+                    message_primary='relation "other_table" does not exist',
+                ),
+            ),
+            False,
+        ),
+        (
+            ProgrammingError("SELECT 1", {}, _make_pg_orig(pgcode="42P01", text_msg="unknown")),
+            False,
+        ),
+        (ProgrammingError("SELECT 1", {}, _make_pg_orig(pgcode="42703")), False),
+        (ProgrammingError("SELECT 1", {}, _make_pg_orig(pgcode="42601")), False),
+        (ProgrammingError("SELECT 1", {}, _make_pg_orig(pgcode="42501")), False),
+        (ProgrammingError("SELECT 1", {}, _make_pg_orig(pgcode="23514")), False),
+        (OperationalError("SELECT 1", {}, _make_pg_orig(pgcode="99999")), False),
+        (OperationalError("SELECT 1", {}, RuntimeError("generic op error")), False),
+        (ProgrammingError("SELECT 1", {}, RuntimeError("generic prog error")), False),
+        (
+            OperationalError(
+                "SELECT 1", {}, sqlite3.OperationalError("no such table: unrelated_table")
+            ),
+            False,
+        ),
+        (
+            OperationalError(
+                "SELECT 1", {}, sqlite3.OperationalError("no such column: missing_col")
+            ),
+            False,
+        ),
+    ],
+)
+def test_bi_unavailable_classifier_synthetic_metadata_cases(exc, expected):
+    is_unavailable, _reason = admin_service._is_bi_unavailable_error(exc)
+    assert is_unavailable is expected
+
+
+def test_data_quality_http_unexpected_db_error_returns_500_not_503(menu_api, monkeypatch):
+    client, _engine = menu_api
+    unexpected = ProgrammingError(
+        "SELECT missing_col FROM orders",
+        {},
+        _make_pg_orig(pgcode="42703", text_msg='column "missing_col" does not exist'),
+    )
+    monkeypatch.setattr(admin_service, "reconcile", lambda _db: (_ for _ in ()).throw(unexpected))
+
+    with TestClient(client.app, raise_server_exceptions=False) as raw_client:
+        response = raw_client.get(QUALITY, headers=auth(3))
+    assert response.status_code == 500
+    assert "BI_UNAVAILABLE" not in response.text
+    assert "reconciliation" not in response.text
+
+
+def test_data_quality_non_sqlalchemy_sql_file_error_propagates(menu_api, monkeypatch):
+    _client, engine = menu_api
+    sql_file_err = FileNotFoundError("reconciliation.sql missing")
+    monkeypatch.setattr(admin_service, "reconcile", lambda _db: (_ for _ in ()).throw(sql_file_err))
+
+    with Session(engine) as db:
+        with pytest.raises(FileNotFoundError) as exc_info:
+            admin_service.data_quality_report(db)
+        assert exc_info.value is sql_file_err

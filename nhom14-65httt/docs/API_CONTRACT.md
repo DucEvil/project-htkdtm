@@ -659,8 +659,22 @@ Chạy cùng các truy vấn với `python -m app.etl.run_etl`. Query tùy chọ
 }
 ```
 
+- Khi các truy vấn chạy thành công, API luôn trả HTTP `200` với `Cache-Control: no-store` (kể cả khi `passed=false`).
 - `passed` = mọi cặp đối soát bằng nhau **và** không quy tắc mức `error` nào có vi phạm. Quy tắc mức `warning` không làm `passed` thành `false`.
 - `quality_checks` gồm 13 quy tắc SQL và quy tắc `attribution_consistency` (quy thuộc tính bằng Python phải trùng cờ `is_rec_attributed` của view).
 - KPI loại dữ liệu mô phỏng, trừ khi `include_simulated=true`. `value` là `null` khi mẫu số bằng 0. Đối soát và quy tắc chất lượng luôn chạy trên toàn bộ dữ liệu.
+- Nếu thiếu một trong các BI fact views bắt buộc (`fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`) hoặc kết nối CSDL không khả dụng theo tập mã lỗi nhận diện được (SQLSTATE nhóm `08`, `57P01`–`57P03`, `42P01` cho BI view, hoặc connection invalidated), service rollback giao dịch và trả HTTP `503` kèm `Cache-Control: no-store`, không trả báo cáo một phần hay chi tiết lỗi SQL thô:
+
+```json
+{
+  "error": {
+    "code": "BI_UNAVAILABLE",
+    "message": "Dữ liệu BI chưa sẵn sàng hoặc tạm thời không khả dụng. Vui lòng thử lại sau.",
+    "details": {}
+  }
+}
+```
+
+- Các lỗi lập trình/truy vấn nằm ngoài nhóm lỗi khả dụng BI nói trên (ví dụ lỗi cột/cú pháp, thiếu bảng không thuộc BI views, lỗi đọc file SQL) không bị ánh xạ thành `BI_UNAVAILABLE`. Lỗi phát sinh trước tầng service (như lỗi CSDL khi xác thực quyền admin) không thuộc phạm vi ánh xạ này.
 
 Frontend: `/admin/users` và `/admin/data-quality`.

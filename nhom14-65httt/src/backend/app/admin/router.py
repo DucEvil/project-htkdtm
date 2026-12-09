@@ -3,6 +3,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.admin import service
@@ -15,6 +16,7 @@ from app.admin.schemas import (
 )
 from app.auth.dependencies import require_role
 from app.database import get_db
+from app.exceptions import AppError
 from app.menu.schemas import (
     CanonicalDishCreate,
     CanonicalDishDetail,
@@ -112,7 +114,41 @@ def users(
     return service.list_users(db, offset=offset, limit=limit, role=role, q=q)
 
 
-@router.get("/data-quality", response_model=DataQualityReport)
+@router.get(
+    "/data-quality",
+    response_model=DataQualityReport,
+    responses={
+        503: {
+            "description": "Dữ liệu BI chưa sẵn sàng hoặc tạm thời không khả dụng.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "error": {
+                            "code": service.BI_UNAVAILABLE_CODE,
+                            "message": service.BI_UNAVAILABLE_MESSAGE,
+                            "details": {},
+                        }
+                    }
+                }
+            },
+        }
+    },
+)
 def data_quality(db: Database, response: Response, include_simulated: bool = False):
     response.headers["Cache-Control"] = "no-store"
-    return service.data_quality_report(db, include_simulated=include_simulated)
+    try:
+        return service.data_quality_report(db, include_simulated=include_simulated)
+    except AppError as exc:
+        if exc.status_code == 503 and exc.code == service.BI_UNAVAILABLE_CODE:
+            return JSONResponse(
+                status_code=exc.status_code,
+                headers={"Cache-Control": "no-store"},
+                content={
+                    "error": {
+                        "code": exc.code,
+                        "message": exc.message,
+                        "details": exc.details,
+                    }
+                },
+            )
+        raise
