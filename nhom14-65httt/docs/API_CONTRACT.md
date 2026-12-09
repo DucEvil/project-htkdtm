@@ -628,7 +628,7 @@ Hai endpoint chỉ đọc. Vai trò admin được đọc lại từ DB như cá
 
 ### `GET /admin/users`
 
-Query: `offset` (≥ 0, mặc định 0), `limit` (1–100, mặc định 20), `role` (`customer` | `vendor` | `admin`), `q` (tối đa 100 ký tự, tìm không phân biệt hoa thường trong email hoặc họ tên). Sắp xếp theo `id` giảm dần (tài khoản mới nhất trước). Sai tham số trả 422.
+Query: `offset` (≥ 0, mặc định 0), `limit` (1–100, mặc định 20), `role` (`customer` | `vendor` | `admin`), `q` (tối đa 100 ký tự; tìm chuỗi ký tự thông thường trong email hoặc họ tên, không phân biệt hoa thường theo cơ chế `lower` của cơ sở dữ liệu; khoảng trắng đầu/cuối được bỏ, `q` rỗng hoặc chỉ gồm khoảng trắng không áp dụng bộ lọc tìm kiếm; các ký tự `%`, `_` và ký tự escape được tìm theo nghĩa đen, không phải wildcard). Sắp xếp theo `id` giảm dần (tài khoản mới nhất trước). Sai tham số trả 422.
 
 ```json
 {

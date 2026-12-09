@@ -87,10 +87,14 @@ def list_users(
     filters = []
     if role is not None:
         filters.append(User.role == role)
-    if q:
-        pattern = f"%{q.strip().lower()}%"
+    search_term = q.strip().lower() if q is not None else ""
+    if search_term:
+        # Tìm chuỗi ký tự thông thường (literal substring), tự động escape %, _ và ký tự escape.
         filters.append(
-            or_(func.lower(User.email).like(pattern), func.lower(User.full_name).like(pattern))
+            or_(
+                func.lower(User.email).contains(search_term, autoescape=True),
+                func.lower(User.full_name).contains(search_term, autoescape=True),
+            )
         )
     restaurants_count = (
         select(func.count())
