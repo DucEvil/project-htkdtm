@@ -19,7 +19,6 @@ Luồng xử lý:
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Dict, List, Optional
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
@@ -33,6 +32,7 @@ from app.ai.config import (
     ALGORITHM_VERSION_EXPLORE,
     DEFAULT_RADIUS_KM,
     DEFAULT_TOP_K,
+    MAX_TOP_K,
 )
 from app.ai.diversifier import Diversifier
 from app.ai.explainer import Explainer
@@ -101,8 +101,8 @@ class RecommendationService:
         flat_candidates = self._flatten_candidates(filtered, popularity_map)
 
         # 5. Chấm điểm, đa dạng hóa & giải thích
-        note: Optional[str] = None
-        recommended_items: List[RecommendedItemSchema] = []
+        note: str | None = None
+        recommended_items: list[RecommendedItemSchema] = []
 
         if is_personalized and preference is not None:
             pref_dict = {
@@ -121,14 +121,10 @@ class RecommendationService:
 
             for rank_idx, cand in enumerate(diversified.items, start=1):
                 reasons = Explainer.explain(cand, pref_dict)
-                recommended_items.append(
-                    self._to_schema(rank=rank_idx, cand=cand, reasons=reasons)
-                )
+                recommended_items.append(self._to_schema(rank=rank_idx, cand=cand, reasons=reasons))
         else:
             baseline_res = BaselineRecommender.recommend(flat_candidates, top_k=top_k)
-            note = (
-                "Chưa có hồ sơ khẩu vị cá nhân, đang hiển thị món phổ biến gần bạn."
-            )
+            note = "Chưa có hồ sơ khẩu vị cá nhân, đang hiển thị món phổ biến gần bạn."
             if baseline_res.note and total_after_filter < top_k:
                 note = f"{note} {baseline_res.note}"
 
@@ -190,7 +186,7 @@ class RecommendationService:
             ) from exc
 
     @staticmethod
-    def _load_menu_context(db: Session) -> List[dict]:
+    def _load_menu_context(db: Session) -> list[dict]:
         """Tải món đang bán tại quán đã duyệt, nhận đơn và đang mở cửa."""
         stmt = (
             select(MenuItem)
@@ -199,9 +195,7 @@ class RecommendationService:
             .options(
                 joinedload(MenuItem.restaurant),
                 joinedload(MenuItem.canonical_dish),
-                selectinload(MenuItem.ingredient_links).selectinload(
-                    MenuItemIngredient.ingredient
-                ),
+                selectinload(MenuItem.ingredient_links).selectinload(MenuItemIngredient.ingredient),
             )
             .where(
                 MenuItem.is_available.is_(True),
@@ -211,15 +205,13 @@ class RecommendationService:
         )
         menu_items = db.scalars(stmt).all()
 
-        context_list: List[dict] = []
+        context_list: list[dict] = []
         now = restaurant_service.utcnow()
         for mi in menu_items:
             if not restaurant_service.is_open(mi.restaurant, now):
                 continue
             link_ingredients = [
-                link.ingredient.name
-                for link in mi.ingredient_links
-                if link.ingredient is not None
+                link.ingredient.name for link in mi.ingredient_links if link.ingredient is not None
             ]
             # Ưu tiên danh sách nguyên liệu thực tế tại quán; fallback canonical
             ingredients = link_ingredients or list(mi.canonical_dish.ingredients)
@@ -234,11 +226,12 @@ class RecommendationService:
         return context_list
 
     @staticmethod
-    def _load_popularity_counts(db: Session) -> Dict[int, tuple[int, int]]:
+    def _load_popularity_counts(db: Session) -> dict[int, tuple[int, int]]:
         """Trả về map {menu_item_id: (order_count, view_count)}."""
         order_rows = db.execute(
-            select(OrderItem.menu_item_id, func.coalesce(func.sum(OrderItem.quantity), 0))
-            .group_by(OrderItem.menu_item_id)
+            select(OrderItem.menu_item_id, func.coalesce(func.sum(OrderItem.quantity), 0)).group_by(
+                OrderItem.menu_item_id
+            )
         ).all()
         orders_by_item = {row[0]: int(row[1]) for row in order_rows}
 
@@ -246,22 +239,17 @@ class RecommendationService:
             select(InteractionEvent.menu_item_id, func.count(InteractionEvent.event_id))
             .where(
                 InteractionEvent.menu_item_id.is_not(None),
-                InteractionEvent.event_type.in_(
-                    [EventType.CLICK, EventType.ADD_TO_CART]
-                ),
+                InteractionEvent.event_type.in_([EventType.CLICK, EventType.ADD_TO_CART]),
             )
             .group_by(InteractionEvent.menu_item_id)
         ).all()
         clicks_by_item = {row[0]: int(row[1]) for row in click_rows}
 
         all_ids = set(orders_by_item) | set(clicks_by_item)
-        return {
-            mid: (orders_by_item.get(mid, 0), clicks_by_item.get(mid, 0))
-            for mid in all_ids
-        }
+        return {mid: (orders_by_item.get(mid, 0), clicks_by_item.get(mid, 0)) for mid in all_ids}
 
     @staticmethod
-    def _load_user_feedback_map(db: Session, user_id: int) -> Dict[int, float]:
+    def _load_user_feedback_map(db: Session, user_id: int) -> dict[int, float]:
         """Tính điểm feedback trung bình [0, 1] của user theo canonical_dish_id."""
         rows = db.execute(
             select(MenuItem.canonical_dish_id, func.avg(InteractionEvent.value))
@@ -277,10 +265,10 @@ class RecommendationService:
 
     @staticmethod
     def _flatten_candidates(
-        filtered: List[dict],
-        popularity_map: Dict[int, tuple[int, int]],
-    ) -> List[dict]:
-        flat: List[dict] = []
+        filtered: list[dict],
+        popularity_map: dict[int, tuple[int, int]],
+    ) -> list[dict]:
+        flat: list[dict] = []
         for item in filtered:
             mi: MenuItem = item["menu_item"]
             rest: Restaurant = item["restaurant"]
@@ -308,7 +296,7 @@ class RecommendationService:
     def _to_schema(
         rank: int,
         cand: ScoredCandidate,
-        reasons: List[str],
+        reasons: list[str],
     ) -> RecommendedItemSchema:
         return RecommendedItemSchema(
             rank=rank,
@@ -327,8 +315,8 @@ class RecommendationService:
         )
 
     @staticmethod
-    def _cold_start_reasons(item: dict, dist_km: float) -> List[str]:
-        reasons: List[str] = []
+    def _cold_start_reasons(item: dict, dist_km: float) -> list[str]:
+        reasons: list[str] = []
         if item.get("order_count", 0) > 0:
             reasons.append("Món ăn được nhiều khách hàng đặt gần đây.")
         else:
@@ -345,8 +333,25 @@ class RecommendationService:
         user_id: int,
         session_uuid: UUID,
         algorithm_version: str,
-        items: List[RecommendedItemSchema],
+        items: list[RecommendedItemSchema],
     ) -> UUID:
+        if len(items) > MAX_TOP_K:
+            raise ValueError(
+                f"Recommendation item count ({len(items)}) exceeds MAX_TOP_K ({MAX_TOP_K})."
+            )
+        seen_menu_item_ids: set[int] = set()
+        for expected_rank, item in enumerate(items, start=1):
+            if item.rank != expected_rank or not (1 <= item.rank <= MAX_TOP_K):
+                raise ValueError(
+                    f"Recommendation ranks must be contiguous 1..{len(items)}; "
+                    f"got rank={item.rank} at position {expected_rank}."
+                )
+            if item.menu_item_id in seen_menu_item_ids:
+                raise ValueError(
+                    f"Duplicate menu_item_id={item.menu_item_id} in recommendation items."
+                )
+            seen_menu_item_ids.add(item.menu_item_id)
+
         request_uuid = uuid4()
         now = datetime.now(UTC)
 
@@ -361,18 +366,16 @@ class RecommendationService:
         db.add(rec_request)
         db.flush()
 
-        # DB constraint ck_rec_impressions_rank chỉ cho phép rank 1..5
         for item in items:
-            if 1 <= item.rank <= 5:
-                db.add(
-                    RecommendationImpression(
-                        request_id=request_uuid,
-                        menu_item_id=item.menu_item_id,
-                        rank=item.rank,
-                        displayed_at=None,
-                        is_simulated=False,
-                    )
+            db.add(
+                RecommendationImpression(
+                    request_id=request_uuid,
+                    menu_item_id=item.menu_item_id,
+                    rank=item.rank,
+                    displayed_at=None,
+                    is_simulated=False,
                 )
+            )
 
         db.commit()
         return request_uuid

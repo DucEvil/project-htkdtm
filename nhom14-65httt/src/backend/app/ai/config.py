@@ -12,7 +12,7 @@ WEIGHT_FEEDBACK = 0.10
 
 # Gioi han hien thi
 DEFAULT_TOP_K = 5
-MAX_TOP_K = 10
+MAX_TOP_K = 5
 DEFAULT_RADIUS_KM = 5.0
 
 # Trong so dac trung khi tinh tuong dong cosine giua ho so khau vi va mon an

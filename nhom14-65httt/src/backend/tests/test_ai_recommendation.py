@@ -3,15 +3,35 @@
 from __future__ import annotations
 
 import unicodedata
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from uuid import UUID, uuid4
 
 import numpy as np
 import pytest
+from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from app.ai.config import DEFAULT_TOP_K, MAX_TOP_K
 from app.ai.explainer import Explainer
 from app.ai.feature_encoder import FeatureEncoder
 from app.ai.region_normalizer import normalize_region, normalize_regions
+from app.ai.schemas import (
+    RecommendationRequestSchema,
+    RecommendationResponseSchema,
+    RecommendedItemSchema,
+)
 from app.ai.scorer import RecommendationScorer, ScoredCandidate
+from app.ai.service import RecommendationService
+from app.auth.utils import create_token
+from app.menu.models import CanonicalDish, MenuItem
+from app.preferences.models import Preference
+from app.tracking.models import (
+    InteractionEvent,
+    RecommendationImpression,
+    RecommendationRequest,
+)
 
 
 @pytest.mark.parametrize(
@@ -292,3 +312,407 @@ def test_explainer_omits_region_reason_when_unmatched_or_unknown(dish_region, us
     assert any("Mức độ cay phù hợp" in r for r in reasons)
     assert any("Có nguyên liệu bạn yêu thích: bò." in r for r in reasons)
     assert any("Cách bạn khoảng 1.2 km" in r for r in reasons)
+
+
+def _sample_item(rank: int, menu_item_id: int) -> RecommendedItemSchema:
+    return RecommendedItemSchema(
+        rank=rank,
+        menu_item_id=menu_item_id,
+        canonical_dish_id=menu_item_id,
+        dish_name=f"Món {menu_item_id}",
+        restaurant_id=1,
+        restaurant_name="Quán 1",
+        price=45000,
+        distance_km=1.0,
+        score=0.9,
+        similarity_score=0.9,
+        distance_score=0.8,
+        feedback_score=0.0,
+        reasons=["Cách bạn khoảng 1.0 km – trong vùng giao hàng."],
+    )
+
+
+def test_top_k_config_constants_match_top_5_contract():
+    assert DEFAULT_TOP_K == 5
+    assert MAX_TOP_K == 5
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected_top_k"),
+    [
+        ({}, 5),
+        ({"top_k": None}, None),
+        ({"top_k": 1}, 1),
+        ({"top_k": 3}, 3),
+        ({"top_k": 5}, 5),
+    ],
+)
+def test_request_schema_accepts_valid_top_k_values(extra, expected_top_k):
+    payload = RecommendationRequestSchema(
+        latitude=21.0285,
+        longitude=105.8542,
+        session_id=str(uuid4()),
+        **extra,
+    )
+    assert payload.top_k == expected_top_k
+
+
+@pytest.mark.parametrize("invalid_top_k", [-1, 0, 6, 10])
+def test_request_schema_rejects_invalid_top_k_values(invalid_top_k):
+    with pytest.raises(ValidationError) as exc_info:
+        RecommendationRequestSchema(
+            latitude=21.0285,
+            longitude=105.8542,
+            session_id=str(uuid4()),
+            top_k=invalid_top_k,
+        )
+    assert any(err["loc"] == ("top_k",) for err in exc_info.value.errors())
+
+
+def test_response_item_rank_and_items_boundaries():
+    assert _sample_item(rank=1, menu_item_id=1).rank == 1
+    assert _sample_item(rank=5, menu_item_id=5).rank == 5
+
+    for invalid_rank in (0, 6):
+        with pytest.raises(ValidationError) as exc_info:
+            _sample_item(rank=invalid_rank, menu_item_id=1)
+        assert any(err["loc"] == ("rank",) for err in exc_info.value.errors())
+
+    valid_response = RecommendationResponseSchema(
+        request_id=str(uuid4()),
+        algorithm_version="content_v1",
+        is_personalized=True,
+        items=[_sample_item(rank=i, menu_item_id=i) for i in range(1, 6)],
+        total_candidates_after_filter=7,
+    )
+    assert len(valid_response.items) == 5
+
+    with pytest.raises(ValidationError) as exc_info:
+        RecommendationResponseSchema(
+            request_id=str(uuid4()),
+            algorithm_version="content_v1",
+            is_personalized=True,
+            items=[_sample_item(rank=(i % 5) + 1, menu_item_id=i) for i in range(1, 7)],
+            total_candidates_after_filter=7,
+        )
+    assert any(err["loc"] == ("items",) for err in exc_info.value.errors())
+
+
+@pytest.fixture
+def recommendation_pool_api(restaurant_api):
+    client, engine = restaurant_api
+    dishes = [
+        ("Phở bò tái", "Bắc", 0),
+        ("Bún chả Hà Nội", "Bắc", 0),
+        ("Bún bò Huế", "Trung", 2),
+        ("Mì Quảng gà", "Trung", 1),
+        ("Cơm tấm sườn", "Nam", 0),
+        ("Bánh xèo", "Nam", 0),
+        ("Miến lươn Nghệ An", "Trung", 1),
+    ]
+    with Session(engine) as db:
+        canonical_ids = []
+        for idx, (name, region, spice) in enumerate(dishes, start=101):
+            canon = CanonicalDish(
+                id=idx,
+                name=name,
+                region=region,
+                spice_level=spice,
+                method="nước",
+                ingredients=["bò"] if idx % 2 == 1 else ["heo"],
+            )
+            db.add(canon)
+            canonical_ids.append((idx, name))
+        db.flush()
+        for item_idx, (canon_id, name) in enumerate(canonical_ids, start=201):
+            db.add(
+                MenuItem(
+                    id=item_idx,
+                    restaurant_id=1,
+                    canonical_dish_id=canon_id,
+                    name=f"{name} đặc biệt",
+                    price=45000 + item_idx * 100,
+                    is_available=True,
+                    ingredients_verified=True,
+                )
+            )
+        db.commit()
+    return client, engine
+
+
+def _auth_headers(user_id: int = 1) -> dict[str, str]:
+    return {"Authorization": "Bearer " + create_token(user_id, "access")}
+
+
+def _assert_persisted_tracking(
+    engine,
+    body: dict,
+    *,
+    user_id: int,
+    session_id: str,
+) -> list[RecommendationImpression]:
+    request_uuid = UUID(body["request_id"])
+    with Session(engine) as db:
+        rec_request = db.get(RecommendationRequest, request_uuid)
+        assert rec_request is not None
+        assert rec_request.user_id == user_id
+        assert rec_request.session_id == UUID(session_id)
+        assert rec_request.algorithm_version == body["algorithm_version"]
+        assert rec_request.is_simulated is False
+
+        impressions = db.scalars(
+            select(RecommendationImpression)
+            .where(RecommendationImpression.request_id == request_uuid)
+            .order_by(RecommendationImpression.rank.asc())
+        ).all()
+        expected_pairs = [(item["rank"], item["menu_item_id"]) for item in body["items"]]
+        actual_pairs = [(imp.rank, imp.menu_item_id) for imp in impressions]
+        assert len(impressions) == len(body["items"])
+        assert actual_pairs == expected_pairs
+        assert len({imp.rank for imp in impressions}) == len(impressions)
+        assert len({imp.menu_item_id for imp in impressions}) == len(impressions)
+        assert all(imp.displayed_at is None for imp in impressions)
+        assert all(imp.is_simulated is False for imp in impressions)
+        return impressions
+
+
+@pytest.mark.parametrize(
+    ("top_k_field", "expected_count"),
+    [
+        ({}, 5),
+        ({"top_k": None}, 5),
+        ({"top_k": 1}, 1),
+        ({"top_k": 3}, 3),
+        ({"top_k": 5}, 5),
+    ],
+)
+def test_cold_start_recommendations_respect_top_k_and_persist_impressions(
+    recommendation_pool_api, top_k_field, expected_count
+):
+    client, engine = recommendation_pool_api
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, **top_k_field},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["algorithm_version"] == "explore_v1"
+    assert body["is_personalized"] is False
+    assert body["total_candidates_after_filter"] == 7
+    assert len(body["items"]) == expected_count
+    assert [item["rank"] for item in body["items"]] == list(range(1, expected_count + 1))
+    assert len({item["menu_item_id"] for item in body["items"]}) == expected_count
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+@pytest.mark.parametrize("top_k", [1, 5])
+def test_personalized_recommendations_respect_top_k_and_persist_impressions(
+    recommendation_pool_api, top_k
+):
+    client, engine = recommendation_pool_api
+    with Session(engine) as db:
+        db.add(
+            Preference(
+                user_id=1,
+                regions=["Bắc"],
+                spice_level=0,
+                liked_ingredients=["bò"],
+                avoided_ingredients=[],
+                exploration_level=1,
+            )
+        )
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": top_k},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["algorithm_version"] == "content_v1"
+    assert body["is_personalized"] is True
+    assert body["total_candidates_after_filter"] == 7
+    assert len(body["items"]) == top_k
+    assert [item["rank"] for item in body["items"]] == list(range(1, top_k + 1))
+    assert len({item["menu_item_id"] for item in body["items"]}) == top_k
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+@pytest.mark.parametrize("invalid_top_k", [0, 6, 10])
+def test_invalid_top_k_http_requests_return_422_without_persisting_tracking(
+    recommendation_pool_api, invalid_top_k
+):
+    client, engine = recommendation_pool_api
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={
+            "latitude": 21.0,
+            "longitude": 105.0,
+            "session_id": str(uuid4()),
+            "top_k": invalid_top_k,
+        },
+    )
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "VALIDATION_ERROR"
+    assert any("top_k" in item["field"] for item in error["details"])
+
+    with Session(engine) as db:
+        assert db.scalars(select(RecommendationRequest)).all() == []
+        assert db.scalars(select(RecommendationImpression)).all() == []
+
+
+def test_insufficient_candidates_returns_available_items_and_matching_impressions(
+    recommendation_pool_api,
+):
+    client, engine = recommendation_pool_api
+    with Session(engine) as db:
+        for item in db.scalars(select(MenuItem).where(MenuItem.id > 202)).all():
+            item.is_available = False
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total_candidates_after_filter"] == 2
+    assert len(body["items"]) == 2
+    assert [item["rank"] for item in body["items"]] == [1, 2]
+    assert body["note"]
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+def test_empty_candidates_returns_empty_list_and_persists_request_without_impressions(
+    recommendation_pool_api,
+):
+    client, engine = recommendation_pool_api
+    with Session(engine) as db:
+        for item in db.scalars(select(MenuItem)).all():
+            item.is_available = False
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total_candidates_after_filter"] == 0
+    assert body["items"] == []
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+def test_top_5_recommendations_are_fully_trackable_through_tracking_api(recommendation_pool_api):
+    client, engine = recommendation_pool_api
+    session_id = str(uuid4())
+    rec_response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert rec_response.status_code == 200
+    body = rec_response.json()
+    assert len(body["items"]) == 5
+    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+    now = datetime.now(UTC)
+    impression_time = (now - timedelta(seconds=2)).isoformat()
+    click_time = (now - timedelta(seconds=1)).isoformat()
+    request_id = body["request_id"]
+    rank_5_item = body["items"][-1]
+    assert rank_5_item["rank"] == 5
+
+    events = [
+        {
+            "event_id": str(uuid4()),
+            "session_id": session_id,
+            "event_type": "impression",
+            "request_id": request_id,
+            "menu_item_id": item["menu_item_id"],
+            "occurred_at": impression_time,
+        }
+        for item in body["items"]
+    ]
+    events.append(
+        {
+            "event_id": str(uuid4()),
+            "session_id": session_id,
+            "event_type": "click",
+            "request_id": request_id,
+            "menu_item_id": rank_5_item["menu_item_id"],
+            "occurred_at": click_time,
+        }
+    )
+
+    track_response = client.post(
+        "/api/v1/tracking/events",
+        headers=_auth_headers(1),
+        json={"events": events},
+    )
+    assert track_response.status_code == 200, track_response.text
+    assert track_response.json() == {"accepted": 6, "duplicates": 0}
+
+    with Session(engine) as db:
+        impressions = db.scalars(
+            select(RecommendationImpression).where(
+                RecommendationImpression.request_id == UUID(request_id)
+            )
+        ).all()
+        assert len(impressions) == 5
+        assert all(imp.displayed_at is not None for imp in impressions)
+
+        persisted_events = db.scalars(
+            select(InteractionEvent).where(InteractionEvent.request_id == UUID(request_id))
+        ).all()
+        assert len(persisted_events) == 6
+        assert all(ev.user_id == 1 and ev.session_id == UUID(session_id) for ev in persisted_events)
+
+
+def test_save_tracking_rejects_invalid_internal_invariants_before_db_writes(
+    recommendation_pool_api,
+):
+    _, engine = recommendation_pool_api
+    # 1. Rank gap (valid schema items, but non-contiguous ranks 1 and 3)
+    with Session(engine) as db:
+        with pytest.raises(ValueError, match="contiguous"):
+            RecommendationService._save_tracking(
+                db, 1, uuid4(), "content_v1", [_sample_item(1, 201), _sample_item(3, 202)]
+            )
+
+    # 2. Duplicate menu_item_id
+    with Session(engine) as db:
+        with pytest.raises(ValueError, match="Duplicate menu_item_id"):
+            RecommendationService._save_tracking(
+                db, 1, uuid4(), "content_v1", [_sample_item(1, 201), _sample_item(2, 201)]
+            )
+
+    # 3. Exceeds MAX_TOP_K (uses model_construct strictly to test internal defensive boundary)
+    overflow_items = [_sample_item(i, 200 + i) for i in range(1, 6)] + [
+        RecommendedItemSchema.model_construct(rank=6, menu_item_id=206)
+    ]
+    with Session(engine) as db:
+        with pytest.raises(ValueError, match="exceeds MAX_TOP_K"):
+            RecommendationService._save_tracking(db, 1, uuid4(), "content_v1", overflow_items)
+
+    with Session(engine) as verify_db:
+        assert verify_db.scalars(select(RecommendationRequest)).all() == []
+        assert verify_db.scalars(select(RecommendationImpression)).all() == []
+
+    # 4. Empty list is accepted and creates 1 Request with 0 Impressions
+    session_uuid = uuid4()
+    with Session(engine) as db:
+        req_id = RecommendationService._save_tracking(db, 1, session_uuid, "explore_v1", [])
+    with Session(engine) as verify_db:
+        assert verify_db.get(RecommendationRequest, req_id) is not None
+        assert verify_db.scalars(select(RecommendationImpression)).all() == []
