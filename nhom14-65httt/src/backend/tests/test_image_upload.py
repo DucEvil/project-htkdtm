@@ -161,3 +161,125 @@ def test_untrusted_provider_url_is_rejected(menu_api, provider, monkeypatch):
         },
     )
     assert client.post(PATH, content=png(), headers=headers()).status_code == 502
+
+
+def _image_bytes(fmt: str) -> bytes:
+    stream = BytesIO()
+    Image.new("RGB", (2, 2), "green").save(stream, format=fmt)
+    return stream.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("fmt", "content_type"),
+    [
+        ("JPEG", "image/jpeg"),
+        ("JPEG", "IMAGE/JPEG"),
+        ("JPEG", "image/jpeg ; charset=binary"),
+        ("JPEG", "IMAGE/JPEG ; charset=binary"),
+        ("PNG", "image/png;charset=binary"),
+        ("PNG", "image/png ; foo=bar"),
+        ("PNG", "  Image/PNG  ; charset=binary "),
+        ("WEBP", "Image/WebP"),
+        ("WEBP", "image/webp ; charset=binary"),
+        ("WEBP", "Image/WebP ; foo=bar"),
+    ],
+)
+def test_upload_normalizes_supported_content_type_headers(menu_api, provider, fmt, content_type):
+    client, _ = menu_api
+    content = _image_bytes(fmt)
+    response = client.post(PATH, content=content, headers=headers(content_type=content_type))
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["public_id"].startswith("viviet/restaurants/1/menu/")
+    assert response.headers["cache-control"] == "no-store"
+    assert "secret" not in response.text and "api_key" not in response.text
+    assert len(provider) == 1
+    assert provider[0][0] == content
+
+
+@pytest.mark.parametrize(
+    "content_type",
+    [
+        None,
+        "",
+        "   ",
+        "application/pdf",
+        "image/svg+xml",
+        "image/jpg",
+        "image /png",
+        "image/ png",
+        "image/gif ; charset=binary",
+        "application/octet-stream ; foo=bar",
+    ],
+    ids=[
+        "missing",
+        "empty",
+        "whitespace-only",
+        "pdf",
+        "svg",
+        "image-jpg-alias",
+        "internal-space-before-slash",
+        "internal-space-after-slash",
+        "gif-with-param",
+        "octet-stream-with-param",
+    ],
+)
+def test_upload_rejects_missing_or_unsupported_content_type(menu_api, provider, content_type):
+    client, _ = menu_api
+    req_headers = {"Authorization": "Bearer " + create_token(2, "access")}
+    if content_type is not None:
+        req_headers["Content-Type"] = content_type
+    response = client.post(PATH, content=png(), headers=req_headers)
+    assert response.status_code == 415
+    assert response.json()["error"]["code"] == "IMAGE_TYPE_INVALID"
+    assert provider == []
+
+
+@pytest.mark.parametrize(
+    ("content", "content_type", "expected_status", "expected_code"),
+    [
+        (png(), "IMAGE/JPEG ; charset=binary", 422, "IMAGE_CONTENT_INVALID"),
+        (b"not-a-valid-png", "image/png ; charset=binary", 422, "IMAGE_CONTENT_INVALID"),
+        (b"", "Image/WebP ; foo=bar", 413, "IMAGE_SIZE_INVALID"),
+        (
+            b"x" * (5 * 1024 * 1024 + 1),
+            "image/png ; charset=binary",
+            413,
+            "IMAGE_SIZE_INVALID",
+        ),
+    ],
+    ids=["format-mismatch", "corrupt-body", "empty-body", "oversized-body"],
+)
+def test_normalized_headers_still_enforce_content_and_size_validation(
+    menu_api, provider, content, content_type, expected_status, expected_code
+):
+    client, _ = menu_api
+    response = client.post(PATH, content=content, headers=headers(content_type=content_type))
+    assert response.status_code == expected_status
+    assert response.json()["error"]["code"] == expected_code
+    assert provider == []
+
+
+@pytest.mark.parametrize(
+    ("uid", "secret_value", "expected_status", "expected_code"),
+    [
+        (None, "secret-never-public", 401, "UNAUTHENTICATED"),
+        (1, "secret-never-public", 403, "FORBIDDEN"),
+        (3, "secret-never-public", 403, "FORBIDDEN"),
+        (5, "secret-never-public", 404, "NOT_FOUND"),
+        (2, "", 503, "IMAGE_UPLOAD_NOT_CONFIGURED"),
+    ],
+    ids=["unauthenticated", "customer", "admin", "vendor-no-restaurant", "unconfigured"],
+)
+def test_auth_and_config_precedence_with_noncanonical_header(
+    menu_api, provider, monkeypatch, uid, secret_value, expected_status, expected_code
+):
+    client, _ = menu_api
+    monkeypatch.setattr(settings, "CLOUDINARY_API_SECRET", secret_value)
+    req_headers = {"Content-Type": "IMAGE/PNG ; charset=binary"}
+    if uid is not None:
+        req_headers["Authorization"] = "Bearer " + create_token(uid, "access")
+    response = client.post(PATH, content=png(), headers=req_headers)
+    assert response.status_code == expected_status
+    assert response.json()["error"]["code"] == expected_code
+    assert provider == []

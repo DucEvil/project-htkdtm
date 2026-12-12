@@ -45,7 +45,7 @@ def image_config(db: Database, user: Vendor):
 async def upload_menu_image(request: Request, db: Database, user: Vendor, response: Response):
     restaurant = service.get_profile(db, user)
     image_upload.check_configuration()
-    content_type = request.headers.get("content-type", "").split(";", 1)[0].lower()
+    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
     if content_type not in image_upload.FORMATS:
         raise AppError("IMAGE_TYPE_INVALID", "Chỉ nhận ảnh JPEG, PNG hoặc WebP.", 415)
     content = bytearray()
