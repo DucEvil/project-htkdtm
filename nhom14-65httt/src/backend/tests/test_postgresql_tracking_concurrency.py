@@ -1645,3 +1645,165 @@ def test_reverse_order_batch_preserves_event_processing_order_and_atomicity(
         assert (
             verify_db.get(RecommendationImpression, seed.lower_impression_id).displayed_at is None
         )
+
+
+def test_postgresql_simulated_provenance_or_semantics_replay_and_concurrent_23505(
+    postgres_migrated_db: PostgresTestDatabase,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify User OR Request provenance, replay preservation, and concurrent 23505 on PG 16."""
+    _pin_clock(monkeypatch)
+    engine = postgres_migrated_db.engine
+    seed = _seed_tracking_baseline(engine)
+
+    # Add a simulated RecommendationRequest for real customer_1 in the same session
+    sim_req_id = uuid4()
+    with Session(engine) as setup_db:
+        setup_db.get(User, seed.customer_1_id).is_simulated = False
+        setup_db.get(RecommendationRequest, seed.request_1_id).is_simulated = False
+        setup_db.add(
+            RecommendationRequest(
+                id=sim_req_id,
+                user_id=seed.customer_1_id,
+                session_id=seed.session_1_id,
+                algorithm_version="content_v1",
+                created_at=FIXED_NOW - timedelta(minutes=10),
+                is_simulated=True,
+            )
+        )
+        setup_db.flush()
+        setup_db.add(
+            RecommendationImpression(
+                request_id=sim_req_id,
+                menu_item_id=seed.item_1_id,
+                rank=1,
+                displayed_at=None,
+                is_simulated=True,
+            )
+        )
+        setup_db.commit()
+
+    t_imp = FIXED_NOW - timedelta(seconds=30)
+    t_click = FIXED_NOW - timedelta(seconds=15)
+    e_start, e_real_imp, e_real_click, e_sim_imp, e_sim_click = (
+        uuid4(),
+        uuid4(),
+        uuid4(),
+        uuid4(),
+        uuid4(),
+    )
+    mixed_batch = EventBatch(
+        events=[
+            EventInput(
+                event_id=e_start,
+                session_id=seed.session_1_id,
+                event_type=EventType.SESSION_START,
+                occurred_at=t_imp,
+            ),
+            EventInput(
+                event_id=e_real_imp,
+                session_id=seed.session_1_id,
+                event_type=EventType.IMPRESSION,
+                request_id=seed.request_1_id,
+                menu_item_id=seed.item_1_id,
+                occurred_at=t_imp,
+            ),
+            EventInput(
+                event_id=e_real_click,
+                session_id=seed.session_1_id,
+                event_type=EventType.CLICK,
+                request_id=seed.request_1_id,
+                menu_item_id=seed.item_1_id,
+                occurred_at=t_click,
+            ),
+            EventInput(
+                event_id=e_sim_imp,
+                session_id=seed.session_1_id,
+                event_type=EventType.IMPRESSION,
+                request_id=sim_req_id,
+                menu_item_id=seed.item_1_id,
+                occurred_at=t_imp,
+            ),
+            EventInput(
+                event_id=e_sim_click,
+                session_id=seed.session_1_id,
+                event_type=EventType.CLICK,
+                request_id=sim_req_id,
+                menu_item_id=seed.item_1_id,
+                occurred_at=t_click,
+            ),
+        ]
+    )
+
+    with Session(engine) as db:
+        res = tracking_service.ingest_events(db, seed.customer_1_id, mixed_batch)
+        assert (res.accepted, res.duplicates) == (5, 0)
+
+    # Flip User.is_simulated to True -> replay must keep original flags; new event gets True
+    with Session(engine) as flip_db:
+        flip_db.get(User, seed.customer_1_id).is_simulated = True
+        flip_db.commit()
+
+    with Session(engine) as replay_db:
+        rep = tracking_service.ingest_events(replay_db, seed.customer_1_id, mixed_batch)
+        assert (rep.accepted, rep.duplicates) == (0, 5)
+
+    e_end = uuid4()
+    with Session(engine) as new_db:
+        new_res = tracking_service.ingest_events(
+            new_db,
+            seed.customer_1_id,
+            EventBatch(
+                events=[
+                    EventInput(
+                        event_id=e_end,
+                        session_id=seed.session_1_id,
+                        event_type=EventType.SESSION_END,
+                        occurred_at=t_click,
+                    )
+                ]
+            ),
+        )
+        assert (new_res.accepted, new_res.duplicates) == (1, 0)
+
+    # Concurrent duplicate batch for simulated user -> 23505 recovery with is_simulated=True
+    e_race_1, e_race_2 = uuid4(), uuid4()
+    race_batch = EventBatch(
+        events=[
+            EventInput(
+                event_id=e_race_1,
+                session_id=seed.session_1_id,
+                event_type=EventType.ADD_TO_CART,
+                menu_item_id=seed.item_1_id,
+                occurred_at=t_click,
+            ),
+            EventInput(
+                event_id=e_race_2,
+                session_id=seed.session_1_id,
+                event_type=EventType.ADD_TO_CART,
+                menu_item_id=seed.item_2_id,
+                occurred_at=t_click,
+            ),
+        ]
+    )
+    r1, r2, pg_errors = _run_duplicate_insert_race(
+        engine,
+        user_1_id=seed.customer_1_id,
+        batch_1=race_batch,
+        user_2_id=seed.customer_1_id,
+        batch_2=race_batch,
+    )
+    assert sorted([(r1.accepted, r1.duplicates), (r2.accepted, r2.duplicates)]) == [(0, 2), (2, 0)]
+    assert any(code == "23505" for code, _constraint in pg_errors)
+
+    with Session(engine) as verify_db:
+        by_id = {r.event_id: r for r in verify_db.scalars(select(InteractionEvent)).all()}
+        assert len(by_id) == 8
+        assert by_id[e_start].is_simulated is False
+        assert by_id[e_real_imp].is_simulated is False
+        assert by_id[e_real_click].is_simulated is False
+        assert by_id[e_sim_imp].is_simulated is True
+        assert by_id[e_sim_click].is_simulated is True
+        assert by_id[e_end].is_simulated is True
+        assert by_id[e_race_1].is_simulated is True
+        assert by_id[e_race_2].is_simulated is True
