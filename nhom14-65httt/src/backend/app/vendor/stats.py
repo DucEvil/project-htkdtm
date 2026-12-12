@@ -92,17 +92,37 @@ def build_stats(db: Session, restaurant_id: int, start: date, end: date) -> Vend
     completed = counts[OrderStatus.COMPLETED]
     finalized = sum(counts[s] for s in FINAL_STATUSES)
 
-    top_rows = db.execute(
+    ranked_items = (
         select(
-            OrderItem.menu_item_id,
-            func.max(OrderItem.snapshot_name),
-            func.sum(OrderItem.quantity),
-            func.sum(OrderItem.quantity * OrderItem.snapshot_price),
+            OrderItem.menu_item_id.label("menu_item_id"),
+            OrderItem.snapshot_name.label("snapshot_name"),
+            func.sum(OrderItem.quantity)
+            .over(partition_by=OrderItem.menu_item_id)
+            .label("total_quantity"),
+            func.sum(OrderItem.quantity * OrderItem.snapshot_price)
+            .over(partition_by=OrderItem.menu_item_id)
+            .label("total_revenue"),
+            func.row_number()
+            .over(
+                partition_by=OrderItem.menu_item_id,
+                order_by=(Order.created_at.desc(), Order.id.desc(), OrderItem.id.desc()),
+            )
+            .label("row_num"),
         )
         .join(Order, Order.id == OrderItem.order_id)
         .where(*in_range, Order.status == OrderStatus.COMPLETED)
-        .group_by(OrderItem.menu_item_id)
-        .order_by(func.sum(OrderItem.quantity).desc(), OrderItem.menu_item_id)
+        .subquery()
+    )
+
+    top_rows = db.execute(
+        select(
+            ranked_items.c.menu_item_id,
+            ranked_items.c.snapshot_name,
+            ranked_items.c.total_quantity,
+            ranked_items.c.total_revenue,
+        )
+        .where(ranked_items.c.row_num == 1)
+        .order_by(ranked_items.c.total_quantity.desc(), ranked_items.c.menu_item_id)
         .limit(TOP_ITEMS)
     ).all()
 

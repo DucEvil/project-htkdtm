@@ -666,7 +666,7 @@ Query tùy chọn `from_date`, `to_date` dạng `YYYY-MM-DD`, tính theo **ngày
 
 - `completed_revenue` chỉ cộng `total` của đơn completed (COD đã giao xong), đơn vị VND; `average_completed_order_value` là doanh thu chia số đơn completed, làm tròn, `null` khi chưa có đơn completed.
 - `completion_rate` = completed / (completed + cancelled + rejected), 4 chữ số thập phân; `null` khi chưa có đơn kết thúc. Đơn đang xử lý không vào mẫu số.
-- `top_items` tối đa 5 món theo tổng số lượng trong đơn completed, hòa thì theo `menu_item_id`; tên lấy từ snapshot lúc đặt, doanh thu = số lượng × giá snapshot.
+- `top_items` gom theo `menu_item_id`, lấy tối đa 5 món theo tổng số lượng trong đơn completed (hòa thì tăng dần theo `menu_item_id`); `name` là `snapshot_name` của đơn completed gần nhất trong khoảng ngày đang thống kê theo `Order.created_at` giảm dần (hòa thì giảm dần theo `Order.id`, `OrderItem.id`), còn `quantity` và `revenue` tổng hợp toàn bộ dòng đơn completed hợp lệ theo `snapshot_price` lúc đặt (vẫn giữ chính sách tính cả đơn mô phỏng).
 - `reviews` tính đánh giá thuộc các đơn của quán được tạo trong khoảng; `average_rating` làm tròn 2 chữ số, `null` khi chưa có.
 - `daily` có đủ mọi ngày trong khoảng, ngày không có đơn trả 0.
 - Số liệu gồm cả dữ liệu mô phỏng; `simulated_orders` cho biết số đơn mô phỏng trong `total_orders`. Đây là số liệu vận hành đọc trực tiếp từ OLTP, không thay thế KPI sau ETL/BI và không phải số liệu đối soát.
