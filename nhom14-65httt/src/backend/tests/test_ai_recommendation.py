@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 import numpy as np
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.ai.baseline import BaselineRecommender
@@ -38,6 +38,7 @@ from app.tracking.models import (
     RecommendationImpression,
     RecommendationRequest,
 )
+from app.users.models import User, UserRole
 
 
 @pytest.mark.parametrize(
@@ -456,6 +457,7 @@ def _assert_persisted_tracking(
     *,
     user_id: int,
     session_id: str,
+    expected_simulated: bool = False,
 ) -> list[RecommendationImpression]:
     request_uuid = UUID(body["request_id"])
     with Session(engine) as db:
@@ -464,7 +466,7 @@ def _assert_persisted_tracking(
         assert rec_request.user_id == user_id
         assert rec_request.session_id == UUID(session_id)
         assert rec_request.algorithm_version == body["algorithm_version"]
-        assert rec_request.is_simulated is False
+        assert rec_request.is_simulated is expected_simulated
 
         impressions = db.scalars(
             select(RecommendationImpression)
@@ -478,7 +480,7 @@ def _assert_persisted_tracking(
         assert len({imp.rank for imp in impressions}) == len(impressions)
         assert len({imp.menu_item_id for imp in impressions}) == len(impressions)
         assert all(imp.displayed_at is None for imp in impressions)
-        assert all(imp.is_simulated is False for imp in impressions)
+        assert all(imp.is_simulated is expected_simulated for imp in impressions)
         return impressions
 
 
@@ -693,14 +695,24 @@ def test_save_tracking_rejects_invalid_internal_invariants_before_db_writes(
     with Session(engine) as db:
         with pytest.raises(ValueError, match="contiguous"):
             RecommendationService._save_tracking(
-                db, 1, uuid4(), "content_v1", [_sample_item(1, 201), _sample_item(3, 202)]
+                db,
+                1,
+                uuid4(),
+                "content_v1",
+                [_sample_item(1, 201), _sample_item(3, 202)],
+                is_simulated=False,
             )
 
     # 2. Duplicate menu_item_id
     with Session(engine) as db:
         with pytest.raises(ValueError, match="Duplicate menu_item_id"):
             RecommendationService._save_tracking(
-                db, 1, uuid4(), "content_v1", [_sample_item(1, 201), _sample_item(2, 201)]
+                db,
+                1,
+                uuid4(),
+                "content_v1",
+                [_sample_item(1, 201), _sample_item(2, 201)],
+                is_simulated=False,
             )
 
     # 3. Exceeds MAX_TOP_K (uses model_construct strictly to test internal defensive boundary)
@@ -709,7 +721,9 @@ def test_save_tracking_rejects_invalid_internal_invariants_before_db_writes(
     ]
     with Session(engine) as db:
         with pytest.raises(ValueError, match="exceeds MAX_TOP_K"):
-            RecommendationService._save_tracking(db, 1, uuid4(), "content_v1", overflow_items)
+            RecommendationService._save_tracking(
+                db, 1, uuid4(), "content_v1", overflow_items, is_simulated=False
+            )
 
     with Session(engine) as verify_db:
         assert verify_db.scalars(select(RecommendationRequest)).all() == []
@@ -718,7 +732,9 @@ def test_save_tracking_rejects_invalid_internal_invariants_before_db_writes(
     # 4. Empty list is accepted and creates 1 Request with 0 Impressions
     session_uuid = uuid4()
     with Session(engine) as db:
-        req_id = RecommendationService._save_tracking(db, 1, session_uuid, "explore_v1", [])
+        req_id = RecommendationService._save_tracking(
+            db, 1, session_uuid, "explore_v1", [], is_simulated=False
+        )
     with Session(engine) as verify_db:
         assert verify_db.get(RecommendationRequest, req_id) is not None
         assert verify_db.scalars(select(RecommendationImpression)).all() == []
@@ -2030,3 +2046,271 @@ def test_http_cold_start_zero_history_returns_neutral_reasons_and_note(popularit
             assert "gần đây" not in reason.lower()
             assert "phổ biến" not in reason.lower()
     _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+
+
+# ---------------------------------------------------------------------------
+# BIZ-13 (Part 1): Recommendation Simulated Data Propagation
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("user_simulated", "personalized"),
+    [
+        (False, True),
+        (True, True),
+        (False, False),
+        (True, False),
+    ],
+)
+def test_http_recommendation_inherits_user_simulated_provenance(
+    popularity_api, user_simulated, personalized
+):
+    client, engine = popularity_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = user_simulated
+        if personalized:
+            db.add(
+                Preference(
+                    user_id=1,
+                    regions=["Bắc"],
+                    spice_level=1,
+                    liked_ingredients=["thịt bò"],
+                    avoided_ingredients=[],
+                    exploration_level=1,
+                )
+            )
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["algorithm_version"] == ("content_v1" if personalized else "explore_v1")
+    assert body["is_personalized"] is personalized
+    assert len(body["items"]) == 5
+    assert "is_simulated" not in body
+    assert all("is_simulated" not in item for item in body["items"])
+
+    _assert_persisted_tracking(
+        engine, body, user_id=1, session_id=session_id, expected_simulated=user_simulated
+    )
+    with Session(engine) as db:
+        reqs = db.scalars(select(RecommendationRequest)).all()
+        assert len(reqs) == 1
+        assert reqs[0].is_simulated is user_simulated
+        imps = db.scalars(
+            select(RecommendationImpression).order_by(RecommendationImpression.rank)
+        ).all()
+        assert len(imps) == 5
+        assert all(imp.is_simulated is user_simulated for imp in imps)
+        assert all(imp.displayed_at is None for imp in imps)
+
+
+@pytest.mark.parametrize("user_simulated", [False, True])
+def test_http_empty_recommendation_persists_user_simulated_flag(popularity_api, user_simulated):
+    client, engine = popularity_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = user_simulated
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={
+            "latitude": 10.77,
+            "longitude": 106.70,
+            "radius_km": 1.0,
+            "session_id": session_id,
+            "top_k": 5,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["items"] == []
+    assert body["total_candidates_after_filter"] == 0
+
+    with Session(engine) as db:
+        reqs = db.scalars(select(RecommendationRequest)).all()
+        assert len(reqs) == 1
+        assert reqs[0].is_simulated is user_simulated
+        assert db.scalars(select(RecommendationImpression)).all() == []
+
+
+@pytest.mark.parametrize("user_simulated", [False, True])
+def test_http_recommendation_provenance_is_user_based_with_mixed_catalog(
+    popularity_api, user_simulated
+):
+    """popularity_api includes real items (601-604) and simulated catalog item (605)."""
+    client, engine = popularity_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = user_simulated
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 5},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    # Ranking and mixed-catalog eligibility remain unchanged regardless of User.is_simulated
+    assert [item["menu_item_id"] for item in body["items"]] == [601, 602, 603, 604, 605]
+
+    with Session(engine) as db:
+        req = db.get(RecommendationRequest, UUID(body["request_id"]))
+        assert req is not None and req.is_simulated is user_simulated
+        imps = db.scalars(
+            select(RecommendationImpression).where(RecommendationImpression.request_id == req.id)
+        ).all()
+        assert len(imps) == 5
+        assert all(imp.is_simulated is user_simulated for imp in imps)
+
+
+@pytest.mark.parametrize(
+    ("user_simulated", "client_payload_flag"),
+    [(True, False), (False, True)],
+)
+def test_http_recommendation_ignores_client_is_simulated_override(
+    popularity_api, user_simulated, client_payload_flag
+):
+    client, engine = popularity_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = user_simulated
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={
+            "latitude": 21.0,
+            "longitude": 105.0,
+            "session_id": session_id,
+            "top_k": 3,
+            "is_simulated": client_payload_flag,
+        },
+    )
+    assert response.status_code == 200, response.text
+    req_id = UUID(response.json()["request_id"])
+
+    with Session(engine) as db:
+        req = db.get(RecommendationRequest, req_id)
+        assert req is not None and req.is_simulated is user_simulated
+        imps = db.scalars(
+            select(RecommendationImpression).where(RecommendationImpression.request_id == req_id)
+        ).all()
+        assert len(imps) == 3
+        assert all(imp.is_simulated is user_simulated for imp in imps)
+
+
+def test_http_recommendation_does_not_backfill_historical_records(popularity_api):
+    client, engine = popularity_api
+    with Session(engine) as db:
+        old_req = _seed_request_with_impressions(
+            db, menu_item_ids=[601, 602], user_id=1, is_simulated=False
+        )
+        old_req_id = old_req.id
+        db.get(User, 1).is_simulated = True
+        db.commit()
+
+    session_id = str(uuid4())
+    response = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": session_id, "top_k": 2},
+    )
+    assert response.status_code == 200, response.text
+    new_req_id = UUID(response.json()["request_id"])
+
+    with Session(engine) as db:
+        old_req = db.get(RecommendationRequest, old_req_id)
+        new_req = db.get(RecommendationRequest, new_req_id)
+        assert old_req is not None and old_req.is_simulated is False
+        assert new_req is not None and new_req.is_simulated is True
+
+        old_imps = db.scalars(
+            select(RecommendationImpression).where(
+                RecommendationImpression.request_id == old_req_id
+            )
+        ).all()
+        new_imps = db.scalars(
+            select(RecommendationImpression).where(
+                RecommendationImpression.request_id == new_req_id
+            )
+        ).all()
+        assert len(old_imps) == 2 and all(imp.is_simulated is False for imp in old_imps)
+        assert len(new_imps) == 2 and all(imp.is_simulated is True for imp in new_imps)
+
+
+def test_service_recommend_refreshes_stale_user_is_simulated_from_db(popularity_api):
+    _client, engine = popularity_api
+    with Session(engine) as stale_db:
+        cached_user = stale_db.get(User, 1)
+        assert cached_user is not None and cached_user.is_simulated is False
+
+        with Session(engine) as writer_db:
+            writer_db.get(User, 1).is_simulated = True
+            writer_db.commit()
+
+        payload = RecommendationRequestSchema(
+            latitude=21.0,
+            longitude=105.0,
+            session_id=str(uuid4()),
+            top_k=2,
+        )
+        result = RecommendationService().recommend(db=stale_db, user_id=1, payload=payload)
+
+    with Session(engine) as verify_db:
+        req = verify_db.get(RecommendationRequest, UUID(result.request_id))
+        assert req is not None and req.is_simulated is True
+        imps = verify_db.scalars(
+            select(RecommendationImpression).where(RecommendationImpression.request_id == req.id)
+        ).all()
+        assert len(imps) == 2 and all(imp.is_simulated is True for imp in imps)
+
+
+def test_fact_rec_impression_bi_view_reflects_real_vs_simulated_recommendations(popularity_api):
+    client, engine = popularity_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = False
+        db.add(
+            User(
+                id=10,
+                email="sim_rec_user@example.vn",
+                full_name="Khách mô phỏng",
+                role=UserRole.CUSTOMER,
+                hashed_password="fixture",
+                is_simulated=True,
+            )
+        )
+        db.commit()
+
+    real_resp = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": str(uuid4()), "top_k": 2},
+    )
+    sim_resp = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(10),
+        json={"latitude": 21.0, "longitude": 105.0, "session_id": str(uuid4()), "top_k": 2},
+    )
+    assert real_resp.status_code == 200 and sim_resp.status_code == 200
+
+    with Session(engine) as db:
+        real_only = db.execute(
+            text("SELECT user_id, is_simulated FROM fact_rec_impression WHERE is_simulated = FALSE")
+        ).all()
+        all_rows = db.execute(
+            text("SELECT user_id, is_simulated FROM fact_rec_impression ORDER BY user_id")
+        ).all()
+        assert len(real_only) == 2
+        assert all(row[0] == 1 and bool(row[1]) is False for row in real_only)
+        assert len(all_rows) == 4
+        assert sum(1 for row in all_rows if row[0] == 10 and bool(row[1]) is True) == 2

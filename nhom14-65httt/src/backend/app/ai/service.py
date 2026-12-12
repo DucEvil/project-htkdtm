@@ -53,6 +53,7 @@ from app.tracking.models import (
     RecommendationImpression,
     RecommendationRequest,
 )
+from app.users.models import User
 
 
 class RecommendationService:
@@ -72,7 +73,9 @@ class RecommendationService:
         radius_km = payload.radius_km if payload.radius_km is not None else DEFAULT_RADIUS_KM
         top_k = payload.top_k or DEFAULT_TOP_K
 
-        # 1. Load hồ sơ khẩu vị của người dùng
+        # 1. Load người dùng (tươi từ DB để lấy cờ mô phỏng) và hồ sơ khẩu vị
+        user = db.get(User, user_id, populate_existing=True)
+        is_simulated = bool(user.is_simulated) if user is not None else False
         preference = db.get(Preference, user_id)
         is_personalized = preference is not None
         algorithm_version = (
@@ -177,6 +180,7 @@ class RecommendationService:
             session_uuid=session_uuid,
             algorithm_version=algorithm_version,
             items=recommended_items,
+            is_simulated=is_simulated,
         )
 
         return RecommendationResponseSchema(
@@ -377,6 +381,8 @@ class RecommendationService:
         session_uuid: UUID,
         algorithm_version: str,
         items: list[RecommendedItemSchema],
+        *,
+        is_simulated: bool,
     ) -> UUID:
         if len(items) > MAX_TOP_K:
             raise ValueError(
@@ -404,7 +410,8 @@ class RecommendationService:
             session_id=session_uuid,
             algorithm_version=algorithm_version,
             created_at=now,
-            is_simulated=False,
+            # Kế thừa cờ mô phỏng từ tài khoản tạo yêu cầu gợi ý.
+            is_simulated=is_simulated,
         )
         db.add(rec_request)
         db.flush()
@@ -416,7 +423,7 @@ class RecommendationService:
                     menu_item_id=item.menu_item_id,
                     rank=item.rank,
                     displayed_at=None,
-                    is_simulated=False,
+                    is_simulated=is_simulated,
                 )
             )
 
