@@ -31,14 +31,16 @@ class FeatureEncoder:
         region_vec = [1.0 if canonical_region == r else 0.0 for r in cls.REGIONS]
 
         # 2. Muc cay
-        spice = getattr(canonical_dish, "spiciness_level", None)
+        spice = getattr(canonical_dish, "spice_level", None)
+        if spice is None:
+            spice = getattr(canonical_dish, "spiciness_level", None)
         if spice is None and isinstance(canonical_dish, dict):
-            spice = canonical_dish.get("spiciness_level", 0)
+            spice = canonical_dish.get("spice_level", canonical_dish.get("spiciness_level", 0))
         spice_normalized = min(max(float(spice or 0) / 3.0, 0.0), 1.0)
 
         # 3. Nguyen lieu
         dish_ingredients = getattr(canonical_dish, "ingredients", None) or (
-            canonical_dish.get("ingredients") if isinstance(canonical_dish, dict) else []
+            canonical_dish.get("ingredients", []) if isinstance(canonical_dish, dict) else []
         )
         dish_ing_set = {str(ing).lower().strip() for ing in dish_ingredients}
 
@@ -52,7 +54,7 @@ class FeatureEncoder:
 
     @classmethod
     def encode_user_preference(cls, preference: Any, all_ingredient_vocab: list[str]) -> np.ndarray:
-        """Ma hoa ho so khau vi nguoi dung (5 cau hoi) thanh vector dac trung.
+        """Mã hóa hồ sơ khẩu vị thành vector cùng chiều với món ăn.
 
         1. Vung mien yeu thich: Co the chon nhieu mien -> Multi-hot chia deu trong so
         2. Muc cay ua thich: spice_level / 3.0
@@ -82,7 +84,7 @@ class FeatureEncoder:
 
         # 3. Nguyen lieu ua thich
         liked_ings = getattr(preference, "liked_ingredients", None) or (
-            preference.get("liked_ingredients") if isinstance(preference, dict) else []
+            preference.get("liked_ingredients", []) if isinstance(preference, dict) else []
         )
         liked_set = {str(ing).lower().strip() for ing in liked_ings}
 

@@ -38,6 +38,7 @@ from app.tracking.models import (
     RecommendationImpression,
     RecommendationRequest,
 )
+from app.tracking.simulation import simulated_menu_ids
 from app.users.models import User, UserRole
 
 
@@ -457,7 +458,7 @@ def _assert_persisted_tracking(
     *,
     user_id: int,
     session_id: str,
-    expected_simulated: bool = False,
+    expected_simulated: bool | None = None,
 ) -> list[RecommendationImpression]:
     request_uuid = UUID(body["request_id"])
     with Session(engine) as db:
@@ -466,7 +467,6 @@ def _assert_persisted_tracking(
         assert rec_request.user_id == user_id
         assert rec_request.session_id == UUID(session_id)
         assert rec_request.algorithm_version == body["algorithm_version"]
-        assert rec_request.is_simulated is expected_simulated
 
         impressions = db.scalars(
             select(RecommendationImpression)
@@ -480,7 +480,18 @@ def _assert_persisted_tracking(
         assert len({imp.rank for imp in impressions}) == len(impressions)
         assert len({imp.menu_item_id for imp in impressions}) == len(impressions)
         assert all(imp.displayed_at is None for imp in impressions)
-        assert all(imp.is_simulated is expected_simulated for imp in impressions)
+        if expected_simulated is not None:
+            assert rec_request.is_simulated is expected_simulated
+            assert all(imp.is_simulated is expected_simulated for imp in impressions)
+        else:
+            user = db.get(User, user_id)
+            user_simulated = bool(user.is_simulated) if user is not None else False
+            sim_items = simulated_menu_ids(db, (imp.menu_item_id for imp in impressions))
+            assert rec_request.is_simulated is bool(user_simulated or sim_items)
+            assert all(
+                imp.is_simulated is bool(user_simulated or imp.menu_item_id in sim_items)
+                for imp in impressions
+            )
         return impressions
 
 
@@ -2067,6 +2078,10 @@ def test_http_recommendation_inherits_user_simulated_provenance(
 ):
     client, engine = popularity_api
     with Session(engine) as db:
+        # Đảm bảo toàn bộ danh mục trong ca này là dữ liệu thật để cô lập cờ từ User.
+        for model in (Restaurant, MenuItem, CanonicalDish):
+            for row in db.scalars(select(model)):
+                row.is_simulated = False
         db.get(User, 1).is_simulated = user_simulated
         if personalized:
             db.add(
@@ -2142,10 +2157,12 @@ def test_http_empty_recommendation_persists_user_simulated_flag(popularity_api, 
 
 
 @pytest.mark.parametrize("user_simulated", [False, True])
-def test_http_recommendation_provenance_is_user_based_with_mixed_catalog(
-    popularity_api, user_simulated
-):
-    """popularity_api includes real items (601-604) and simulated catalog item (605)."""
+def test_http_recommendation_provenance_with_mixed_catalog(popularity_api, user_simulated):
+    """popularity_api includes real items (601-604) and simulated catalog item (605).
+
+    Unified provenance: Request is simulated if user OR any returned item is simulated;
+    each Impression is simulated if user OR that item's catalog is simulated.
+    """
     client, engine = popularity_api
     with Session(engine) as db:
         db.get(User, 1).is_simulated = user_simulated
@@ -2164,12 +2181,19 @@ def test_http_recommendation_provenance_is_user_based_with_mixed_catalog(
 
     with Session(engine) as db:
         req = db.get(RecommendationRequest, UUID(body["request_id"]))
-        assert req is not None and req.is_simulated is user_simulated
+        assert req is not None and req.is_simulated is True
         imps = db.scalars(
             select(RecommendationImpression).where(RecommendationImpression.request_id == req.id)
         ).all()
         assert len(imps) == 5
-        assert all(imp.is_simulated is user_simulated for imp in imps)
+        flags_by_item = {imp.menu_item_id: imp.is_simulated for imp in imps}
+        assert flags_by_item == {
+            601: user_simulated,
+            602: user_simulated,
+            603: user_simulated,
+            604: user_simulated,
+            605: True,
+        }
 
 
 @pytest.mark.parametrize(

@@ -53,6 +53,7 @@ from app.tracking.models import (
     RecommendationImpression,
     RecommendationRequest,
 )
+from app.tracking.simulation import simulated_menu_ids
 from app.users.models import User
 
 
@@ -403,6 +404,7 @@ class RecommendationService:
 
         request_uuid = uuid4()
         now = datetime.now(UTC)
+        simulated_items = simulated_menu_ids(db, (item.menu_item_id for item in items))
 
         rec_request = RecommendationRequest(
             id=request_uuid,
@@ -410,8 +412,8 @@ class RecommendationService:
             session_id=session_uuid,
             algorithm_version=algorithm_version,
             created_at=now,
-            # Kế thừa cờ mô phỏng từ tài khoản tạo yêu cầu gợi ý.
-            is_simulated=is_simulated,
+            # Kế thừa cờ mô phỏng từ tài khoản hoặc danh mục món trả về.
+            is_simulated=bool(is_simulated or simulated_items),
         )
         db.add(rec_request)
         db.flush()
@@ -423,7 +425,7 @@ class RecommendationService:
                     menu_item_id=item.menu_item_id,
                     rank=item.rank,
                     displayed_at=None,
-                    is_simulated=is_simulated,
+                    is_simulated=bool(is_simulated or item.menu_item_id in simulated_items),
                 )
             )
 
