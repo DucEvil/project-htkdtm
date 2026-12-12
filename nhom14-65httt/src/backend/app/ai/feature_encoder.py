@@ -10,7 +10,7 @@ from app.ai.regions import region_code
 class FeatureEncoder:
     """Ma hoa dac trung mon an va ho so khau vi nguoi dung thanh vector so hoc."""
 
-    REGIONS = ["north", "central", "south"]
+    REGIONS = list(CANONICAL_REGIONS)
 
     @classmethod
     def encode_dish(cls, canonical_dish: Any, all_ingredient_vocab: list[str]) -> np.ndarray:
@@ -67,7 +67,8 @@ class FeatureEncoder:
             # Mac dinh chia deu cho 3 mien neu nguoi dung khong chon ro
             region_vec = [1.0 / len(cls.REGIONS)] * len(cls.REGIONS)
         else:
-            region_vec = [1.0 if r in pref_regions else 0.0 for r in cls.REGIONS]
+            canonical_regions = normalize_regions(pref_regions)
+            region_vec = [1.0 if r in canonical_regions else 0.0 for r in cls.REGIONS]
             total_r = sum(region_vec)
             if total_r > 0:
                 region_vec = [v / total_r for v in region_vec]

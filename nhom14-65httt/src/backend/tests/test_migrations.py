@@ -146,12 +146,17 @@ def test_upgrade_creates_all_fifteen_tables_and_revision(migrated_db):
     with engine.connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "003"
+            == "004"
         )
     assert set(inspect(engine).get_view_names()) == {
         "fact_order_item",
         "fact_rec_impression",
         "fact_session",
+        "fact_review",
+        "dim_date",
+        "dim_user",
+        "dim_restaurant",
+        "dim_dish",
     }
 
 

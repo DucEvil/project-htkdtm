@@ -89,7 +89,7 @@ def upgrade() -> None:
                     AS has_rec_click,
                 MAX(CASE WHEN o.status NOT IN ('cancelled', 'rejected') THEN 1 ELSE 0 END)
                     AS has_valid_order,
-                MAX(CASE WHEN ie.is_simulated = 1 OR o.is_simulated = 1 THEN 1 ELSE 0 END)
+                MAX(CASE WHEN ie.is_simulated = TRUE OR o.is_simulated = TRUE THEN 1 ELSE 0 END)
                     AS is_simulated
             FROM interaction_events AS ie
             FULL OUTER JOIN orders AS o

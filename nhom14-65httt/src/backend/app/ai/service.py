@@ -32,6 +32,7 @@ from app.ai.config import (
     ALGORITHM_VERSION_EXPLORE,
     DEFAULT_RADIUS_KM,
     DEFAULT_TOP_K,
+    MAX_TOP_K,
 )
 from app.ai.diversifier import Diversifier
 from app.ai.explainer import Explainer
@@ -40,9 +41,9 @@ from app.ai.schemas import (
     RecommendationResponseSchema,
     RecommendedItemSchema,
 )
-from app.ai.scorer import RecommendationScorer, ScoredCandidate
+from app.ai.scorer import RecommendationScorer, ScoredCandidate, compute_distance_score
 from app.menu.models import CanonicalDish, MenuItem, MenuItemIngredient
-from app.orders.models import OrderItem
+from app.orders.models import Order, OrderItem, OrderStatus
 from app.preferences.models import Preference
 from app.restaurants import service as restaurant_service
 from app.restaurants.models import Restaurant, RestaurantStatus
@@ -70,7 +71,7 @@ class RecommendationService:
     ) -> RecommendationResponseSchema:
         """Thực thi pipeline gợi ý và lưu tracking vào cơ sở dữ liệu."""
         session_uuid = self._parse_session_uuid(payload.session_id)
-        radius_km = payload.radius_km or DEFAULT_RADIUS_KM
+        radius_km = payload.radius_km if payload.radius_km is not None else DEFAULT_RADIUS_KM
         top_k = payload.top_k or DEFAULT_TOP_K
 
         # 1. Load hồ sơ khẩu vị của người dùng
@@ -98,7 +99,9 @@ class RecommendationService:
         total_after_filter = len(filtered)
 
         # 4. Chuẩn hóa candidate dict cho Scorer / Baseline
-        popularity_map = self._load_popularity_counts(db)
+        popularity_map = (
+            self._load_popularity_counts(db) if not is_personalized and filtered else {}
+        )
         flat_candidates = self._flatten_candidates(filtered, popularity_map)
 
         # 5. Chấm điểm, đa dạng hóa & giải thích
@@ -116,9 +119,23 @@ class RecommendationService:
                 candidates=flat_candidates,
                 user_preference=pref_dict,
                 feedback_map=feedback_map,
+                radius_km=radius_km,
             )
             diversified = Diversifier.diversify(scored, top_k=top_k)
             note = diversified.note
+
+            verified_actual_by_item: dict[int, list[str]] = {}
+            for item in filtered:
+                mi: MenuItem = item["menu_item"]
+                actual = item.get("actual_ingredients") or []
+                if (
+                    mi.ingredients_verified is True
+                    and not item.get("actual_ingredients_incomplete")
+                    and actual
+                ):
+                    verified_actual_by_item[mi.id] = list(actual)
+                else:
+                    verified_actual_by_item[mi.id] = []
 
             for rank_idx, cand in enumerate(diversified.items, start=1):
                 reasons = Explainer.explain(cand, pref_dict)
@@ -131,7 +148,7 @@ class RecommendationService:
 
             for rank_idx, item in enumerate(baseline_res.items, start=1):
                 dist_km = float(item.get("distance_km", 0.0))
-                dist_score = round(max(0.0, 1.0 - dist_km / DEFAULT_RADIUS_KM), 4)
+                dist_score = round(compute_distance_score(dist_km, radius_km), 4)
                 reasons = self._cold_start_reasons(item, dist_km)
                 recommended_items.append(
                     RecommendedItemSchema(
@@ -221,7 +238,9 @@ class RecommendationService:
                     "menu_item": mi,
                     "restaurant": mi.restaurant,
                     "canonical_dish": mi.canonical_dish,
-                    "ingredients": ingredients,
+                    "actual_ingredients": actual_ingredients,
+                    "actual_ingredients_incomplete": actual_ingredients_incomplete,
+                    "ingredients": feature_ingredients,
                 }
             )
         return context_list
@@ -234,7 +253,7 @@ class RecommendationService:
                 OrderItem.menu_item_id
             )
         ).all()
-        orders_by_item = {row[0]: int(row[1]) for row in order_rows}
+        orders_by_item = {int(row[0]): int(row[1]) for row in order_rows}
 
         click_rows = db.execute(
             select(InteractionEvent.menu_item_id, func.count(InteractionEvent.event_id))
@@ -244,7 +263,7 @@ class RecommendationService:
             )
             .group_by(InteractionEvent.menu_item_id)
         ).all()
-        clicks_by_item = {row[0]: int(row[1]) for row in click_rows}
+        clicks_by_item = {int(row[0]): int(row[1]) for row in click_rows}
 
         all_ids = set(orders_by_item) | set(clicks_by_item)
         return {mid: (orders_by_item.get(mid, 0), clicks_by_item.get(mid, 0)) for mid in all_ids}
@@ -321,7 +340,7 @@ class RecommendationService:
         if item.get("order_count", 0) > 0:
             reasons.append("Món ăn được nhiều khách hàng đặt gần đây.")
         else:
-            reasons.append("Món ăn phổ biến trong khu vực của bạn.")
+            reasons.append("Món ăn phù hợp với phạm vi tìm kiếm của bạn.")
         if dist_km < 0.5:
             reasons.append(f"Rất gần bạn – chỉ cách khoảng {int(dist_km * 1000)} mét.")
         else:
@@ -336,6 +355,23 @@ class RecommendationService:
         algorithm_version: str,
         items: list[RecommendedItemSchema],
     ) -> UUID:
+        if len(items) > MAX_TOP_K:
+            raise ValueError(
+                f"Recommendation item count ({len(items)}) exceeds MAX_TOP_K ({MAX_TOP_K})."
+            )
+        seen_menu_item_ids: set[int] = set()
+        for expected_rank, item in enumerate(items, start=1):
+            if item.rank != expected_rank or not (1 <= item.rank <= MAX_TOP_K):
+                raise ValueError(
+                    f"Recommendation ranks must be contiguous 1..{len(items)}; "
+                    f"got rank={item.rank} at position {expected_rank}."
+                )
+            if item.menu_item_id in seen_menu_item_ids:
+                raise ValueError(
+                    f"Duplicate menu_item_id={item.menu_item_id} in recommendation items."
+                )
+            seen_menu_item_ids.add(item.menu_item_id)
+
         request_uuid = uuid4()
         now = datetime.now(UTC)
         simulated_user = bool(db.scalar(select(User.is_simulated).where(User.id == user_id)))
@@ -352,7 +388,6 @@ class RecommendationService:
         db.add(rec_request)
         db.flush()
 
-        # DB constraint ck_rec_impressions_rank chỉ cho phép rank 1..5
         for item in items:
             if 1 <= item.rank <= 5:
                 db.add(
@@ -364,6 +399,7 @@ class RecommendationService:
                         is_simulated=simulated_user or item.menu_item_id in simulated_items,
                     )
                 )
+            )
 
         db.commit()
         return request_uuid

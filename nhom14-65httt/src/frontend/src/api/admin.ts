@@ -1,6 +1,11 @@
 import { apiClient } from "./client";
 import { queryString, type ReadOptions } from "./query";
 import type { AdminRestaurantQuery } from "../types/admin";
+import type {
+  AdminUserPage,
+  AdminUserQuery,
+  DataQualityReport,
+} from "../types/insights";
 import type { Page, PaginationQuery } from "../types/common";
 import type {
   CanonicalDishCreate,
@@ -101,4 +106,23 @@ export function updateAdminIngredient(
 
 export async function deleteAdminIngredient(id: number): Promise<void> {
   await apiClient.request(`/admin/ingredients/${id}`, { method: "DELETE" });
+}
+
+export function listAdminUsers(
+  { offset, limit, role, q }: AdminUserQuery = {},
+  { signal }: ReadOptions = {},
+): Promise<AdminUserPage> {
+  return apiClient.request(
+    `/admin/users${queryString({ offset, limit, role, q })}`,
+    { signal },
+  );
+}
+
+/** Cùng đối soát, kiểm tra chất lượng và KPI như `python -m app.etl.run_etl`. */
+export function getAdminDataQuality(
+  { includeSimulated = false }: { includeSimulated?: boolean } = {},
+  { signal }: ReadOptions = {},
+): Promise<DataQualityReport> {
+  const query = includeSimulated ? "?include_simulated=true" : "";
+  return apiClient.request(`/admin/data-quality${query}`, { signal });
 }

@@ -513,7 +513,7 @@ Schema vẫn revision 001. API review được mô tả ở F.10.6; frontend F.1
 
 `menu_item_id` và `rating` bắt buộc. ID nguyên JSON 1–2147483647; rating nguyên JSON 1–5, không nhận Boolean/chuỗi/thập phân. Comment tùy chọn, mặc định chuỗi rỗng, trim và dài tối đa 2000 ký tự sau trim; không nhận giá trị null/số. Body cấm trường thừa, gồm user_id/order_id/is_simulated. ID path phải trong 1–2147483647.
 
-Chỉ người mua đúng đơn ở trạng thái completed mới gửi được; món phải là OrderItem của **đơn đó**. Đơn ngoài quyền hoặc không tồn tại trả cùng 404, món không thuộc đơn trả 404; đơn chưa completed trả 409 `ORDER_NOT_COMPLETED`. Mỗi cặp order_id/menu_item_id được đánh giá tối đa một lần, gửi lại trả 409 `REVIEW_ALREADY_EXISTS` kể cả khi thay nội dung. Món có thể được đánh giá lại sau một đơn mua khác. API ghi cờ mô phỏng false; không liên quan feedback phù hợp của gợi ý.
+Chỉ người mua đúng đơn ở trạng thái completed mới gửi được; món phải là OrderItem của **đơn đó**. Đơn ngoài quyền hoặc không tồn tại trả cùng 404, món không thuộc đơn trả 404; đơn chưa completed trả 409 `ORDER_NOT_COMPLETED`. Mỗi cặp order_id/menu_item_id được đánh giá tối đa một lần, gửi lại trả 409 `REVIEW_ALREADY_EXISTS` kể cả khi thay nội dung. Món có thể được đánh giá lại sau một đơn mua khác. Review mới kế thừa cờ mô phỏng từ đơn hàng hoặc tài khoản người đánh giá (`order.is_simulated OR user.is_simulated`); client không được tự khai báo cờ này (chỉ áp dụng khi tạo mới, không hồi tố dữ liệu cũ). Đây là dữ liệu đánh giá món đã mua, không liên quan feedback phù hợp của gợi ý.
 
 Response gồm `id`, `order_id`, `menu_item_id`, `snapshot_name`, `snapshot_price`, `rating`, `comment`, `created_at`. Tên/giá lấy từ OrderItem lúc mua, không bị đổi khi quán sửa thực đơn/ngừng bán. Không trả actor/user_id hoặc cờ mô phỏng. Review được lưu cùng transaction, rollback khi lỗi; UNIQUE ghép và FK ghép ở revision 001 bảo vệ chống trùng/món chưa mua ở tầng DB. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; hành vi cạnh tranh đánh giá trùng, đánh giá đồng thời nhiều món, tranh chấp review/completion và rollback CHECK trên PostgreSQL 16 thật đã được kiểm chứng ở tầng service (`test_postgresql_reviews_concurrency.py`). Frontend F.12.7 đã có ReviewForm trong chi tiết đơn completed: POST theo từng món, chỉ hiện thành công từ response hợp lệ, trùng trả thông báo trung lập và khóa gửi. Đọc lại review có ở mục bên dưới; chưa có API sửa/xóa review và ReviewForm chưa nối API đọc.
 
@@ -590,7 +590,59 @@ Sự kiện mới chỉ được nhận nếu `occurred_at` nằm trong 24 giờ
 | 409 | `IMPRESSION_NOT_DISPLAYED` / `EVENT_ID_CONFLICT` | Chưa hiển thị trước click/feedback; dùng lại ID khác nội dung hoặc xung đột ghi |
 | 422 | `VALIDATION_ERROR` | Body, UUID, mã sự kiện, ngữ cảnh hoặc số lượng sai |
 
-API tạo danh sách gợi ý `POST /api/v1/recommendations/` ghi `RecommendationRequest` và các món đề xuất vào `RecommendationImpression`; `displayed_at` để NULL cho đến khi nhận sự kiện `impression` thực tế. Khi nhận batch, server khóa các impression theo thứ tự ổn định `(request_id, menu_item_id)` nhưng vẫn xử lý sự kiện theo thứ tự gửi để giữ ngữ nghĩa impression trước click/feedback. Không đổi migration `001`. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; deduplication, `IntegrityError` recovery (SQLSTATE `23505`), khóa hàng impression, nhất quán `displayed_at` và rollback batch nguyên tử đã được kiểm chứng ở tầng service trên PostgreSQL 16 thật (`test_postgresql_tracking_concurrency.py`, xem [tổng kết Backend Core](TIEN_DO_TRIEN_KHAI.md#tổng-kết-đợt-hoàn-thiện-backend-core--database--commit-2634)). Riêng thứ tự khóa mới hiện có regression test SQLite; chưa chạy reproducer deadlock PostgreSQL.
+API tạo danh sách gợi ý `POST /api/v1/recommendations/` ghi `RecommendationRequest` và các món đề xuất vào `RecommendationImpression`; `displayed_at` để NULL cho đến khi nhận sự kiện `impression` thực tế. Khi nhận batch, server khóa các impression theo thứ tự ổn định `(request_id, menu_item_id)` nhưng vẫn xử lý sự kiện theo thứ tự gửi để giữ ngữ nghĩa impression trước click/feedback. Không đổi migration `001`. Kiểm thử HTTP API (`TestClient`) dùng SQLite tạm; trên PostgreSQL 16 thật, `test_postgresql_tracking_concurrency.py` hiện có **15 cases PASS** tại Commit 50 (`4c52e6b`, gồm 10 cases gốc từ Commit 33 và 5 cases mới kiểm chứng tranh chấp hai batch đảo ngược thứ tự hai chiều, 2 direct `FOR UPDATE NOWAIT` probes cho `same_request`/`cross_request` xác nhận `SQLSTATE 55P03` trên hàng khóa thấp hơn, bảo toàn thứ tự xử lý sự kiện, `displayed_at` ghi lần đầu, idempotent replay và rollback nguyên tử; không tuyên bố đã tái hiện deadlock lịch sử `40P01` hay miễn nhiễm deadlock tuyệt đối — xem [tổng kết Business API & Integration](TIEN_DO_TRIEN_KHAI.md#tổng-kết-giai-đoạn-business-api--integration--commit-4050)).
+
+## Gợi ý món ăn — AI Recommendation
+
+`POST /api/v1/recommendations/` yêu cầu Bearer access token vai trò `customer`; thiếu/sai token trả `401`, vendor/admin trả `403`, payload sai hoặc `session_id` không phải UUID v4 trả `422`.
+
+```json
+{
+  "latitude": 21.0285,
+  "longitude": 105.8542,
+  "session_id": "22222222-2222-4222-8222-222222222222",
+  "radius_km": 5.0,
+  "top_k": 5
+}
+```
+
+- **Request:** `latitude` (`-90..90`, bắt buộc), `longitude` (`-180..180`, bắt buộc), `session_id` (UUID v4, dài 1–100 ký tự, bắt buộc), `radius_km` (tùy chọn, mặc định `5.0`, trong `(0, 50.0]`), `top_k` (tùy chọn, mặc định `5`, trong `1..5` để đồng bộ ràng buộc `CHECK rank BETWEEN 1 AND 5` của `recommendation_impressions`).
+- **Response (`200 OK`):**
+
+```json
+{
+  "request_id": "33333333-3333-4333-8333-333333333333",
+  "algorithm_version": "content_v1",
+  "is_personalized": true,
+  "items": [
+    {
+      "rank": 1,
+      "menu_item_id": 10,
+      "canonical_dish_id": 4,
+      "dish_name": "Phở bò tái",
+      "restaurant_id": 2,
+      "restaurant_name": "Phở Gia Truyền",
+      "price": 55000,
+      "distance_km": 1.2,
+      "score": 0.84,
+      "similarity_score": 0.9,
+      "distance_score": 0.76,
+      "feedback_score": 0.58,
+      "reasons": ["Hợp khẩu vị miền Bắc của bạn.", "Cách bạn khoảng 1.2 km – trong vùng giao hàng."]
+    }
+  ],
+  "total_candidates_after_filter": 8,
+  "note": null
+}
+```
+
+- **Thuật toán & quy tắc chấm điểm (Commit 41–45):**
+  - Hệ thống dùng gợi ý dựa trên nội dung / quy tắc (`content_v1` khi có hồ sơ khẩu vị, `explore_v1` khi cold-start), **không** dùng mô hình machine-learning đã huấn luyện. Công thức `content_v1`: `score = 0.70 * similarity_score + 0.20 * distance_score + 0.10 * feedback_score` (đặc trưng cosine gồm vùng miền `0.35`, độ cay `0.25`, nguyên liệu `0.40`).
+  - **Chuẩn hóa vùng miền (`region_normalizer`):** ánh xạ dùng chung cho cả `FeatureEncoder` và `Explainer` giữa tiếng Anh (`north`/`central`/`south`) và tiếng Việt (`Bắc`/`Trung`/`Nam`/`Miền Bắc`/`Miền Trung`/`Miền Nam`), chuẩn hóa Unicode, trim, không phân biệt hoa thường và loại trùng; giá trị rỗng/không hợp lệ không sinh khớp giả.
+  - **Khoảng cách:** lọc cứng theo bán kính giao hàng của quán và `radius_km` từ request; cả `content_v1` và `explore_v1` dùng chung hàm `compute_distance_score` theo `radius_km` thực tế của request.
+  - **Lọc nguyên liệu cần tránh (fail-closed):** khi `avoided_ingredients` khác rỗng, chỉ chấp nhận món có `ingredients_verified=True` và danh sách nguyên liệu thực tế (`MenuItemIngredient`) đầy đủ không chứa nguyên liệu cần tránh; không dùng nguyên liệu của `CanonicalDish` làm bằng chứng vắng mặt, không tự nới điều kiện để đủ 5 món, và `Explainer` không nêu lý do nguyên liệu chưa xác minh. *(Lưu ý: `ingredients_verified` do quán khai báo, không phải chứng nhận an toàn dị ứng hay đảm bảo không nhiễm chéo.)*
+  - **Độ phổ biến cold-start (`explore_v1`):** chỉ truy vấn khi không cá nhân hóa và tập ứng viên sau lọc khác rỗng; `order_count` = tổng `OrderItem.quantity` của đơn `COMPLETED` không mô phỏng (`Order.is_simulated = FALSE`), `view_count` = tổng số sự kiện `CLICK` và `ADD_TO_CART` không mô phỏng có `menu_item_id` (không phải số người dùng duy nhất); món chưa có lịch sử mặc định `0` và trả lý do/ghi chú trung tính.
+  - **Tracking & giới hạn hiện tại:** mỗi lệnh gọi lưu 1 `RecommendationRequest` và tối đa 5 `RecommendationImpression` (`rank` liên tiếp `1..N`, không trùng `menu_item_id`, `displayed_at=NULL` cho đến khi nhận sự kiện `impression` thực tế; nếu không có ứng viên trả `items: []`, `total_candidates_after_filter: 0` và 0 impression). Frontend hiện đã gọi `POST /api/v1/recommendations/` nhưng chưa gửi đầy đủ sự kiện `impression`/`click`/`add_to_cart`/`feedback` về `/api/v1/tracking/events`.
 
 ## Thống kê quán của vendor — F.10.9
 
@@ -618,3 +670,67 @@ Query tùy chọn `from_date`, `to_date` dạng `YYYY-MM-DD`, tính theo **ngày
 - `reviews` tính đánh giá thuộc các đơn của quán được tạo trong khoảng; `average_rating` làm tròn 2 chữ số, `null` khi chưa có.
 - `daily` có đủ mọi ngày trong khoảng, ngày không có đơn trả 0.
 - Số liệu gồm cả dữ liệu mô phỏng; `simulated_orders` cho biết số đơn mô phỏng trong `total_orders`. Đây là số liệu vận hành đọc trực tiếp từ OLTP, không thay thế KPI sau ETL/BI và không phải số liệu đối soát.
+
+Frontend: trang `/vendor/stats` (tab 7/30/90 ngày, chọn khoảng ngày tùy ý, biểu đồ doanh thu theo ngày kèm bảng số liệu).
+
+## Người dùng và chất lượng dữ liệu cho admin — F.10.10
+
+| Method | Path | Quyền | Mục đích |
+|---|---|---|---|
+| GET | `/admin/users` | admin | Trang danh sách tài khoản, có lọc theo vai trò và tìm kiếm |
+| GET | `/admin/data-quality` | admin | Đối soát OLTP ↔ view BI, kiểm tra chất lượng dữ liệu, KPI |
+
+Hai endpoint chỉ đọc. Vai trò admin được đọc lại từ DB như các API admin khác; customer/vendor trả 403, thiếu token trả 401. Response có `Cache-Control: no-store`.
+
+### `GET /admin/users`
+
+Query: `offset` (≥ 0, mặc định 0), `limit` (1–100, mặc định 20), `role` (`customer` | `vendor` | `admin`), `q` (tối đa 100 ký tự; tìm chuỗi ký tự thông thường trong email hoặc họ tên, không phân biệt hoa thường theo cơ chế `lower` của cơ sở dữ liệu; khoảng trắng đầu/cuối được bỏ, `q` rỗng hoặc chỉ gồm khoảng trắng không áp dụng bộ lọc tìm kiếm; các ký tự `%`, `_` và ký tự escape được tìm theo nghĩa đen, không phải wildcard). Sắp xếp theo `id` giảm dần (tài khoản mới nhất trước). Sai tham số trả 422.
+
+```json
+{
+  "items": [{"id": 2, "email": "vendor2@example.vn", "full_name": "Chủ quán", "role": "vendor",
+             "is_simulated": false, "created_at": "2026-11-20T00:00:00Z",
+             "restaurant_count": 1, "order_count": 0}],
+  "total": 25, "offset": 0, "limit": 20,
+  "role_counts": {"customer": 20, "vendor": 4, "admin": 1}
+}
+```
+
+`role_counts` đếm toàn hệ thống, không phụ thuộc bộ lọc. Response không bao giờ có mật khẩu băm. Chưa có API khóa tài khoản hay đổi vai trò.
+
+### `GET /admin/data-quality`
+
+Chạy cùng các truy vấn với `python -m app.etl.run_etl`. Query tùy chọn `include_simulated` (bool, mặc định `false`) tương ứng với cờ `--include-simulated`. Truy vấn được đọc từ `src/database/bi/reconciliation.sql`, `data_quality_checks.sql`, `kpi_queries.sql`.
+
+```json
+{
+  "generated_at": "2026-12-05T03:00:00Z",
+  "passed": true,
+  "include_simulated": false,
+  "reconciliation": [{"name": "order_items", "description": "Số dòng món trong đơn",
+                      "source": 2, "fact": 2, "passed": true}],
+  "quality_checks": [{"name": "order_total_mismatch", "description": "…",
+                      "severity": "error", "violations": 0, "passed": true}],
+  "kpis": [{"name": "rec_ctr", "description": "…", "value": 0.25}]
+}
+```
+
+- Khi các truy vấn chạy thành công, API luôn trả HTTP `200` với `Cache-Control: no-store` (kể cả khi `passed=false`).
+- `passed` = mọi cặp đối soát bằng nhau **và** không quy tắc mức `error` nào có vi phạm. Quy tắc mức `warning` không làm `passed` thành `false`.
+- `quality_checks` gồm 13 quy tắc SQL và quy tắc `attribution_consistency` (tính cờ quy thuộc kỳ vọng độc lập từ dữ liệu OLTP bằng bulk projection và tìm kiếm nhị phân `bisect_right` trong tối đa 3 câu `SELECT` với tập dữ liệu hợp lệ — 2 câu `SELECT` khi rỗng hoặc chỉ có đơn hủy/từ chối — rồi đối chiếu với `fact_order_item.is_rec_attributed`; số truy vấn này đo riêng cho `attribution_consistency`, không phải toàn bộ HTTP endpoint).
+- KPI loại dữ liệu mô phỏng, trừ khi `include_simulated=true`. `value` là `null` khi mẫu số bằng 0. Đối soát và quy tắc chất lượng luôn chạy trên toàn bộ dữ liệu.
+- Nếu thiếu một trong các BI fact views bắt buộc (`fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`) hoặc kết nối CSDL không khả dụng theo tập mã lỗi nhận diện được (SQLSTATE nhóm `08`, `57P01`–`57P03`, `42P01` cho BI view, hoặc connection invalidated), service rollback giao dịch và trả HTTP `503` kèm `Cache-Control: no-store`, không trả báo cáo một phần hay chi tiết lỗi SQL thô:
+
+```json
+{
+  "error": {
+    "code": "BI_UNAVAILABLE",
+    "message": "Dữ liệu BI chưa sẵn sàng hoặc tạm thời không khả dụng. Vui lòng thử lại sau.",
+    "details": {}
+  }
+}
+```
+
+- Các lỗi lập trình/truy vấn nằm ngoài nhóm lỗi khả dụng BI nói trên (ví dụ lỗi cột/cú pháp, thiếu bảng không thuộc BI views, lỗi đọc file SQL) không bị ánh xạ thành `BI_UNAVAILABLE`. Lỗi phát sinh trước tầng service (như lỗi CSDL khi xác thực quyền admin) không thuộc phạm vi ánh xạ này.
+
+Frontend: `/admin/users` và `/admin/data-quality`.

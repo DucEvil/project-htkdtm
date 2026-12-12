@@ -65,7 +65,131 @@ EXPECTED_OLTP_TABLES = frozenset(
         "interaction_events",
     }
 )
-EXPECTED_HEAD_REVISION = "001"
+EXPECTED_HEAD_REVISION = "004"
+EXPECTED_REVISION_003_VIEWS = frozenset(
+    {
+        "fact_order_item",
+        "fact_rec_impression",
+        "fact_session",
+    }
+)
+EXPECTED_BI_DIMENSION_VIEWS = frozenset(
+    {
+        "dim_date",
+        "dim_user",
+        "dim_restaurant",
+        "dim_dish",
+    }
+)
+EXPECTED_BI_FACT_VIEWS = frozenset(
+    {
+        "fact_order_item",
+        "fact_rec_impression",
+        "fact_session",
+        "fact_review",
+    }
+)
+EXPECTED_BI_VIEWS = EXPECTED_BI_DIMENSION_VIEWS | EXPECTED_BI_FACT_VIEWS
+EXPECTED_BI_VIEW_REQUIRED_COLUMNS: dict[str, frozenset[str]] = {
+    "dim_date": frozenset(
+        {
+            "date_key",
+            "full_date",
+            "day_of_month",
+            "month",
+            "quarter",
+            "year",
+            "iso_weekday",
+            "is_weekend",
+        }
+    ),
+    "dim_user": frozenset({"user_id", "role", "signup_date_key", "has_preference", "is_simulated"}),
+    "dim_restaurant": frozenset(
+        {
+            "restaurant_id",
+            "restaurant_name",
+            "status",
+            "accepting_orders",
+            "delivery_radius_km",
+            "is_simulated",
+        }
+    ),
+    "dim_dish": frozenset(
+        {
+            "menu_item_id",
+            "restaurant_id",
+            "menu_item_name",
+            "current_price",
+            "canonical_dish_id",
+            "region",
+            "is_simulated",
+        }
+    ),
+    "fact_order_item": frozenset(
+        {
+            "fact_id",
+            "order_id",
+            "menu_item_id",
+            "user_id",
+            "restaurant_id",
+            "order_date_key",
+            "line_total",
+            "is_valid_order",
+            "is_completed",
+            "is_rec_attributed",
+            "is_simulated",
+        }
+    ),
+    "fact_rec_impression": frozenset(
+        {
+            "fact_id",
+            "request_id",
+            "menu_item_id",
+            "user_id",
+            "rank",
+            "displayed_at",
+            "request_date_key",
+            "was_clicked",
+            "was_added_to_cart",
+            "is_simulated",
+        }
+    ),
+    "fact_session": frozenset(
+        {
+            "session_id",
+            "user_id",
+            "has_rec_impression",
+            "has_rec_click",
+            "has_add_to_cart",
+            "has_valid_order",
+            "has_attributed_order",
+            "order_count",
+            "is_simulated",
+        }
+    ),
+    "fact_review": frozenset(
+        {
+            "fact_id",
+            "order_id",
+            "menu_item_id",
+            "restaurant_id",
+            "user_id",
+            "rating",
+            "review_date_key",
+            "is_simulated",
+        }
+    ),
+}
+BI_VIEW_SAMPLE_QUERIES: dict[str, str] = {
+    "dim_date": "SELECT * FROM dim_date LIMIT 5",
+    "dim_user": "SELECT * FROM dim_user LIMIT 5",
+    "dim_restaurant": "SELECT * FROM dim_restaurant LIMIT 5",
+    "dim_dish": "SELECT * FROM dim_dish LIMIT 5",
+    "fact_order_item": "SELECT * FROM fact_order_item LIMIT 5",
+    "fact_rec_impression": "SELECT * FROM fact_rec_impression LIMIT 5",
+    "fact_session": "SELECT * FROM fact_session LIMIT 5",
+    "fact_review": "SELECT * FROM fact_review LIMIT 5",
+}
 BIGINT_ORDER_TOTAL = 3_000_000_000  # Exceeds 32-bit signed INTEGER max (2_147_483_647)
 
 
@@ -219,11 +343,47 @@ def test_postgresql_upgrade_creates_all_fifteen_tables_and_revision(
     actual_tables = set(inspector.get_table_names(schema="public"))
     assert actual_tables == EXPECTED_OLTP_TABLES | {"alembic_version"}
     assert set(Base.metadata.tables) == EXPECTED_OLTP_TABLES
-    assert inspector.get_view_names(schema="public") == []
+    assert set(inspector.get_view_names(schema="public")) == EXPECTED_BI_VIEWS
+    assert inspector.get_materialized_view_names(schema="public") == []
 
     with postgres_test_db.engine.connect() as conn:
         revision = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
     assert revision == EXPECTED_HEAD_REVISION
+
+
+def test_postgresql_bi_views_inventory_columns_and_queryability(
+    postgres_migrated_db: PostgresTestDatabase,
+) -> None:
+    inspector = inspect(postgres_migrated_db.engine)
+    assert set(inspector.get_view_names(schema="public")) == EXPECTED_BI_VIEWS
+    assert inspector.get_materialized_view_names(schema="public") == []
+
+    for view_name, required_columns in EXPECTED_BI_VIEW_REQUIRED_COLUMNS.items():
+        actual_columns = {col["name"] for col in inspector.get_columns(view_name, schema="public")}
+        assert required_columns <= actual_columns, (
+            f"Missing required columns on BI view {view_name}: "
+            f"{sorted(required_columns - actual_columns)}"
+        )
+
+    dim_user_columns = {col["name"] for col in inspector.get_columns("dim_user", schema="public")}
+    assert not ({"email", "full_name", "hashed_password"} & dim_user_columns)
+
+    # Empty OLTP DB: all 8 BI views execute cleanly; dim_date is populated via generate_series.
+    with postgres_migrated_db.engine.connect() as conn:
+        for view_name, query in BI_VIEW_SAMPLE_QUERIES.items():
+            rows = conn.execute(text(query)).mappings().all()
+            if view_name == "dim_date":
+                assert len(rows) == 5
+            else:
+                assert rows == []
+
+    with Session(postgres_migrated_db.engine) as session:
+        _insert_representative_records(session)
+
+    with postgres_migrated_db.engine.connect() as conn:
+        for view_name, query in BI_VIEW_SAMPLE_QUERIES.items():
+            rows = conn.execute(text(query)).mappings().all()
+            assert len(rows) >= 1, f"Expected populated rows from BI view {view_name}"
 
 
 def test_postgresql_migrated_schema_matches_sqlalchemy_metadata(
@@ -384,6 +544,9 @@ def test_repeated_upgrade_head_preserves_existing_data(
     with postgres_migrated_db.engine.connect() as conn:
         revision = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
     assert revision == EXPECTED_HEAD_REVISION
+    assert set(inspect(postgres_migrated_db.engine).get_view_names(schema="public")) == (
+        EXPECTED_BI_VIEWS
+    )
 
     with Session(postgres_migrated_db.engine) as session:
         assert session.query(User).count() == 2
@@ -401,6 +564,17 @@ def test_downgrade_base_and_reupgrade_round_trip_on_postgresql(
     with Session(postgres_migrated_db.engine) as session:
         _insert_representative_records(session)
 
+    # Step 1: Downgrade 004 -> 003 removes the 5 Star Schema views and restores the 3 views of 003.
+    run_alembic_on_postgres_test_db(
+        postgres_migrated_db,
+        lambda cfg: command.downgrade(cfg, "003"),
+    )
+    inspector = inspect(postgres_migrated_db.engine)
+    assert set(inspector.get_view_names(schema="public")) == EXPECTED_REVISION_003_VIEWS
+    with postgres_migrated_db.engine.connect() as conn:
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "003"
+
+    # Step 2: Downgrade to base drops all OLTP tables and BI views.
     run_alembic_on_postgres_test_db(
         postgres_migrated_db,
         lambda cfg: command.downgrade(cfg, "base"),
@@ -408,6 +582,7 @@ def test_downgrade_base_and_reupgrade_round_trip_on_postgresql(
 
     inspector = inspect(postgres_migrated_db.engine)
     assert set(inspector.get_table_names(schema="public")) == {"alembic_version"}
+    assert inspector.get_view_names(schema="public") == []
 
     with postgres_migrated_db.engine.connect() as conn:
         version_rows = conn.execute(text("SELECT COUNT(*) FROM alembic_version")).scalar_one()
@@ -424,6 +599,7 @@ def test_downgrade_base_and_reupgrade_round_trip_on_postgresql(
     assert version_rows == 0
     assert remaining_sequences == []
 
+    # Step 3: Re-upgrade to head restores all 15 OLTP tables and 8 queryable BI views.
     run_alembic_on_postgres_test_db(
         postgres_migrated_db,
         lambda cfg: command.upgrade(cfg, "head"),
@@ -433,6 +609,7 @@ def test_downgrade_base_and_reupgrade_round_trip_on_postgresql(
     assert set(inspector.get_table_names(schema="public")) == EXPECTED_OLTP_TABLES | {
         "alembic_version"
     }
+    assert set(inspector.get_view_names(schema="public")) == EXPECTED_BI_VIEWS
 
     with postgres_migrated_db.engine.connect() as conn:
         assert (
@@ -442,6 +619,9 @@ def test_downgrade_base_and_reupgrade_round_trip_on_postgresql(
         assert conn.execute(text("SELECT COUNT(*) FROM users")).scalar_one() == 0
         assert conn.execute(text("SELECT COUNT(*) FROM orders")).scalar_one() == 0
         assert conn.execute(text("SELECT COUNT(*) FROM reviews")).scalar_one() == 0
+        assert len(conn.execute(text(BI_VIEW_SAMPLE_QUERIES["dim_date"])).all()) == 5
+        assert conn.execute(text(BI_VIEW_SAMPLE_QUERIES["fact_order_item"])).all() == []
+        assert conn.execute(text(BI_VIEW_SAMPLE_QUERIES["fact_review"])).all() == []
 
     run_alembic_on_postgres_test_db(postgres_migrated_db, command.check)
 

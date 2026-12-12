@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.utils import create_token
 from app.menu.models import MenuItem
 from app.orders.models import Order, OrderItem, OrderStatus
+from app.restaurants.models import Restaurant
 from app.reviews import service
 from app.reviews.models import Review
 from app.reviews.schemas import ReviewCreate
@@ -219,3 +220,161 @@ def test_openapi_has_customer_post_only(review_api):
         review_api[0].get("/openapi.json").json()["paths"]["/api/v1/orders/{order_id}/review"]
     )
     assert set(operation) == {"post"} and operation["post"]["security"]
+
+
+# ---------------------------------------------------------------------------
+# BIZ-06: Review Simulated Data Propagation and BI Data Integrity
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("user_simulated", "order_simulated", "expected_review_simulated"),
+    [
+        (False, False, False),
+        (False, True, True),
+        (True, False, True),
+        (True, True, True),
+    ],
+)
+def test_review_inherits_simulated_provenance(
+    review_api, user_simulated, order_simulated, expected_review_simulated
+):
+    client, engine = review_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = user_simulated
+        db.get(Order, 1).is_simulated = order_simulated
+        # Explicitly set catalog flags to False to isolate Order/User provenance (Case A)
+        db.get(Restaurant, 1).is_simulated = False
+        db.get(MenuItem, 1).is_simulated = False
+        db.commit()
+
+    response = client.post(
+        PATH.format(1), headers=auth(1), json=payload(rating=4, comment="  Tốt  ")
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert set(body) == {
+        "id",
+        "order_id",
+        "menu_item_id",
+        "snapshot_name",
+        "snapshot_price",
+        "rating",
+        "comment",
+        "created_at",
+    }
+    assert "is_simulated" not in body and "user_id" not in body
+
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(Review)) == 1
+        row = db.get(Review, body["id"])
+        assert row is not None
+        assert row.is_simulated is expected_review_simulated
+        assert row.order_id == 1
+        assert row.user_id == 1
+        assert row.menu_item_id == 1
+        assert row.rating == 4
+
+
+def test_review_ignores_later_catalog_simulated_metadata_changes(review_api):
+    client, engine = review_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = False
+        db.get(Order, 1).is_simulated = False
+        # Mutate catalog metadata after Order already exists (Case B)
+        db.get(Restaurant, 1).is_simulated = True
+        db.get(MenuItem, 1).is_simulated = True
+        db.commit()
+
+    response = client.post(PATH.format(1), headers=auth(1), json=payload(rating=5))
+    assert response.status_code == 201, response.text
+    review_id = response.json()["id"]
+
+    with Session(engine) as db:
+        row = db.get(Review, review_id)
+        assert row is not None
+        assert row.is_simulated is False
+
+
+def test_client_cannot_override_simulated_flag_to_false_on_simulated_order(review_api):
+    client, engine = review_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = False
+        db.get(Order, 1).is_simulated = True
+        db.commit()
+
+    response = client.post(PATH.format(1), headers=auth(1), json=payload(is_simulated=False))
+    assert response.status_code == 422
+
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(Review)) == 0
+        assert db.get(Order, 1).is_simulated is True
+        assert db.get(User, 1).is_simulated is False
+
+
+def test_simulated_order_review_read_and_duplicate_preservation(review_api):
+    client, engine = review_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = False
+        db.get(Order, 1).is_simulated = True
+        db.commit()
+
+    first = client.post(PATH.format(1), headers=auth(1), json=payload(rating=5))
+    assert first.status_code == 201, first.text
+    created_id = first.json()["id"]
+
+    duplicate = client.post(PATH.format(1), headers=auth(1), json=payload(rating=2))
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "REVIEW_ALREADY_EXISTS"
+
+    read_resp = client.get("/api/v1/orders/1/reviews", headers=auth(1))
+    assert read_resp.status_code == 200, read_resp.text
+    items = read_resp.json()
+    assert len(items) == 1
+    assert items[0]["id"] == created_id
+    assert "is_simulated" not in items[0] and "user_id" not in items[0]
+
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(Review)) == 1
+        assert db.get(Review, created_id).is_simulated is True
+
+
+def test_mixed_history_bi_filtering_and_public_aggregate_compatibility(review_api):
+    client, engine = review_api
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = False
+        db.get(Order, 1).is_simulated = False
+        db.get(Order, 4).is_simulated = True
+        db.commit()
+
+    real_resp = client.post(PATH.format(1), headers=auth(1), json=payload(rating=3, comment="Thật"))
+    assert real_resp.status_code == 201, real_resp.text
+    real_id = real_resp.json()["id"]
+
+    sim_resp = client.post(
+        PATH.format(4), headers=auth(1), json=payload(rating=5, comment="Mô phỏng")
+    )
+    assert sim_resp.status_code == 201, sim_resp.text
+    sim_id = sim_resp.json()["id"]
+
+    # Source-table BI filtering check on temporary SQLite using independent fresh Session
+    with Session(engine) as db:
+        assert db.get(Review, real_id).is_simulated is False
+        assert db.get(Review, sim_id).is_simulated is True
+
+        avg_real_only = db.scalar(
+            select(func.avg(1.0 * Review.rating)).where(Review.is_simulated.is_(False))
+        )
+        avg_all = db.scalar(select(func.avg(1.0 * Review.rating)))
+        assert avg_real_only == pytest.approx(3.0)
+        assert avg_all == pytest.approx(4.0)
+
+    # Public review API preserves existing demo policy (includes both simulated and real reviews)
+    public_resp = client.get("/api/v1/menu-items/1/reviews")
+    assert public_resp.status_code == 200, public_resp.text
+    public_body = public_resp.json()
+    assert public_body["total"] == 2
+    assert public_body["average_rating"] == 4.0
+    for item in public_body["items"]:
+        assert set(item) == {"id", "rating", "comment", "created_at"}
+        assert "is_simulated" not in item and "user_id" not in item and "order_id" not in item

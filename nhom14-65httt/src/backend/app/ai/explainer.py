@@ -43,7 +43,7 @@ class Explainer:
                                region, spiciness_level, preferred_ingredients.
 
         Returns:
-            List[str] – tối đa 4 lý do, ít nhất 1 (khoảng cách luôn có).
+            list[str] – tối đa 4 lý do, ít nhất 1 (khoảng cách luôn có).
         """
         reasons: list[str] = []
 
@@ -65,16 +65,24 @@ class Explainer:
             spice_label = _SPICE_LABELS.get(dish_spice, str(dish_spice))
             reasons.append(f"Mức độ cay phù hợp khẩu vị của bạn ({spice_label}).")
 
-        # 3. Ingredient preference overlap
+        # 3. Ingredient overlap (chỉ khẳng định theo actual ingredients khi caller cung cấp)
         preferred = {
-            str(ing).lower().strip()
+            unicodedata.normalize("NFC", str(ing)).strip().casefold()
             for ing in (
                 user_preference.get("liked_ingredients")
                 or user_preference.get("preferred_ingredients")
                 or []
             )
+            if str(ing).strip()
         }
-        dish_ingredients = {str(ing).lower().strip() for ing in candidate.ingredients}
+        ingredient_source = (
+            candidate.ingredients if actual_ingredients is None else actual_ingredients
+        )
+        dish_ingredients = {
+            unicodedata.normalize("NFC", str(ing)).strip().casefold()
+            for ing in ingredient_source
+            if str(ing).strip()
+        }
         matched_ingr = preferred & dish_ingredients
         if matched_ingr:
             ingr_list = ", ".join(sorted(matched_ingr)[:3])  # tối đa 3 nguyên liệu

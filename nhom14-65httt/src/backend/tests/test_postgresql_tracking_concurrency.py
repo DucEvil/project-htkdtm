@@ -13,9 +13,10 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import event, inspect, select, text
 from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.exceptions import AppError, NotFoundError
+from app.exceptions import AppError, ConflictError, NotFoundError
 from app.menu.models import CanonicalDish, MenuItem
 from app.restaurants.models import Restaurant, RestaurantStatus
 from app.tracking import service as tracking_service
@@ -1227,3 +1228,420 @@ def test_independent_concurrent_batches_for_two_customers(
         assert all(r.received_at == FIXED_NOW for r in rows)
         assert verify_db.get(RecommendationImpression, seed.impression_1_id).displayed_at == t1
         assert verify_db.get(RecommendationImpression, seed.impression_2_id).displayed_at == t1
+
+
+# ---------------------------------------------------------------------------
+# Commit 50: Stable Lock-Order Contention, NOWAIT Probe & Event-Order Tests
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class MultiImpressionSeed:
+    """Two impressions owned by one customer ordered by canonical (request_id, menu_item_id)."""
+
+    customer_id: int
+    session_id: UUID
+    lower_request_id: UUID
+    lower_menu_item_id: int
+    lower_impression_id: int
+    higher_request_id: UUID
+    higher_menu_item_id: int
+    higher_impression_id: int
+
+
+def _seed_multi_impression_scenario(engine: Engine, scenario: str) -> MultiImpressionSeed:
+    """Seed two un-displayed impressions for the same customer under same- or cross-request."""
+    base = _seed_tracking_baseline(engine)
+    with Session(engine) as session:
+        if scenario == "same_request":
+            imp_b = RecommendationImpression(
+                request_id=base.request_1_id,
+                menu_item_id=base.item_2_id,
+                rank=2,
+                displayed_at=None,
+            )
+            session.add(imp_b)
+            session.commit()
+            entries = [
+                (base.request_1_id, base.item_1_id, base.impression_1_id),
+                (base.request_1_id, base.item_2_id, imp_b.id),
+            ]
+        elif scenario == "cross_request":
+            req_b_id = uuid4()
+            while req_b_id == base.request_1_id:
+                req_b_id = uuid4()
+            req_b = RecommendationRequest(
+                id=req_b_id,
+                user_id=base.customer_1_id,
+                session_id=base.session_1_id,
+                algorithm_version="content_v1",
+                created_at=FIXED_NOW - timedelta(minutes=10),
+            )
+            session.add(req_b)
+            session.flush()
+            imp_b = RecommendationImpression(
+                request_id=req_b.id,
+                menu_item_id=base.item_1_id,
+                rank=1,
+                displayed_at=None,
+            )
+            session.add(imp_b)
+            session.commit()
+            entries = [
+                (base.request_1_id, base.item_1_id, base.impression_1_id),
+                (req_b.id, base.item_1_id, imp_b.id),
+            ]
+        else:
+            raise ValueError(f"Unsupported scenario: {scenario}")
+
+    entries.sort(key=lambda row: (str(row[0]), row[1]))
+    (low_req, low_item, low_imp), (high_req, high_item, high_imp) = entries
+    return MultiImpressionSeed(
+        customer_id=base.customer_1_id,
+        session_id=base.session_1_id,
+        lower_request_id=low_req,
+        lower_menu_item_id=low_item,
+        lower_impression_id=low_imp,
+        higher_request_id=high_req,
+        higher_menu_item_id=high_item,
+        higher_impression_id=high_imp,
+    )
+
+
+def _make_two_impression_batch(
+    seed: MultiImpressionSeed,
+    *,
+    reverse: bool,
+    imp_time: datetime,
+    click_time: datetime,
+) -> tuple[EventBatch, list[UUID]]:
+    """Build a 4-event batch (IMPRESSION then CLICK for each impression) in chosen key order."""
+    pairs = [
+        (seed.lower_request_id, seed.lower_menu_item_id),
+        (seed.higher_request_id, seed.higher_menu_item_id),
+    ]
+    if reverse:
+        pairs.reverse()
+
+    events: list[EventInput] = []
+    event_ids: list[UUID] = []
+    for req_id, item_id in pairs:
+        imp_eid = uuid4()
+        click_eid = uuid4()
+        event_ids.extend([imp_eid, click_eid])
+        events.extend(
+            [
+                EventInput(
+                    event_id=imp_eid,
+                    session_id=seed.session_id,
+                    event_type=EventType.IMPRESSION,
+                    request_id=req_id,
+                    menu_item_id=item_id,
+                    occurred_at=imp_time,
+                ),
+                EventInput(
+                    event_id=click_eid,
+                    session_id=seed.session_id,
+                    event_type=EventType.CLICK,
+                    request_id=req_id,
+                    menu_item_id=item_id,
+                    occurred_at=click_time,
+                ),
+            ]
+        )
+    return EventBatch(events=events), event_ids
+
+
+@pytest.mark.parametrize("first_order", ["canonical", "reverse"])
+def test_concurrent_reverse_order_batches_use_stable_impression_locks(
+    postgres_migrated_db: PostgresTestDatabase,
+    monkeypatch: pytest.MonkeyPatch,
+    first_order: str,
+) -> None:
+    """Two reverse-order batches contending on the same impressions succeed without deadlock."""
+    _pin_clock(monkeypatch)
+    engine = postgres_migrated_db.engine
+    seed = _seed_multi_impression_scenario(engine, "same_request")
+
+    first_imp_time = FIXED_NOW - timedelta(seconds=30)
+    first_click_time = FIXED_NOW - timedelta(seconds=20)
+    second_imp_time = FIXED_NOW - timedelta(seconds=40)
+    second_click_time = FIXED_NOW - timedelta(seconds=10)
+
+    first_is_reverse = first_order == "reverse"
+    first_batch, first_ids = _make_two_impression_batch(
+        seed, reverse=first_is_reverse, imp_time=first_imp_time, click_time=first_click_time
+    )
+    second_batch, second_ids = _make_two_impression_batch(
+        seed, reverse=not first_is_reverse, imp_time=second_imp_time, click_time=second_click_time
+    )
+
+    r1, r2 = _run_contended_impression_batches(
+        engine,
+        first_name="first_holder",
+        first_user_id=seed.customer_id,
+        first_batch=first_batch,
+        second_name="second_contender",
+        second_user_id=seed.customer_id,
+        second_batch=second_batch,
+    )
+
+    assert r1.backend_pid != r2.backend_pid
+    assert (r1.accepted, r1.duplicates, r1.error_type, r1.error_code) == (4, 0, None, None)
+    assert (r2.accepted, r2.duplicates, r2.error_type, r2.error_code) == (4, 0, None, None)
+
+    expected_ids = set(first_ids) | set(second_ids)
+    with Session(engine) as verify_db:
+        rows = verify_db.scalars(select(InteractionEvent)).all()
+        assert len(rows) == 8
+        assert {r.event_id for r in rows} == expected_ids
+        assert all(r.user_id == seed.customer_id for r in rows)
+        assert all(r.session_id == seed.session_id for r in rows)
+        assert all(r.received_at == FIXED_NOW for r in rows)
+        assert all(r.is_simulated is False for r in rows)
+
+        low_imp = verify_db.get(RecommendationImpression, seed.lower_impression_id)
+        high_imp = verify_db.get(RecommendationImpression, seed.higher_impression_id)
+        assert low_imp is not None and high_imp is not None
+        assert low_imp.displayed_at == first_imp_time
+        assert high_imp.displayed_at == first_imp_time
+        assert (low_imp.rank, high_imp.rank) == (1, 2)
+
+    # Sequential idempotent replay of both exact batches
+    with Session(engine) as replay_db_1:
+        rep1 = tracking_service.ingest_events(replay_db_1, seed.customer_id, first_batch)
+        assert (rep1.accepted, rep1.duplicates) == (0, 4)
+    with Session(engine) as replay_db_2:
+        rep2 = tracking_service.ingest_events(replay_db_2, seed.customer_id, second_batch)
+        assert (rep2.accepted, rep2.duplicates) == (0, 4)
+
+    with Session(engine) as post_replay_db:
+        post_rows = post_replay_db.scalars(select(InteractionEvent)).all()
+        assert len(post_rows) == 8
+        assert {r.event_id for r in post_rows} == expected_ids
+        assert (
+            post_replay_db.get(RecommendationImpression, seed.lower_impression_id).displayed_at
+            == first_imp_time
+        )
+        assert (
+            post_replay_db.get(RecommendationImpression, seed.higher_impression_id).displayed_at
+            == first_imp_time
+        )
+
+
+@pytest.mark.parametrize("scenario", ["same_request", "cross_request"])
+def test_reverse_input_locks_lower_key_before_blocked_higher_key(
+    postgres_migrated_db: PostgresTestDatabase,
+    monkeypatch: pytest.MonkeyPatch,
+    scenario: str,
+) -> None:
+    """NOWAIT probe proves reverse-order batch locks lower (request_id, menu_item_id) first."""
+    _pin_clock(monkeypatch)
+    engine = postgres_migrated_db.engine
+    seed = _seed_multi_impression_scenario(engine, scenario)
+
+    high_imp_time = FIXED_NOW - timedelta(seconds=30)
+    high_click_time = FIXED_NOW - timedelta(seconds=20)
+    low_imp_time = FIXED_NOW - timedelta(seconds=25)
+    low_click_time = FIXED_NOW - timedelta(seconds=15)
+
+    e_high_imp, e_high_click, e_low_imp, e_low_click = uuid4(), uuid4(), uuid4(), uuid4()
+    reverse_batch = EventBatch(
+        events=[
+            EventInput(
+                event_id=e_high_imp,
+                session_id=seed.session_id,
+                event_type=EventType.IMPRESSION,
+                request_id=seed.higher_request_id,
+                menu_item_id=seed.higher_menu_item_id,
+                occurred_at=high_imp_time,
+            ),
+            EventInput(
+                event_id=e_high_click,
+                session_id=seed.session_id,
+                event_type=EventType.CLICK,
+                request_id=seed.higher_request_id,
+                menu_item_id=seed.higher_menu_item_id,
+                occurred_at=high_click_time,
+            ),
+            EventInput(
+                event_id=e_low_imp,
+                session_id=seed.session_id,
+                event_type=EventType.IMPRESSION,
+                request_id=seed.lower_request_id,
+                menu_item_id=seed.lower_menu_item_id,
+                occurred_at=low_imp_time,
+            ),
+            EventInput(
+                event_id=e_low_click,
+                session_id=seed.session_id,
+                event_type=EventType.CLICK,
+                request_id=seed.lower_request_id,
+                menu_item_id=seed.lower_menu_item_id,
+                occurred_at=low_click_time,
+            ),
+        ]
+    )
+
+    pids: dict[str, int] = {}
+    conns: dict[str, Connection] = {}
+    worker_lock_sqls: list[str] = []
+
+    def capture_worker_lock_sql(
+        conn: Connection, _cursor: Any, statement: str, _params: Any, _ctx: Any, _many: bool
+    ) -> None:
+        sql_lower = statement.lower()
+        if (
+            conns.get("probe_worker") is conn
+            and "from recommendation_impressions" in sql_lower
+            and "for update" in sql_lower
+        ):
+            worker_lock_sqls.append(statement)
+
+    event.listen(engine, "before_cursor_execute", capture_worker_lock_sql)
+    executor = ThreadPoolExecutor(max_workers=1)
+    blocker_released = False
+    blocker_conn = engine.connect()
+    try:
+        blocker_pid = _configure_worker_connection(blocker_conn)
+        # Blocker locks ONLY the higher-key impression row
+        locked_id = blocker_conn.execute(
+            select(RecommendationImpression.id)
+            .where(RecommendationImpression.id == seed.higher_impression_id)
+            .with_for_update()
+        ).scalar_one()
+        assert locked_id == seed.higher_impression_id
+
+        fut = executor.submit(
+            _run_ingest_worker,
+            engine,
+            worker_name="probe_worker",
+            user_id=seed.customer_id,
+            batch=reverse_batch,
+            pid_sink=pids,
+            conn_sink=conns,
+        )
+
+        # Wait for worker PID then verify PostgreSQL reports blocker_pid blocking worker
+        deadline = time_mod.monotonic() + LOCK_POLL_TIMEOUT_SECONDS
+        while "probe_worker" not in pids and time_mod.monotonic() < deadline and not fut.done():
+            time_mod.sleep(LOCK_POLL_INTERVAL_SECONDS)
+        assert "probe_worker" in pids, "Worker did not register backend PID before timeout"
+        worker_pid = pids["probe_worker"]
+        assert worker_pid != blocker_pid
+
+        blockers = _wait_for_blocking_pid(
+            engine,
+            blocked_pid=worker_pid,
+            expected_blocker_pid=blocker_pid,
+            futures=(fut,),
+        )
+        assert blocker_pid in blockers, (
+            f"Expected blocker_pid={blocker_pid} to block worker_pid={worker_pid}; "
+            f"observed_blockers={blockers}"
+        )
+
+        # Independent Probe attempts FOR UPDATE NOWAIT on ONLY the lower-key impression
+        with engine.connect() as probe_conn:
+            probe_pid = _configure_worker_connection(probe_conn)
+            assert len({blocker_pid, worker_pid, probe_pid}) == 3
+            with pytest.raises(OperationalError) as probe_exc:
+                probe_conn.execute(
+                    select(RecommendationImpression.id)
+                    .where(RecommendationImpression.id == seed.lower_impression_id)
+                    .with_for_update(nowait=True)
+                ).all()
+            assert getattr(probe_exc.value.orig, "pgcode", None) == "55P03"
+            probe_conn.rollback()
+
+        # Release Blocker so Worker finishes cleanly
+        blocker_conn.rollback()
+        blocker_released = True
+        outcome = fut.result(timeout=FUTURE_TIMEOUT_SECONDS)
+    finally:
+        if not blocker_released:
+            blocker_conn.rollback()
+        blocker_conn.close()
+        executor.shutdown(wait=True)
+        event.remove(engine, "before_cursor_execute", capture_worker_lock_sql)
+
+    assert (outcome.accepted, outcome.duplicates, outcome.error_type, outcome.error_code) == (
+        4,
+        0,
+        None,
+        None,
+    )
+    assert len(worker_lock_sqls) == 1
+    lock_sql = worker_lock_sqls[0].lower()
+    assert "for update of recommendation_impressions" in lock_sql
+    assert "order by" in lock_sql
+    order_clause = lock_sql.split("order by", 1)[1]
+    assert order_clause.index("request_id") < order_clause.index("menu_item_id")
+
+    with Session(engine) as verify_db:
+        rows = verify_db.scalars(select(InteractionEvent)).all()
+        assert len(rows) == 4
+        assert {r.event_id for r in rows} == {e_high_imp, e_high_click, e_low_imp, e_low_click}
+        assert (
+            verify_db.get(RecommendationImpression, seed.higher_impression_id).displayed_at
+            == high_imp_time
+        )
+        assert (
+            verify_db.get(RecommendationImpression, seed.lower_impression_id).displayed_at
+            == low_imp_time
+        )
+
+
+def test_reverse_order_batch_preserves_event_processing_order_and_atomicity(
+    postgres_migrated_db: PostgresTestDatabase,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Stable lock order must not reorder event checks; CLICK before IMPRESSION rolls back."""
+    _pin_clock(monkeypatch)
+    engine = postgres_migrated_db.engine
+    seed = _seed_multi_impression_scenario(engine, "same_request")
+
+    bad_batch = EventBatch(
+        events=[
+            # Valid preceding IMPRESSION on higher-key impression
+            EventInput(
+                event_id=uuid4(),
+                session_id=seed.session_id,
+                event_type=EventType.IMPRESSION,
+                request_id=seed.higher_request_id,
+                menu_item_id=seed.higher_menu_item_id,
+                occurred_at=FIXED_NOW - timedelta(seconds=30),
+            ),
+            # Invalid CLICK on un-displayed lower-key impression BEFORE its IMPRESSION
+            EventInput(
+                event_id=uuid4(),
+                session_id=seed.session_id,
+                event_type=EventType.CLICK,
+                request_id=seed.lower_request_id,
+                menu_item_id=seed.lower_menu_item_id,
+                occurred_at=FIXED_NOW - timedelta(seconds=20),
+            ),
+            EventInput(
+                event_id=uuid4(),
+                session_id=seed.session_id,
+                event_type=EventType.IMPRESSION,
+                request_id=seed.lower_request_id,
+                menu_item_id=seed.lower_menu_item_id,
+                occurred_at=FIXED_NOW - timedelta(seconds=25),
+            ),
+        ]
+    )
+
+    with Session(engine) as db:
+        with pytest.raises(ConflictError) as exc_info:
+            tracking_service.ingest_events(db, seed.customer_id, bad_batch)
+        assert exc_info.value.code == "IMPRESSION_NOT_DISPLAYED"
+
+    with Session(engine) as verify_db:
+        assert verify_db.scalars(select(InteractionEvent)).all() == []
+        assert (
+            verify_db.get(RecommendationImpression, seed.higher_impression_id).displayed_at is None
+        )
+        assert (
+            verify_db.get(RecommendationImpression, seed.lower_impression_id).displayed_at is None
+        )
