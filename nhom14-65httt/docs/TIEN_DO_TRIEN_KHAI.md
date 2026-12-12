@@ -1,5 +1,14 @@
 # Tiến độ triển khai theo từng phần
 
+## Sửa sau rà soát kiến trúc — đợt 1 (12/12/2026)
+
+- Hoàn thiện ba việc đầu tiên theo thứ tự đã thống nhất: mock API Cloudinary trong kiểm thử thực đơn; chuẩn hóa vùng miền khi AI tính điểm/sinh lý do; lấy cờ mô phỏng từ nguồn DB thay vì ghi cố định false. Giới hạn Vitest ở hai worker để tránh timeout do tranh CPU giữa các bộ UI nặng.
+- AI hiểu `Bắc/Trung/Nam`, `Miền Bắc/Trung/Nam`, biến thể không dấu và mã seed `north/central/south`; không sửa nhãn đã lưu và không đoán vùng chưa biết thành miền Bắc. Encoder cũng đọc đúng `CanonicalDish.spice_level` của ORM bên cạnh `spiciness_level` trong seed/scorer.
+- Request gợi ý mang cờ mô phỏng nếu tài khoản hoặc một món trả về là mô phỏng; từng impression giữ nguồn tài khoản/món. Nguồn món tính cả món bán, quán và món chuẩn. Sự kiện lấy cờ từ tài khoản, nguồn món hiện tại và request/impression tham chiếu; sự kiện phiên chỉ theo tài khoản. Retry cùng event_id giữ nguyên nguồn đã ghi. Không cho client tự khai báo cờ, không sửa lịch sử cũ hoặc migration.
+- Thêm `test_recommendations.py`: so sánh vector theo alias, phân biệt vùng chưa biết, chuẩn hóa alias trùng, trường độ cay ORM/seed, thứ hạng/lý do qua API thật và cờ nguồn ở request/impression. Mở rộng kiểm thử tracking cho từng nguồn cờ, thêm giỏ không có request và retry giữ dữ liệu ban đầu. 65 kiểm thử gợi ý/tracking đạt; frontend đạt 389/389 ca với lệnh mặc định sau khi cấu hình worker, typecheck/build/lint đạt; Ruff/format đạt cho các file backend thay đổi. Benchmark mô phỏng tiếp tục đạt; không thay cho đánh giá người dùng hoặc tải đồng thời.
+- Hồi quy toàn bộ backend sau sửa: 1.413 ca đạt, 67 ca PostgreSQL bỏ qua khi `RUN_POSTGRES_TESTS=0`; không chạy PostgreSQL thật trong đợt này. Không thay DB ứng dụng, dữ liệu quán/món hay `.env`; chỉ thêm ba file nguồn/kiểm thử cần thiết, không tạo script thử chạy một lần hoặc ảnh chụp tạm.
+- Chưa triển khai tracking frontend, quy thuộc ETL/BI, màn hình còn thiếu hoặc tự commit trong đợt này. Các bước tiếp theo giữ đúng thứ tự rà soát đã thống nhất; thay đổi đợt 1 có thể gom thành một commit sau khi kiểm tra.
+
 Mỗi lượt triển khai chỉ thêm một phần để nhóm kiểm tra và commit riêng. Trình tự dưới đây theo phần F của [thiết kế](THIET_KE_CAU_TRUC.md). Có file khung không đồng nghĩa chức năng đã hoàn tất.
 
 Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của mục F** để commit riêng từng model, không phải tên mục nguyên bản của tài liệu. Migration dùng bước 6, ERD/từ điển dữ liệu dùng bước 7. Bảng tiến độ phản ánh trạng thái hiện tại; các mục kết quả bên dưới giữ mốc kiểm tra của từng lượt triển khai.

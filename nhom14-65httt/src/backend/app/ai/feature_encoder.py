@@ -1,7 +1,10 @@
 """Feature encoder for dishes and user preference profiles."""
 
-from typing import List, Dict, Any, Optional
+from typing import Any
+
 import numpy as np
+
+from app.ai.regions import region_code
 
 
 class FeatureEncoder:
@@ -10,44 +13,56 @@ class FeatureEncoder:
     REGIONS = ["north", "central", "south"]
 
     @classmethod
-    def encode_dish(cls, canonical_dish: Any, all_ingredient_vocab: List[str]) -> np.ndarray:
+    def encode_dish(cls, canonical_dish: Any, all_ingredient_vocab: list[str]) -> np.ndarray:
         """Ma hoa mon an thanh vector dac trung.
-        
+
         Vector gom 3 phan:
         1. Vung mien: One-hot vector 3 chieu (north, central, south)
         2. Muc cay: 1 chieu chuan hoa ve [0.0, 1.0] (spice_level / 3.0)
         3. Nguyen lieu: Multi-hot vector N chieu dua tren tu dien all_ingredient_vocab
         """
         # 1. Vung mien
-        region = getattr(canonical_dish, "region", None) or (canonical_dish.get("region") if isinstance(canonical_dish, dict) else "north")
+        region = region_code(
+            getattr(canonical_dish, "region", None)
+            or (canonical_dish.get("region") if isinstance(canonical_dish, dict) else "")
+        )
         region_vec = [1.0 if region == r else 0.0 for r in cls.REGIONS]
 
         # 2. Muc cay
-        spice = getattr(canonical_dish, "spiciness_level", None)
+        spice = getattr(canonical_dish, "spice_level", None)
+        if spice is None:
+            spice = getattr(canonical_dish, "spiciness_level", None)
         if spice is None and isinstance(canonical_dish, dict):
-            spice = canonical_dish.get("spiciness_level", 0)
+            spice = canonical_dish.get("spice_level", canonical_dish.get("spiciness_level", 0))
         spice_normalized = min(max(float(spice or 0) / 3.0, 0.0), 1.0)
 
         # 3. Nguyen lieu
-        dish_ingredients = getattr(canonical_dish, "ingredients", None) or (canonical_dish.get("ingredients") if isinstance(canonical_dish, dict) else [])
+        dish_ingredients = getattr(canonical_dish, "ingredients", None) or (
+            canonical_dish.get("ingredients", []) if isinstance(canonical_dish, dict) else []
+        )
         dish_ing_set = {str(ing).lower().strip() for ing in dish_ingredients}
-        
-        ing_vec = [1.0 if vocab_ing.lower() in dish_ing_set else 0.0 for vocab_ing in all_ingredient_vocab]
+
+        ing_vec = [
+            1.0 if vocab_ing.lower() in dish_ing_set else 0.0 for vocab_ing in all_ingredient_vocab
+        ]
 
         # Gop thanh vector duy nhat
         features = region_vec + [spice_normalized] + ing_vec
         return np.array(features, dtype=np.float32)
 
     @classmethod
-    def encode_user_preference(cls, preference: Any, all_ingredient_vocab: List[str]) -> np.ndarray:
-        """Ma hoa ho so khau vi nguoi dung (5 cau hoi) thanh vector dac trung co cung chieu voi mon an.
-        
+    def encode_user_preference(cls, preference: Any, all_ingredient_vocab: list[str]) -> np.ndarray:
+        """Mã hóa hồ sơ khẩu vị thành vector cùng chiều với món ăn.
+
         1. Vung mien yeu thich: Co the chon nhieu mien -> Multi-hot chia deu trong so
         2. Muc cay ua thich: spice_level / 3.0
         3. Nguyen lieu ua thich: Multi-hot dua tren liked_ingredients
         """
         # 1. Vung mien
-        pref_regions = getattr(preference, "regions", None) or (preference.get("regions") if isinstance(preference, dict) else [])
+        pref_regions = getattr(preference, "regions", None) or (
+            preference.get("regions", []) if isinstance(preference, dict) else []
+        )
+        pref_regions = {region_code(region) for region in pref_regions}
         if not pref_regions:
             # Mac dinh chia deu cho 3 mien neu nguoi dung khong chon ro
             region_vec = [1.0 / len(cls.REGIONS)] * len(cls.REGIONS)
@@ -64,10 +79,14 @@ class FeatureEncoder:
         spice_normalized = min(max(float(spice or 0) / 3.0, 0.0), 1.0)
 
         # 3. Nguyen lieu ua thich
-        liked_ings = getattr(preference, "liked_ingredients", None) or (preference.get("liked_ingredients") if isinstance(preference, dict) else [])
+        liked_ings = getattr(preference, "liked_ingredients", None) or (
+            preference.get("liked_ingredients", []) if isinstance(preference, dict) else []
+        )
         liked_set = {str(ing).lower().strip() for ing in liked_ings}
-        
-        ing_vec = [1.0 if vocab_ing.lower() in liked_set else 0.0 for vocab_ing in all_ingredient_vocab]
+
+        ing_vec = [
+            1.0 if vocab_ing.lower() in liked_set else 0.0 for vocab_ing in all_ingredient_vocab
+        ]
         total_ing = sum(ing_vec)
         if total_ing > 0:
             ing_vec = [v / total_ing for v in ing_vec]

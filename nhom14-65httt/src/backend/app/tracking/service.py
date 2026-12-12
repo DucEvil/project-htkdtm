@@ -16,6 +16,7 @@ from app.tracking.models import (
     RecommendationRequest,
 )
 from app.tracking.schemas import EventBatch, EventBatchResult, EventInput
+from app.tracking.simulation import simulated_menu_ids
 from app.users.models import User, UserRole
 
 
@@ -101,6 +102,9 @@ def ingest_events(db: Session, user_id: int, batch: EventBatch) -> EventBatchRes
         if user is None or user.role != UserRole.CUSTOMER:
             raise ForbiddenError()
         locked_impressions = _lock_batch_impressions(db, batch, user_id)
+        simulated_items = simulated_menu_ids(
+            db, (event.menu_item_id for event in batch.events if event.menu_item_id is not None)
+        )
         for event in batch.events:
             prior = seen.get(event.event_id)
             if prior is not None:
@@ -146,7 +150,14 @@ def ingest_events(db: Session, user_id: int, batch: EventBatch) -> EventBatchRes
                     value=event.value,
                     occurred_at=occurred,
                     received_at=now,
-                    is_simulated=False,
+                    is_simulated=bool(
+                        user.is_simulated
+                        or event.menu_item_id in simulated_items
+                        or (
+                            impression is not None
+                            and (impression.is_simulated or impression.request.is_simulated)
+                        )
+                    ),
                 )
             )
             inserted += 1

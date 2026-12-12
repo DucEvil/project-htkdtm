@@ -17,6 +17,8 @@ import { dish, restaurant } from "./fixtures/catalog";
 import type { MenuItemDetail } from "../src/types/menu";
 
 vi.mock("../src/api/vendor", () => ({
+  getMenuImageConfig: vi.fn(),
+  uploadMenuImage: vi.fn(),
   getVendorRestaurant: vi.fn(),
   listVendorMenuItems: vi.fn(),
   getVendorMenuItem: vi.fn(),
@@ -65,6 +67,14 @@ beforeAll(() => {
   };
 });
 beforeEach(() => {
+  vi.mocked(vendor.getMenuImageConfig)
+    .mockReset()
+    .mockResolvedValue({
+      configured: false,
+      max_bytes: 5 * 1024 * 1024,
+      content_types: ["image/jpeg", "image/png", "image/webp"],
+    });
+  vi.mocked(vendor.uploadMenuImage).mockReset();
   vi.mocked(vendor.getVendorRestaurant).mockReset().mockResolvedValue(profile);
   vi.mocked(vendor.listVendorMenuItems)
     .mockReset()

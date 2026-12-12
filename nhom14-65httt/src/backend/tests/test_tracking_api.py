@@ -8,7 +8,9 @@ from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 
 from app.auth.utils import create_token
+from app.menu.models import CanonicalDish, MenuItem
 from app.restaurants import service as restaurant_service
+from app.restaurants.models import Restaurant
 from app.tracking import service
 from app.tracking.models import InteractionEvent, RecommendationImpression, RecommendationRequest
 from app.users.models import User
@@ -105,7 +107,7 @@ def test_full_batch_sets_displayed_at_and_retry_is_idempotent(tracking_api):
             is None
         )
         assert all(
-            row.user_id == 1 and not row.is_simulated
+            row.user_id == 1 and row.is_simulated == (row.menu_item_id == 1)
             for row in db.scalars(select(InteractionEvent))
         )
 
@@ -178,8 +180,7 @@ def test_batch_locks_impressions_in_stable_order_without_reordering_events(track
     assert response.json()["error"]["code"] == "IMPRESSION_NOT_DISPLAYED"
     lock_query = next(statement for statement in statements if "ORDER BY" in statement)
     assert (
-        "ORDER BY recommendation_impressions.request_id, "
-        "recommendation_impressions.menu_item_id"
+        "ORDER BY recommendation_impressions.request_id, recommendation_impressions.menu_item_id"
     ) in lock_query
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(InteractionEvent)) == 0
@@ -263,6 +264,68 @@ def test_add_to_cart_without_request_and_duplicate_in_one_batch(tracking_api):
     assert response.status_code == 200 and response.json() == {"accepted": 1, "duplicates": 1}
     with Session(engine) as db:
         assert db.scalar(select(func.count()).select_from(InteractionEvent)) == 1
+
+
+@pytest.mark.parametrize(
+    "source", [None, "user", "restaurant", "menu", "canonical", "request", "impression"]
+)
+def test_tracking_inherits_simulation_from_each_source(tracking_api, source):
+    client, engine, sid, rid = tracking_api
+    with Session(engine) as db:
+        for model in (User, Restaurant, MenuItem, CanonicalDish):
+            for row in db.scalars(select(model)):
+                row.is_simulated = False
+        targets = {
+            "user": User,
+            "restaurant": Restaurant,
+            "menu": MenuItem,
+            "canonical": CanonicalDish,
+        }
+        if source in targets:
+            db.get(targets[source], 1).is_simulated = True
+        if source == "request":
+            db.get(RecommendationRequest, UUID(rid)).is_simulated = True
+        if source == "impression":
+            db.scalar(
+                select(RecommendationImpression).where(RecommendationImpression.menu_item_id == 1)
+            ).is_simulated = True
+        db.commit()
+    events = [
+        entry(sid, rid, kind="impression", menu_id=1),
+        entry(sid, rid, kind="click", menu_id=1),
+    ]
+    assert post(client, 1, events).status_code == 200
+    with Session(engine) as db:
+        rows = db.scalars(select(InteractionEvent)).all()
+        assert len(rows) == 2 and all(row.is_simulated is (source is not None) for row in rows)
+
+
+@pytest.mark.parametrize("source", ["user", "restaurant", "menu", "canonical"])
+def test_cart_without_recommendation_keeps_simulation(tracking_api, source):
+    client, engine, sid, _ = tracking_api
+    targets = {"user": User, "restaurant": Restaurant, "menu": MenuItem, "canonical": CanonicalDish}
+    with Session(engine) as db:
+        for model in targets.values():
+            for row in db.scalars(select(model)):
+                row.is_simulated = False
+        db.get(targets[source], 1).is_simulated = True
+        db.commit()
+    event = entry(sid, kind="add_to_cart", menu_id=1)
+    assert post(client, 1, [event]).status_code == 200
+    with Session(engine) as db:
+        assert db.get(InteractionEvent, UUID(event["event_id"])).is_simulated
+
+
+def test_retry_preserves_original_simulation_flag(tracking_api):
+    client, engine, sid, _ = tracking_api
+    event = entry(sid)
+    assert post(client, 1, [event]).status_code == 200
+    with Session(engine) as db:
+        db.get(User, 1).is_simulated = True
+        db.commit()
+    assert post(client, 1, [event]).json() == {"accepted": 0, "duplicates": 1}
+    with Session(engine) as db:
+        assert not db.get(InteractionEvent, UUID(event["event_id"])).is_simulated
 
 
 def test_same_id_different_content_conflicts_and_keeps_original(tracking_api):
