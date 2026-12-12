@@ -1,12 +1,19 @@
 import { useEffect, useReducer, useRef, type ReactNode } from "react";
 import { CartContext } from "./cartState";
-import { cartReducer, cartTotal, emptyCart } from "../utils/cart";
+import {
+  cartReducer,
+  cartTotal,
+  emptyCart,
+  type CartAction,
+} from "../utils/cart";
 import { useAuth } from "../hooks/useAuth";
+import { useTracking } from "../hooks/useTracking";
 import ReplaceCartDialog from "../components/cart/ReplaceCartDialog";
 import "../components/cart/cart.css";
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { user, status } = useAuth();
+  const tracking = useTracking();
   const previousOwner = useRef(user?.id ?? null);
   const owner =
     status === "loading" || status === "error"
@@ -16,6 +23,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const changedOwner =
     previousOwner.current !== null && previousOwner.current !== owner;
   const visible = changedOwner ? emptyCart : state;
+  const current = useRef(visible);
+  current.current = visible;
+  function apply(action: CartAction) {
+    const previous = current.current;
+    const next = cartReducer(previous, action);
+    current.current = next;
+    dispatch(action);
+    if (
+      action.type === "add" ||
+      action.type === "quantity" ||
+      action.type === "confirm"
+    ) {
+      for (const item of next.items) {
+        const before =
+          previous.items.find((line) => line.menu_item_id === item.menu_item_id)
+            ?.quantity ?? 0;
+        if (item.quantity > before) tracking?.cart(item.menu_item_id);
+      }
+    }
+  }
   useEffect(() => {
     if (previousOwner.current !== null && previousOwner.current !== owner)
       dispatch({ type: "clear" });
@@ -27,14 +54,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ...visible,
         total: cartTotal(visible.items),
         count: visible.items.reduce((count, item) => count + item.quantity, 0),
-        add: (product, quantity) =>
-          dispatch({ type: "add", product, quantity }),
+        add: (product, quantity) => apply({ type: "add", product, quantity }),
         setQuantity: (id, quantity) =>
-          dispatch({ type: "quantity", id, quantity }),
+          apply({ type: "quantity", id, quantity }),
         remove: (id) => dispatch({ type: "remove", id }),
         updatePrice: (id, price) => dispatch({ type: "price", id, price }),
         clear: () => dispatch({ type: "clear" }),
-        confirm: () => dispatch({ type: "confirm" }),
+        confirm: () => apply({ type: "confirm" }),
         cancel: () => dispatch({ type: "cancel" }),
       }}
     >

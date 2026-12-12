@@ -4,7 +4,7 @@ from typing import Any
 
 import numpy as np
 
-from app.ai.regions import region_code
+from app.ai.region_normalizer import CANONICAL_REGIONS, normalize_region, normalize_regions
 
 
 class FeatureEncoder:
@@ -22,7 +22,7 @@ class FeatureEncoder:
         3. Nguyen lieu: Multi-hot vector N chieu dua tren tu dien all_ingredient_vocab
         """
         # 1. Vung mien
-        region = region_code(
+        region = normalize_region(
             getattr(canonical_dish, "region", None)
             or (canonical_dish.get("region") if isinstance(canonical_dish, dict) else "")
         )
@@ -62,7 +62,6 @@ class FeatureEncoder:
         pref_regions = getattr(preference, "regions", None) or (
             preference.get("regions", []) if isinstance(preference, dict) else []
         )
-        pref_regions = {region_code(region) for region in pref_regions}
         if not pref_regions:
             # Mac dinh chia deu cho 3 mien neu nguoi dung khong chon ro
             region_vec = [1.0 / len(cls.REGIONS)] * len(cls.REGIONS)

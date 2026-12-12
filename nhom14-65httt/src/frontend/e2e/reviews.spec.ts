@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { mockTracking } from "./mockTracking";
 import { order } from "../tests/fixtures/orders";
 import type { ReviewCreate } from "../src/types/review";
 
@@ -21,6 +22,7 @@ const completed = {
   ],
 };
 test.beforeEach(async ({ page }) => {
+  await mockTracking(page);
   await page.addInitScript(() =>
     localStorage.setItem(
       "viviet.auth.v1",

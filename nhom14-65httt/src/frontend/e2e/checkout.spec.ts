@@ -1,8 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 import { restaurant, dish } from "../tests/fixtures/catalog";
+import { mockTracking } from "./mockTracking";
 import type { OrderCreate, OrderDetail } from "../src/types/order";
 
 test.beforeEach(async ({ page }) => {
+  await mockTracking(page);
   await page.addInitScript(() =>
     localStorage.setItem(
       "viviet.auth.v1",

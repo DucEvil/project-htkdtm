@@ -17,6 +17,9 @@ import { useInView } from "../../hooks/useInView";
 import { formatPrice } from "../../utils/catalog";
 import { formatDistance } from "../../utils/storefront";
 import { browserSessionId } from "../../utils/session";
+import { useTracking } from "../../hooks/useTracking";
+import { useRecommendationImpression } from "../../hooks/useRecommendationImpression";
+import FeedbackButtons from "../recommendation/FeedbackButtons";
 import type {
   RecommendationResponse,
   RecommendedItem,
@@ -44,12 +47,15 @@ export default function RecommendationSection({
     data: RecommendationResponse | null;
     loading: boolean;
     error: string | null;
-  }>({ data: null, loading: false, error: null });
+    scope: string;
+  }>({ data: null, loading: false, error: null, scope: "" });
   const [attempt, setAttempt] = useState(0);
 
   const isCustomer = user?.role === "customer";
   const latitude = location?.latitude ?? null;
   const longitude = location?.longitude ?? null;
+  const scope = `${user?.id}:${latitude}:${longitude}`;
+  const data = state.scope === scope ? state.data : null;
   const shouldFetch =
     isCustomer && visible && latitude !== null && longitude !== null;
 
@@ -57,11 +63,11 @@ export default function RecommendationSection({
 
   useEffect(() => {
     if (!shouldFetch || latitude === null || longitude === null) {
-      setState({ data: null, loading: false, error: null });
+      setState({ data: null, loading: false, error: null, scope });
       return;
     }
     const controller = new AbortController();
-    setState((prev) => ({ ...prev, loading: true, error: null }));
+    setState({ data: null, loading: true, error: null, scope });
     void getRecommendations(
       {
         latitude,
@@ -74,14 +80,19 @@ export default function RecommendationSection({
     )
       .then((data) => {
         if (!controller.signal.aborted)
-          setState({ data, loading: false, error: null });
+          setState({ data, loading: false, error: null, scope });
       })
       .catch((err: unknown) => {
         if (!controller.signal.aborted)
-          setState({ data: null, loading: false, error: errorMessage(err) });
+          setState({
+            data: null,
+            loading: false,
+            error: errorMessage(err),
+            scope,
+          });
       });
     return () => controller.abort();
-  }, [shouldFetch, latitude, longitude, user?.id, attempt]);
+  }, [shouldFetch, latitude, longitude, user?.id, attempt, scope]);
 
   return (
     <section
@@ -93,8 +104,8 @@ export default function RecommendationSection({
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
             <Sparkles className="h-3.5 w-3.5" aria-hidden />
-            {state.data
-              ? state.data.is_personalized
+            {data
+              ? data.is_personalized
                 ? "Cá nhân hóa theo khẩu vị"
                 : "Danh sách khám phá · Chưa cá nhân hóa"
               : "Gợi ý thông minh Vị Việt"}
@@ -115,6 +126,15 @@ export default function RecommendationSection({
             <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
             Chỉnh khẩu vị 5 câu
           </Link>
+        )}
+        {isCustomer && location && data && (
+          <button
+            type="button"
+            onClick={reload}
+            className="min-h-12 rounded-full border border-gray-300 px-4 text-xs font-semibold text-navy hover:bg-brand-soft"
+          >
+            Tải lại gợi ý
+          </button>
         )}
       </div>
 
@@ -218,15 +238,15 @@ export default function RecommendationSection({
       )}
 
       {/* Trạng thái 5: Có phản hồi từ backend */}
-      {isCustomer && location && !state.loading && state.data && (
+      {isCustomer && location && !state.loading && data && (
         <div className="mt-4 space-y-3">
-          {state.data.note && (
+          {data.note && (
             <div
               role="status"
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-brand-soft/80 px-4 py-3 text-xs text-navy sm:text-sm"
             >
-              <span>{state.data.note}</span>
-              {!state.data.is_personalized && (
+              <span>{data.note}</span>
+              {!data.is_personalized && (
                 <Link
                   to="/onboarding/taste"
                   className="font-bold underline hover:text-navy-600"
@@ -237,7 +257,7 @@ export default function RecommendationSection({
             </div>
           )}
 
-          {state.data.items.length === 0 ? (
+          {data.items.length === 0 ? (
             <div className="rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
               <p className="font-semibold text-navy">
                 Chưa tìm thấy món phù hợp quanh {location.label}.
@@ -249,9 +269,10 @@ export default function RecommendationSection({
             </div>
           ) : (
             <div className="vv-no-scrollbar flex gap-4 overflow-x-auto pb-2">
-              {state.data.items.map((item) => (
+              {data.items.map((item) => (
                 <RecommendationCard
-                  key={`${state.data?.request_id}-${item.menu_item_id}`}
+                  key={`${data.request_id}-${item.menu_item_id}`}
+                  requestId={data.request_id}
                   item={item}
                   onOpenRestaurant={() =>
                     onSelectRestaurantId(item.restaurant_id)
@@ -268,13 +289,21 @@ export default function RecommendationSection({
 
 function RecommendationCard({
   item,
+  requestId,
   onOpenRestaurant,
 }: {
   item: RecommendedItem;
+  requestId: string;
   onOpenRestaurant: () => void;
 }) {
+  const tracking = useTracking();
+  const ref = useRecommendationImpression(requestId, item.menu_item_id);
   return (
-    <article className="flex w-72 shrink-0 flex-col justify-between rounded-xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md sm:w-80">
+    <article
+      ref={ref}
+      data-recommendation-id={item.menu_item_id}
+      className="flex w-72 shrink-0 flex-col justify-between rounded-xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md sm:w-80"
+    >
       <div>
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center rounded-full bg-brand px-2.5 py-0.5 text-xs font-extrabold text-navy">
@@ -289,6 +318,11 @@ function RecommendationCard({
         <h3 className="mt-2.5 line-clamp-1 text-base font-bold text-navy">
           <Link
             to={`/menu-items/${item.menu_item_id}`}
+            onClick={() => tracking?.click(requestId, item.menu_item_id)}
+            onAuxClick={(event) => {
+              if (event.button === 1)
+                tracking?.click(requestId, item.menu_item_id);
+            }}
             className="hover:underline"
           >
             {item.dish_name}
@@ -321,13 +355,17 @@ function RecommendationCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={onOpenRestaurant}
+            onClick={() => {
+              tracking?.click(requestId, item.menu_item_id);
+              onOpenRestaurant();
+            }}
             className="rounded-full bg-brand px-3.5 py-1.5 text-xs font-bold text-navy transition hover:bg-brand-dark"
           >
             Xem thực đơn
           </button>
         </div>
       </div>
+      <FeedbackButtons requestId={requestId} menuItemId={item.menu_item_id} />
     </article>
   );
 }
