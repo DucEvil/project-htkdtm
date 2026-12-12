@@ -1,8 +1,12 @@
 """Quản trị quán, danh mục món chuẩn/nguyên liệu, người dùng và báo cáo chất lượng dữ liệu."""
 
+import logging
+import re
+import sqlite3
 from datetime import UTC, datetime
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.admin.schemas import (
@@ -19,6 +23,7 @@ from app.admin.schemas import (
 from app.etl.fact_builders import reconcile
 from app.etl.kpi import compute_kpis
 from app.etl.validation import run_quality_checks
+from app.exceptions import AppError
 from app.menu import service as menu
 from app.menu.models import CanonicalDish, Ingredient
 from app.menu.schemas import CanonicalDishCreate, CanonicalDishUpdate, IngredientInput
@@ -87,10 +92,14 @@ def list_users(
     filters = []
     if role is not None:
         filters.append(User.role == role)
-    if q:
-        pattern = f"%{q.strip().lower()}%"
+    search_term = q.strip().lower() if q is not None else ""
+    if search_term:
+        # Tìm chuỗi ký tự thông thường (literal substring), tự động escape %, _ và ký tự escape.
         filters.append(
-            or_(func.lower(User.email).like(pattern), func.lower(User.full_name).like(pattern))
+            or_(
+                func.lower(User.email).contains(search_term, autoescape=True),
+                func.lower(User.full_name).contains(search_term, autoescape=True),
+            )
         )
     restaurants_count = (
         select(func.count())
@@ -133,11 +142,102 @@ def list_users(
     )
 
 
+logger = logging.getLogger("viviet")
+
+BI_UNAVAILABLE_CODE = "BI_UNAVAILABLE"
+BI_UNAVAILABLE_MESSAGE = (
+    "Dữ liệu BI chưa sẵn sàng hoặc tạm thời không khả dụng. Vui lòng thử lại sau."
+)
+_REQUIRED_BI_FACT_VIEWS = frozenset(
+    {"fact_order_item", "fact_rec_impression", "fact_session", "fact_review"}
+)
+_PG_SHUTDOWN_SQLSTATES = frozenset({"57P01", "57P02", "57P03"})
+_PG_UNDEFINED_RELATION_RE = re.compile(
+    r'relation\s+"?(?:[a-zA-Z_][a-zA-Z0-9_]*\.)?([a-zA-Z_][a-zA-Z0-9_]*)"?\s+does not exist',
+    re.IGNORECASE,
+)
+_SQLITE_NO_SUCH_TABLE_RE = re.compile(
+    r"no such table:\s*(?:[a-zA-Z_][a-zA-Z0-9_]*\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
+    re.IGNORECASE,
+)
+
+
+def _extract_sqlstate(orig: BaseException | None) -> str | None:
+    if orig is None:
+        return None
+    for attr in ("pgcode", "sqlstate"):
+        value = getattr(orig, attr, None)
+        if isinstance(value, str) and value.strip():
+            return value.strip().upper()
+    return None
+
+
+def _extract_missing_pg_relation(orig: BaseException) -> str | None:
+    diag = getattr(orig, "diag", None)
+    table_name = getattr(diag, "table_name", None)
+    if isinstance(table_name, str) and table_name.strip():
+        return table_name.strip().lower()
+    message_primary = getattr(diag, "message_primary", None)
+    text_source = message_primary if isinstance(message_primary, str) else str(orig)
+    match = _PG_UNDEFINED_RELATION_RE.search(text_source)
+    return match.group(1).lower() if match else None
+
+
+def _is_bi_unavailable_error(exc: SQLAlchemyError) -> tuple[bool, str | None]:
+    """Phân loại hẹp lỗi mất kết nối hoặc thiếu view BI bắt buộc từ metadata driver."""
+    if isinstance(exc, DBAPIError) and getattr(exc, "connection_invalidated", False):
+        return True, "connection_invalidated"
+
+    orig = getattr(exc, "orig", None)
+    sqlstate = _extract_sqlstate(orig)
+    if sqlstate is not None:
+        if sqlstate.startswith("08") or sqlstate in _PG_SHUTDOWN_SQLSTATES:
+            return True, f"pg_sqlstate:{sqlstate}"
+        if sqlstate == "42P01" and orig is not None:
+            relation = _extract_missing_pg_relation(orig)
+            if relation in _REQUIRED_BI_FACT_VIEWS:
+                return True, f"pg_missing_bi_view:{relation}"
+        return False, None
+
+    if isinstance(orig, sqlite3.OperationalError):
+        match = _SQLITE_NO_SUCH_TABLE_RE.search(str(orig))
+        if match and match.group(1).lower() in _REQUIRED_BI_FACT_VIEWS:
+            return True, f"sqlite_missing_bi_view:{match.group(1).lower()}"
+
+    return False, None
+
+
 def data_quality_report(db: Session, include_simulated: bool = False) -> DataQualityReport:
     """Same reconciliation, quality checks and KPIs as `python -m app.etl.run_etl`."""
-    result = reconcile(db)
-    checks = run_quality_checks(db)
-    kpis = compute_kpis(db, include_simulated=include_simulated)
+    stage = "reconcile"
+    try:
+        result = reconcile(db)
+        stage = "quality_checks"
+        checks = run_quality_checks(db)
+        stage = "kpis"
+        kpis = compute_kpis(db, include_simulated=include_simulated)
+    except SQLAlchemyError as exc:
+        try:
+            db.rollback()
+        except SQLAlchemyError:
+            logger.warning(
+                "Admin data quality rollback failed after error at stage=%s.",
+                stage,
+            )
+            raise exc
+        is_unavailable, reason = _is_bi_unavailable_error(exc)
+        if is_unavailable:
+            logger.warning(
+                "Admin data quality unavailable at stage=%s (%s).",
+                stage,
+                reason,
+            )
+            raise AppError(
+                code=BI_UNAVAILABLE_CODE,
+                message=BI_UNAVAILABLE_MESSAGE,
+                status_code=503,
+            ) from exc
+        raise
     return DataQualityReport(
         generated_at=datetime.now(UTC),
         include_simulated=include_simulated,

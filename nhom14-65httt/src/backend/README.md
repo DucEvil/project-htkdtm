@@ -1,6 +1,6 @@
 # Backend Vị Việt
 
-Đã có nền tảng FastAPI: `/health`, tài liệu OpenAPI tại `/docs`, cấu hình môi trường, SQLAlchemy, Alembic, middleware request ID/CORS/logging và định dạng lỗi thống nhất. Đã có models F.5, migration `001`, auth F.8, API hồ sơ/duyệt quán F.10.1, thực đơn/món chuẩn/nguyên liệu F.10.2 và tìm kiếm F.10.3. API đơn COD đã có ở F.10.5; API tiếp nhận sự kiện tracking F.10.8 và dịch vụ/API gợi ý trong `app/ai/` đã có. ETL/KPI chưa triển khai.
+Đã có nền tảng FastAPI: `/health`, `/ready`, tài liệu OpenAPI tại `/docs`, cấu hình môi trường, SQLAlchemy, Alembic (head hiện tại `004`: 15 bảng OLTP và 8 regular BI views), middleware request ID/CORS/logging và định dạng lỗi thống nhất. Đã có models F.5, auth F.8, API hồ sơ/duyệt quán F.10.1, thực đơn/món chuẩn/nguyên liệu F.10.2, tìm kiếm F.10.3, đơn COD F.10.5, đánh giá (ghi và đọc) F.10.6, hồ sơ khẩu vị F.10.7, tiếp nhận sự kiện tracking F.10.8, dịch vụ/API gợi ý `app/ai/`, thống kê vendor `/vendor/stats`, quản trị người dùng & chất lượng dữ liệu (`/admin/users`, `/admin/data-quality`), và ETL đối soát/kiểm tra chất lượng/KPI (`app/etl/`). Xem [tổng kết Business API & Integration (Commit 40–50)](../../docs/TIEN_DO_TRIEN_KHAI.md#tổng-kết-giai-đoạn-business-api--integration--commit-4050).
 
 ## Auth backend
 
@@ -87,7 +87,7 @@ Gán danh sách qua ORM sẽ bỏ khoảng trắng đầu/cuối và loại trù
 
 ## API ghi nhận tương tác
 
-`app/tracking/` có schema, service và POST `/api/v1/tracking/events` cho customer. Batch 1–100 sự kiện được ghi cùng transaction; `event_id` UUID v4 cho phép gửi lại cùng nội dung mà không tạo dòng trùng. Server đối chiếu chủ request, phiên và món trong danh sách gợi ý; chỉ ghi `displayed_at` khi nhận sự kiện `impression`. Các impression trong kết quả `/api/v1/recommendations/` bắt đầu với `displayed_at=NULL`. Xem [API contract F.10.8](../../docs/API_CONTRACT.md#ghi-nhận-sự-kiện-tương-tác--f108). Giao diện gợi ý/tracking và ETL/KPI chưa có.
+`app/tracking/` có schema, service và POST `/api/v1/tracking/events` cho customer. Batch 1–100 sự kiện được ghi cùng transaction; `event_id` UUID v4 cho phép gửi lại cùng nội dung mà không tạo dòng trùng. Server đối chiếu chủ request, phiên và món trong danh sách gợi ý; chỉ ghi `displayed_at` khi nhận sự kiện `impression`. Các impression trong kết quả `/api/v1/recommendations/` bắt đầu với `displayed_at=NULL`. Xem [API contract F.10.8](../../docs/API_CONTRACT.md#ghi-nhận-sự-kiện-tương-tác--f108). Backend đã có ETL/KPI và API gợi ý; giao diện frontend đã nối gợi ý nhưng chưa gửi đầy đủ sự kiện tracking.
 
 ## Models quán và liên kết quản lý đã bổ sung
 
@@ -179,7 +179,7 @@ Theo mục C.5, D.14 và F.5 của [thiết kế](../../docs/THIET_KE_CAU_TRUC.m
 
 UNIQUE trên `(order_id, menu_item_id)` ngăn đánh giá trùng một món trong cùng đơn. Cùng món bán được đánh giá lại khi có đơn mua khác. Quan hệ `order_item` chỉ đọc giúp lấy tên/giá snapshot đã mua dù thực đơn sau đó thay đổi. FK chặn xóa dữ liệu giao dịch đang được Review tham chiếu.
 
-`reviews/service.py` đã kiểm tra người gửi sở hữu đơn, trạng thái completed và món thực sự có trong OrderItem; router cung cấp POST `/api/v1/orders/{order_id}/review`. Mỗi món trong một đơn chỉ đánh giá một lần, duplicate trả 409. Response dùng tên/giá snapshot và không lộ cờ mô phỏng; xem [API contract F.10.6](../../docs/API_CONTRACT.md#đánh-giá-món-đã-mua--f106). Bảng Review đã có trong migration `001`; frontend ReviewForm đã nối POST ở F.12.7; API đọc/sửa/xóa đánh giá chưa có.
+`reviews/service.py` đã kiểm tra người gửi sở hữu đơn, trạng thái completed và món thực sự có trong OrderItem; router cung cấp POST `/api/v1/orders/{order_id}/review` (kế thừa cờ mô phỏng `order.is_simulated OR user.is_simulated` khi tạo mới), cùng hai endpoint đọc `GET /api/v1/orders/{order_id}/reviews` và `GET /api/v1/menu-items/{item_id}/reviews`. Mỗi món trong một đơn chỉ đánh giá một lần, duplicate trả 409. Response dùng tên/giá snapshot và không lộ cờ mô phỏng; xem [API contract F.10.6](../../docs/API_CONTRACT.md#đánh-giá-món-đã-mua--f106). Bảng Review đã có trong migration `001`; frontend ReviewForm đã nối POST ở F.12.7 nhưng chưa nối API đọc; chưa có API sửa/xóa đánh giá.
 
 ## Models yêu cầu gợi ý, hiển thị và tương tác đã bổ sung
 
@@ -211,7 +211,7 @@ python -m alembic current
 python -m alembic check
 ```
 
-`current` cần báo `001 (head)`. `check` dùng để phát hiện thay đổi schema/model mà Alembic hỗ trợ so sánh, gồm kiểu cột và mặc định. Bổ sung constraint phức tạp vẫn cần review/test; không dựa riêng vào autogenerate. Lệnh nâng tới head lần nữa không tạo lại bảng hoặc xóa dữ liệu.
+`current` cần báo `004 (head)` (chuỗi tuyến tính `001 → 002 → 003 → 004`: 15 bảng OLTP từ `001`, cột ảnh món từ `002`, và 8 regular BI SQL views ở `003`–`004` gồm `dim_date`, `dim_user`, `dim_restaurant`, `dim_dish`, `fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review` — là SQL views thường, không phải materialized views hay bảng OLTP). `check` dùng để phát hiện thay đổi schema/model mà Alembic hỗ trợ so sánh, gồm kiểu cột và mặc định. Bổ sung constraint phức tạp vẫn cần review/test; không dựa riêng vào autogenerate. Lệnh nâng tới head lần nữa không tạo lại bảng hoặc xóa dữ liệu.
 
 `alembic.ini` dùng đường dẫn theo vị trí file cấu hình, nên cũng có thể gọi từ thư mục nhóm với `python -m alembic -c src/backend/alembic.ini upgrade head`. URL kết nối được truyền nguyên dạng đã mã hóa từ Settings, không escape `%` hai lần. SQLite bật kiểm tra FK trong migration; mặc định Boolean được viết bằng biểu thức SQLAlchemy để sinh đúng SQL theo từng hệ quản trị.
 
@@ -243,20 +243,20 @@ Bốn file unit/API test kiểm tra cấu hình, liveness, readiness và timeout
 
 ### PostgreSQL Integration Tests
 
-Bộ kiểm thử tự động còn lại trong `tests/` chủ yếu dùng SQLite tạm để chạy nhanh và độc lập. Để kiểm chứng thực tế với PostgreSQL 16 local (xem [hướng dẫn chạy PostgreSQL bằng Docker](../../docs/HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash)), backend tách rõ **3 nhóm integration tests** (tổng 11 modules gắn marker `postgresql` và opt-in qua `RUN_POSTGRES_TESTS=1`) cùng 1 bộ unit tests cho safety guard:
+Bộ kiểm thử tự động còn lại trong `tests/` chủ yếu dùng SQLite tạm để chạy nhanh và độc lập. Để kiểm chứng thực tế với PostgreSQL 16 local (xem [hướng dẫn chạy PostgreSQL bằng Docker](../../docs/HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash)), backend tách rõ **3 nhóm integration tests** (tổng 11 modules gắn marker `postgresql`, **73 cases collected** tại Commit 50 — gồm 12 Nhóm A, 57 Nhóm B và 4 Nhóm C — opt-in qua `RUN_POSTGRES_TESTS=1`; xem lịch sử thực thi tại [tổng kết Business API & Integration](../../docs/TIEN_DO_TRIEN_KHAI.md#tổng-kết-giai-đoạn-business-api--integration--commit-4050)) cùng 1 bộ unit tests cho safety guard:
 
 - **Nhóm A – Infrastructure PostgreSQL tests (2 modules, chỉ đọc trên cấu hình DB ứng dụng):**
   - `tests/test_postgresql_connection.py`: dialect/driver, kết nối thật, `SELECT 1`, phiên bản major 16, `SessionLocal`, vòng đời `get_db` và rollback transaction đọc.
   - `tests/test_postgresql_readiness.py`: `check_database_readiness()`, `GET /ready` (`200`), kiểm tra không rò rỉ connection qua các lần gọi tuần tự, lỗi xác thực thật (`503`) bằng temporary engine và khôi phục engine. *(Lưu ý: negative authentication test có thể ghi log xác thực thất bại trong PostgreSQL local.)*
 - **Nhóm B – Isolated Backend Core PostgreSQL tests (8 modules, tạo/migrate/ghi/xóa trên DB tạm cô lập):**
   - `tests/test_postgresql_fixture.py`: xác minh fixture cô lập PostgreSQL 16 rỗng và dọn DB tạm sau thoát bình thường hoặc exception.
-  - `tests/test_postgresql_migrations.py`: `alembic upgrade head`, đối chiếu reflection 15 bảng với `Base.metadata`, `alembic check` (gồm JSON defaults), phát hiện drift cố ý, ORM persistence, `upgrade head` lặp và `downgrade base` → `upgrade head`.
+  - `tests/test_postgresql_migrations.py`: `alembic upgrade head` tới revision `004`, đối chiếu reflection 15 bảng OLTP và 8 regular BI views (`dim_date`, `dim_user`, `dim_restaurant`, `dim_dish`, `fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`), ẩn danh `dim_user`, `alembic check` (gồm JSON defaults), phát hiện drift cố ý, ORM persistence, `upgrade head` lặp và `downgrade base` → `upgrade head`.
   - `tests/test_postgresql_constraints.py`: thực thi PK/UNIQUE (`23505`), FK đơn và đủ 3 composite FK (`23503`), CHECK (`23514`), NOT NULL (`23502`), `ON DELETE RESTRICT`, đủ 2 `ON DELETE CASCADE` và rollback/phục hồi transaction.
   - `tests/test_postgresql_order_idempotency.py`: cạnh tranh tạo đơn cùng khách/cùng key/cùng payload, khác payload, khác khách (kích hoạt `23505` recovery), đảo thứ tự món và rollback nguyên tử khi ghi lịch sử lỗi.
   - `tests/test_postgresql_order_transitions.py`: cạnh tranh hủy/xác nhận/từ chối/xác nhận trùng, chuyển trạng thái tương thích tuần tự, làm mới stale ORM state (`populate_existing=True`) và rollback nguyên tử trạng thái/lịch sử.
   - `tests/test_postgresql_reviews_concurrency.py`: cạnh tranh đánh giá trùng, đánh giá đồng thời nhiều món, tranh chấp giữa `create_review()` và `transition_order(..., COMPLETED)`, và rollback CHECK `23514`.
   - `tests/test_postgresql_preferences_concurrency.py`: tạo hồ sơ khẩu vị lần đầu đồng thời, cập nhật full replacement đồng thời, cô lập giữa hai customer và rollback CHECK `23514`.
-  - `tests/test_postgresql_tracking_concurrency.py`: batch giống hệt (recovery `23505`), cùng `event_id` khác payload, va chạm cross-customer, batch giao nhau một phần, tranh chấp `IMPRESSION`/`CLICK`, nhất quán `displayed_at`, rollback batch & `displayed_at`, và hai batch độc lập đồng thời.
+  - `tests/test_postgresql_tracking_concurrency.py` (15 cases): 10 cases gốc (batch giống hệt recovery `23505`, cùng `event_id` khác payload, va chạm cross-customer, batch giao nhau một phần, tranh chấp `IMPRESSION`/`CLICK`, nhất quán `displayed_at`, rollback batch & `displayed_at`, hai batch độc lập) và 5 cases Commit 50 kiểm chứng thứ tự khóa ổn định `(request_id, menu_item_id)` (reverse-order contention 2 chiều, 2 direct `FOR UPDATE NOWAIT` probes `SQLSTATE 55P03` cho `same_request`/`cross_request`, và bảo toàn thứ tự xử lý sự kiện/tính nguyên tử).
 - **Nhóm C – Isolated Auth PostgreSQL tests (1 module, tạo/migrate/ghi/xóa trên DB tạm cô lập):**
   - `tests/test_postgresql_auth_registration.py` (4 kịch bản cho `app.auth.service.register`):
     1. Đăng ký đồng thời cùng email sau chuẩn hóa: đồng bộ trước `INSERT` bằng barrier trên 2 physical worker `Connection` độc lập (`Session(bind=conn)`), quan sát `SQLSTATE 23505` / `uq_users_email`, 1 winner + 1 `ConflictError("EMAIL_EXISTS")` không phát sinh recovery `SELECT`, phục hồi cùng `Session` và đối chiếu persistence + `verify_password()` trên `Session` mới.

@@ -713,7 +713,7 @@ Mục này tổng hợp kết quả đợt hoàn thiện Backend Core & Database
 
 ## Tổng kết đợt hoàn thiện Auth & Authorization – Commit 35–39
 
-Mục này tổng hợp kết quả đợt review và hardening **Auth & Authorization** (Commit 35–39 trên nhánh `Dinh-Van-Manh`, sau khi PR #16 Infrastructure và PR #17 Backend Core & Database đã được merge vào `nhom14-65httt`, và sau read-only audit TASK 3.1 tại baseline `c089035`). Các mốc lịch sử phía trên cùng nội dung cập nhật của nhóm (bao gồm bản sửa `Tracking lock-order inversion`) được giữ nguyên. Commit 39 hiện ở trạng thái chờ developer commit/push và chưa được merge.
+Mục này tổng hợp kết quả đợt review và hardening **Auth & Authorization** (Commit 35–39 trên nhánh `Dinh-Van-Manh`, sau khi PR #16 Infrastructure và PR #17 Backend Core & Database đã được merge vào `nhom14-65httt`, và sau read-only audit TASK 3.1 tại baseline `c089035`). Các mốc lịch sử phía trên cùng nội dung cập nhật của nhóm (bao gồm bản sửa `Tracking lock-order inversion`) được giữ nguyên. Đợt Commit 35–39 đã được tích hợp vào `nhom14-65httt` qua [PR #26](https://github.com/DucEvil/project-htkdtm/pull/26) (merge commit `b37f68472c5ee2de69e49b2867c6a448cce3a65e`).
 
 ### Truy vết commit Auth & Authorization (Commit 35–39)
 
@@ -723,7 +723,7 @@ Mục này tổng hợp kết quả đợt review và hardening **Auth & Authori
 | Commit 36 | `1e571ad` | `feat(nhom14-65httt): bo sung kiem thu dang ky dong thoi tren postgres` |
 | Commit 37 | `e648ed6` | `fix(nhom14-65httt): tang cuong kiem tra claim jti cua jwt` |
 | Commit 38 | `6bad7ad` | `fix(nhom14-65httt): cap nhat trang thai nguoi dung khi xac thuc va lam moi token` |
-| Commit 39 | *(pending)* | `docs(nhom14-65httt): tong hop nghiem thu auth va tich hop kiem thu postgres` |
+| Commit 39 | `b6604c9` *(merged qua PR #26 `b37f684`)* | `docs(nhom14-65httt): tong hop nghiem thu auth va tich hop kiem thu postgres` |
 
 ### Bằng chứng kiểm thử lịch sử (Commit 35–38) và xác minh Commit 39
 
@@ -793,4 +793,90 @@ Theo đối chiếu collection hiện tại trên nhánh `Dinh-Van-Manh`:
   - `run_etl --include-simulated`: ETL PASS;
   - `Vi_Viet_Dashboard.pbix` 4 trang, KPI khớp `run_etl`.
 - Còn lại: chỉnh lại trang 3 khi món có nhãn vùng miền và độ cay đã xác minh; áp dụng slicer *Chế độ dữ liệu* vào file.
+
+## Tổng kết giai đoạn Business API & Integration – Commit 40–50
+
+Mục này tổng hợp kết quả đợt review và hardening **Business API & Integration** (Commit 40–50 trên nhánh `Dinh-Van-Manh`, xuất phát từ baseline tích hợp `b44069f4e6aa3d541dc1d6aaebe548791aa3c8fe` sau khi PR #26 Auth & Authorization `b37f684` và PR #27–31 đã merge vào `nhom14-65httt`). Đợt Commit 40–51 hiện chưa được merge vào `nhom14-65httt`.
+
+### Truy vết commit Business API & Integration (Commit 40–50)
+
+| Commit | Hash | Nội dung | Thành quả chính |
+| :--- | :--- | :--- | :--- |
+| Commit 40 | `ec7f99b` | Migration compatibility rev `004` | Cập nhật `test_postgresql_migrations.py` khớp head `004`, 15 bảng OLTP, 8 BI views và ẩn danh `dim_user` |
+| Commit 41 | `d55dfac` | AI region normalization (`BIZ-01`) | Thêm `app/ai/region_normalizer.py`, đồng bộ từ vựng vùng miền Việt/Anh cho `FeatureEncoder` và `Explainer` |
+| Commit 42 | `777711d` | Top-K consistency (`BIZ-03`) | Đồng bộ `MAX_TOP_K = 5` giữa request/response gợi ý và ràng buộc `rank 1..5` của `recommendation_impressions` |
+| Commit 43 | `d5b0dbf` | Distance scoring (`BIZ-09`) | Chấm điểm khoảng cách theo `radius_km` thực tế của request qua `compute_distance_score` cho cả `content_v1` và `explore_v1` |
+| Commit 44 | `7033db1` | Ingredient filtering (`BIZ-10`) | Lọc nguyên liệu cần tránh fail-closed dựa trên `MenuItemIngredient` + `ingredients_verified=True`, không dùng canonical fallback |
+| Commit 45 | `f7edb23` | Popularity scoring (`BIZ-11`) | Tính `order_count` từ đơn `COMPLETED` không mô phỏng và `view_count` từ `CLICK`/`ADD_TO_CART` thật; chỉ truy vấn khi cold-start; lý do zero-history trung tính |
+| Commit 46 | `e5556e4` | Review simulated provenance (`BIZ-06`) | `create_review()` kế thừa `bool(order.is_simulated or user.is_simulated)` không cần query thêm, không hồi tố dữ liệu cũ |
+| Commit 47 | `079e6fc` | Admin literal search (`BIZ-07`) | `list_users()` chuẩn hóa `strip().lower()`, bỏ `LIKE` khi rỗng/khoảng trắng, dùng `contains(..., autoescape=True)` |
+| Commit 48 | `1a1ec2f` | BI error handling (`BIZ-05` phần 1) | Phân loại hẹp `BI_UNAVAILABLE` (HTTP `503` + `Cache-Control: no-store`), rollback tường minh, bảo toàn lỗi chính nếu rollback thất bại |
+| Commit 49 | `61bc83d` | Bulk attribution (`BIZ-05` phần 2) | Thêm `bulk_attribution_flags()` (`bisect_right` trên OLTP projection) thay vòng lặp N+1 trong `attribution_consistency()` |
+| Commit 50 | `4c52e6b` | PostgreSQL lock-order regression | Bổ sung 5 PostgreSQL 16 tests cho thứ tự khóa `(request_id, menu_item_id)` gồm reverse-order contention và direct NOWAIT `55P03` probes |
+
+### Ma trận xử lý findings (10 nhóm finding trong phạm vi backend đã lập kế hoạch)
+
+*(10 nhóm dưới đây thuộc phạm vi backend Commit 40–50, không phải toàn bộ findings của dự án.)*
+
+| Finding | Nội dung gốc | Commit | Trạng thái | Giới hạn ghi nhận |
+| :--- | :--- | :--- | :--- | :--- |
+| `BIZ-01` | Lệch từ vựng vùng miền Việt/Anh trong AI encoder/explainer | Commit 41 | **RESOLVED** | Kiểm chứng bằng unit/SQLite runtime |
+| `BIZ-02` / `BI-01` | Kiểm thử migration PostgreSQL cũ lệch revision `004` & 8 BI views | Commit 40 | **RESOLVED** | Chưa chạy lại sau Commit 40 |
+| `BIZ-03` | `top_k` tối đa 10 vượt ràng buộc `rank BETWEEN 1 AND 5` của tracking | Commit 42 | **RESOLVED** | Kiểm chứng trên SQLite tạm |
+| `BIZ-05` | Data Quality thiếu error handling/rollback và N+1 `attribution_consistency` | Commit 48–49 | **RESOLVED** | SQLSTATE PostgreSQL kiểm chứng bằng synthetic metadata; chưa đo latency trên PG thật |
+| `BIZ-06` | `create_review()` hardcode `is_simulated=False` | Commit 46 | **RESOLVED** | Chỉ áp dụng review mới, không hồi tố dữ liệu cũ; chưa rerun PG BI KPI |
+| `BIZ-07` | Admin user search chưa escape `%`/`_` và tạo `LIKE '%%'` khi blank | Commit 47 | **RESOLVED** | SQLite runtime + PG dialect compilation; `lower()` phụ thuộc collation DB |
+| `BIZ-09` | Distance scoring chia cứng `DEFAULT_RADIUS_KM = 5.0` | Commit 43 | **RESOLVED** | Kiểm chứng trên SQLite tạm |
+| `BIZ-10` | Lọc nguyên liệu cần tránh dùng canonical fallback / bỏ qua `ingredients_verified` | Commit 44 | **RESOLVED** | Chính sách fail-closed trên cờ quán khai báo, không phải chứng nhận an toàn dị ứng |
+| `BIZ-11` | Popularity gộp đơn chưa hoàn tất/mô phỏng và query thừa khi personalized | Commit 45 | **RESOLVED** | Kiểm chứng trên SQLite tạm |
+| Tracking lock-order gap | Thiếu kiểm thử PostgreSQL 16 cho thứ tự khóa ổn định `(request_id, menu_item_id)` | Commit 50 | **RESOLVED** | Chứng minh trong các kịch bản kiểm thử; không tuyên bố deadlock-free tuyệt đối hay đã tái hiện `40P01` |
+
+### Bằng chứng kiểm thử lịch sử (Commit 40–50) và ảnh chụp Final Audit (TASK 4.13)
+
+*(Các kết quả dưới đây là bằng chứng runtime lịch sử tại từng commit — tất cả có exit code `0` — tách biệt với kết quả collection-only của TASK 4.13. Không cộng dồn các lần chạy lặp hoặc các suite chồng nhau như `35 + 70 + 111`.)*
+
+- **6 nhóm kiểm thử trọng tâm riêng biệt (tổng 397 historical runtime cases, chạy ở các commit riêng biệt, không phải 1 lần gọi duy nhất):**
+  - Commit 40 (`test_postgresql_migrations.py` + nhóm schema PG 16): **20 passed**, `810.37s`.
+  - Commit 45 (`test_ai_recommendation.py` + 1 existing tracking smoke test ghi riêng): **163 AI cases** (+ 1 smoke test = `164 passed`), `11.30s`.
+  - Commit 46 (`test_reviews_api.py`, `test_reviews_read_api.py`, `test_review_model.py`): **88 passed**, `26.70s`.
+  - Commit 47 (`test_admin_insights.py`, tập con trước Commit 48): `35 passed`, `20.14s`.
+  - Commit 48 (`test_admin_insights.py`): **70 passed**, `20.17s`.
+  - Commit 49 (`test_etl.py` + `test_admin_insights.py`): **41 ETL cases** + 70 Admin cases = `111 passed`, `31.25s`.
+  - Commit 50 (`test_postgresql_tracking_concurrency.py`, PostgreSQL 16 thật): **15 passed**, `400.13s`.
+- **Đo số câu `SELECT` thực tế cho `attribution_consistency()` (Commit 49, SQLite tạm):**
+  - Tập 65 `OrderItem` (60 dòng hợp lệ, 5 dòng hủy/từ chối): giảm từ **62 `SELECT`** xuống **3 `SELECT`** (**giảm 95.2% số câu truy vấn**), số `violations` giữ nguyên (`0`).
+  - Tập rỗng hoặc chỉ có đơn hủy/từ chối: **2 `SELECT`** (không truy vấn `interaction_events`).
+  - Bộ nhớ `O(N + M)`. Số liệu này đo riêng cho `attribution_consistency()` trên SQLite, không đồng nhất với mức giảm thời gian phản hồi HTTP và chưa đo trên PostgreSQL production/EXPLAIN ANALYZE.
+- **Ảnh chụp TASK 4.13 Read-only Final Audit tại HEAD `4c52e6b` (không chạy runtime tests, 0 file chỉnh sửa):**
+  - Phạm vi tích lũy `b44069f..4c52e6b`: **21 files changed**, `+4520 / -223`.
+  - Kiểm tra tĩnh: `pip check` PASS; `ruff check` và `ruff format --check` trên toàn bộ **20 file `.py`** thay đổi đều PASS.
+  - Collection-only (`--collect-only`, không phải runtime PASS): **362** focused non-PG cases, **73** PostgreSQL cases trên 11 modules, **1736** full backend tests.
+
+### Danh mục kiểm thử PostgreSQL 16 (11 modules, 73 cases theo collection tại `4c52e6b`)
+
+*(Diễn tiến: Commit 39 có 67 cases → Commit 40 thêm 1 schema case thành 68 → Commit 50 thêm 5 Tracking cases → TASK 4.13 xác nhận 73 cases collected; không tuyên bố toàn bộ 73 cases vừa chạy cùng lúc tại HEAD `4c52e6b`.)*
+
+| Nhóm kiểm thử | Số cases (collected) | Ghi chú |
+| :--- | ---: | :--- |
+| Infrastructure (`connection`, `readiness`) | 12 | Đọc trên cấu hình DB ứng dụng |
+| Schema (`fixture`, `migrations`, `constraints`) | 20 | Managed temporary DB (Backend Core) |
+| Orders (`order_idempotency`, `order_transitions`) | 13 | Managed temporary DB (Backend Core) |
+| Reviews (`reviews_concurrency`) | 5 | Managed temporary DB (Backend Core) |
+| Preferences (`preferences_concurrency`) | 4 | Managed temporary DB (Backend Core) |
+| Tracking (`tracking_concurrency`) | 15 | Managed temporary DB (Backend Core, +5 cases Commit 50) |
+| Auth Registration (`auth_registration`) | 4 | Managed temporary DB (Auth) |
+| **Tổng Backend Core (8 modules)** | **57** | `make test-postgres-core` |
+| **Tổng toàn bộ 11 modules PostgreSQL** | **73** | `make test-postgres-all` |
+
+### Findings còn mở và giới hạn ngoài phạm vi PR backend
+
+*(Lưu ý: báo cáo gốc TASK 4.1 không mở lại trực tiếp trong TASK 4.13; rà soát dựa trên danh sách findings trong prompt và mã nguồn hiện hành. Các mục dưới đây không phải blocker cho scoped backend PR Commit 40–51 nhưng cần xử lý trước nghiệm thu toàn hệ thống ở Phase 5.)*
+
+- **`BIZ-04` / `FE-01` (OPEN – ưu tiên cao cho nghiệm thu toàn hệ thống):** Frontend đã gọi `POST /api/v1/recommendations/` nhưng chưa gửi đầy đủ sự kiện `impression`, `click`, `add_to_cart`, `feedback` về `/api/v1/tracking/events`, khiến `displayed_at`, CTR, attribution và feedback không cập nhật từ phiên người dùng thật.
+- **`FE-02` (OPEN):** Frontend chưa nối các API đọc đánh giá (`GET /orders/{order_id}/reviews`, `GET /menu-items/{item_id}/reviews`).
+- **`FE-03` đến `FE-06` (CHƯA ĐÁNH GIÁ ĐẦY ĐỦ trong TASK 4.13):** Chưa tự đánh dấu `RESOLVED`; cần kiểm tra riêng khi nghiệm thu frontend.
+- **`BIZ-08` (OPEN – thấp):** `app/vendor/router.py` chuẩn hóa `Content-Type` upload ảnh chưa `.strip()` khoảng trắng trước dấu `;`.
+- **`BIZ-12` (OPEN – thấp):** `app/vendor/stats.py` chọn tên món top bằng `func.max(OrderItem.snapshot_name)` thay vì snapshot mới nhất khi quán đổi tên món.
+- **`BI-02`, `BI-03`, `BI-04` (CẦN ĐỐI CHIẾU THÊM):** Cần xác minh thêm phạm vi lọc ngày/quán và quan hệ slicer trên Power BI (`BI-02`), đối chiếu chính sách số liệu vận hành OLTP ở `/vendor/stats` với BI KPI (`BI-03`, không tự coi khác biệt chính sách có chủ đích là lỗi), và các giới hạn kiểu dữ liệu/khoảng ngày (`BI-04`, ví dụ `fact_session.is_simulated` kiểu `0/1` vs `BOOLEAN` ở các view khác).
+- **Khác (deferred):** Truyền cờ `is_simulated` cho `RecommendationRequest`/`RecommendationImpression`/`InteractionEvent` chưa xử lý toàn diện; các giới hạn kiến trúc Auth/Infra (`AUTH-03`, `AUTH-06`, `AUTH-07`, `F-05`, `F-07`) giữ nguyên.
 

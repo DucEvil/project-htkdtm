@@ -67,7 +67,8 @@ def create_review(db: Session, actor_id: int, order_id: int, payload: ReviewCrea
             user_id=actor_id,
             rating=payload.rating,
             comment=payload.comment,
-            is_simulated=False,
+            # Kế thừa nguồn dữ liệu mô phỏng từ đơn hàng hoặc tài khoản người đánh giá.
+            is_simulated=bool(order.is_simulated or user.is_simulated),
         )
         db.add(review)
         db.commit()

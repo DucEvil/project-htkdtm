@@ -10,8 +10,8 @@ Nếu user chưa có feedback history thì feedback_score = 0 và trọng số
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
 
 import numpy as np
 
@@ -24,26 +24,38 @@ from app.ai.config import (
 from app.ai.feature_encoder import FeatureEncoder
 
 
+def compute_distance_score(
+    distance_km: float,
+    radius_km: float = DEFAULT_RADIUS_KM,
+) -> float:
+    """Chuyển khoảng cách thành điểm [0.0, 1.0] theo bán kính tìm kiếm thực tế."""
+    if not math.isfinite(radius_km) or radius_km <= 0:
+        raise ValueError("radius_km must be a finite positive number.")
+    if not math.isfinite(distance_km) or distance_km < 0:
+        raise ValueError("distance_km must be a finite non-negative number.")
+    return max(0.0, min(1.0, 1.0 - distance_km / radius_km))
+
+
 @dataclass
 class ScoredCandidate:
     """Candidate đã được tính điểm, sẵn sàng để diversify & explain."""
 
     menu_item_id: int
     restaurant_id: int
-    canonical_dish_id: int | str       # DB id (int) hoac seed id (e.g. "CANON_001")
+    canonical_dish_id: int | str  # DB id (int) hoac seed id (e.g. "CANON_001")
     dish_name: str
     price: float
     distance_km: float
 
-    similarity_score: float = 0.0    # [0, 1] – nội dung / sở thích
-    distance_score: float = 0.0      # [0, 1] – càng gần càng cao
-    feedback_score: float = 0.0      # [0, 1] – lịch sử tương tác
-    total_score: float = 0.0         # điểm tổng hợp sau công thức
+    similarity_score: float = 0.0  # [0, 1] – nội dung / sở thích
+    distance_score: float = 0.0  # [0, 1] – càng gần càng cao
+    feedback_score: float = 0.0  # [0, 1] – lịch sử tương tác
+    total_score: float = 0.0  # điểm tổng hợp sau công thức
 
     # Metadata gốc từ candidate (để Explainer & Response dùng)
     region: str = ""
     spiciness_level: int = 0
-    ingredients: List[str] = field(default_factory=list)
+    ingredients: list[str] = field(default_factory=list)
     restaurant_name: str = ""
 
 
@@ -53,7 +65,7 @@ class RecommendationScorer:
     đã sắp xếp theo total_score giảm dần.
     """
 
-    def __init__(self, encoder: Optional[FeatureEncoder] = None) -> None:
+    def __init__(self, encoder: FeatureEncoder | None = None) -> None:
         self._encoder = encoder or FeatureEncoder()
 
     # ------------------------------------------------------------------
@@ -62,13 +74,15 @@ class RecommendationScorer:
 
     def score_candidates(
         self,
-        candidates: List[dict],
+        candidates: list[dict],
         user_preference: dict,
-        feedback_map: Optional[Dict[str, float]] = None,
-    ) -> List[ScoredCandidate]:
+        feedback_map: dict[str, float] | None = None,
+        *,
+        radius_km: float = DEFAULT_RADIUS_KM,
+    ) -> list[ScoredCandidate]:
         """
         Args:
-            candidates:      List[dict] từ CandidateFilter.filter_candidates().
+            candidates:      list[dict] từ CandidateFilter.filter_candidates().
                              Mỗi phần tử CÓ các key:
                                menu_item_id, restaurant_id, canonical_dish_id,
                                dish_name, price, distance_km,
@@ -76,12 +90,13 @@ class RecommendationScorer:
                                restaurant_name
             user_preference: dict với keys: region, spiciness_level,
                              preferred_ingredients  (đồng dạng UserPreference)
-            feedback_map:    Optional[Dict[canonical_dish_id, float]]
+            feedback_map:    dict[canonical_dish_id, float] | None
                              – điểm feedback [0,1] từ InteractionEvent history.
                              Nếu None / empty → feedback bị bỏ qua.
+            radius_km:       Bán kính tìm kiếm thực tế dùng làm mẫu số distance_score.
 
         Returns:
-            List[ScoredCandidate] sắp xếp giảm dần theo total_score.
+            list[ScoredCandidate] sắp xếp giảm dần theo total_score.
         """
         if not candidates:
             return []
@@ -91,17 +106,13 @@ class RecommendationScorer:
 
         # Tính vocab để encode đồng nhất
         all_ingredients = self._build_ingredient_vocab(candidates)
-        user_vec = self._encoder.encode_user_preference(
-            user_preference, all_ingredients
-        )
+        user_vec = self._encoder.encode_user_preference(user_preference, all_ingredients)
 
-        scored: List[ScoredCandidate] = []
+        scored: list[ScoredCandidate] = []
         for cand in candidates:
             sim = self._compute_similarity(cand, user_vec, all_ingredients)
-            dist = self._compute_distance_score(cand.get("distance_km", 0.0))
-            fb = self._compute_feedback_score(
-                cand.get("canonical_dish_id", ""), feedback_map
-            )
+            dist = compute_distance_score(cand.get("distance_km", 0.0), radius_km)
+            fb = self._compute_feedback_score(cand.get("canonical_dish_id", ""), feedback_map)
             total = self._weighted_total(sim, dist, fb, has_feedback)
 
             scored.append(
@@ -130,7 +141,7 @@ class RecommendationScorer:
     # Private helpers
     # ------------------------------------------------------------------
 
-    def _build_ingredient_vocab(self, candidates: List[dict]) -> List[str]:
+    def _build_ingredient_vocab(self, candidates: list[dict]) -> list[str]:
         """Tập hợp toàn bộ ingredients xuất hiện trong candidate pool."""
         vocab: set = set()
         for cand in candidates:
@@ -141,27 +152,22 @@ class RecommendationScorer:
         self,
         candidate: dict,
         user_vec: np.ndarray,
-        ingredient_vocab: List[str],
+        ingredient_vocab: list[str],
     ) -> float:
         """Cosine similarity giữa dish vector và user preference vector."""
         dish_vec = self._encoder.encode_dish(candidate, ingredient_vocab)
         return float(self._encoder.cosine_similarity(dish_vec, user_vec))
 
     @staticmethod
-    def _compute_distance_score(distance_km: float) -> float:
-        """
-        Chuyển khoảng cách → điểm [0, 1].
-        distance = 0 km  → score = 1.0 (gần nhất)
-        distance = DEFAULT_RADIUS_KM → score = 0.0
-        Ngoài bán kính đã bị CandidateFilter loại, nên không cần clip.
-        """
-        ratio = distance_km / DEFAULT_RADIUS_KM
-        return max(0.0, 1.0 - ratio)
+    def _compute_distance_score(
+        distance_km: float,
+        radius_km: float = DEFAULT_RADIUS_KM,
+    ) -> float:
+        """Compatibility wrapper ủy quyền cho compute_distance_score()."""
+        return compute_distance_score(distance_km, radius_km)
 
     @staticmethod
-    def _compute_feedback_score(
-        canonical_dish_id: str, feedback_map: Dict[str, float]
-    ) -> float:
+    def _compute_feedback_score(canonical_dish_id: str, feedback_map: dict[str, float]) -> float:
         """Lấy điểm feedback từ lịch sử; 0.0 nếu chưa từng tương tác."""
         return float(feedback_map.get(canonical_dish_id, 0.0))
 
@@ -177,11 +183,7 @@ class RecommendationScorer:
         re-normalise trọng số similarity + distance về tổng = 1.0.
         """
         if has_feedback:
-            return (
-                WEIGHT_SIMILARITY * sim
-                + WEIGHT_DISTANCE * dist
-                + WEIGHT_FEEDBACK * fb
-            )
+            return WEIGHT_SIMILARITY * sim + WEIGHT_DISTANCE * dist + WEIGHT_FEEDBACK * fb
         # Cold-start: feedback bị bỏ, re-normalise 2 trọng số còn lại
         total_weight = WEIGHT_SIMILARITY + WEIGHT_DISTANCE  # = 0.90
         return (WEIGHT_SIMILARITY * sim + WEIGHT_DISTANCE * dist) / total_weight
