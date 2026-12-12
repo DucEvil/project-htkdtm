@@ -9,14 +9,14 @@ CANONICAL_REGIONS: tuple[str, ...] = ("north", "central", "south")
 
 _REGION_ALIASES: dict[str, str] = {
     "north": "north",
-    "bắc": "north",
-    "miền bắc": "north",
+    "bac": "north",
+    "mien bac": "north",
     "central": "central",
     "trung": "central",
-    "miền trung": "central",
+    "mien trung": "central",
     "south": "south",
     "nam": "south",
-    "miền nam": "south",
+    "mien nam": "south",
 }
 
 
@@ -27,7 +27,11 @@ def normalize_region(value: object) -> str | None:
     """
     if not isinstance(value, str):
         return None
-    cleaned = unicodedata.normalize("NFC", value).strip().casefold()
+    cleaned = " ".join(
+        "".join(c for c in unicodedata.normalize("NFD", value) if unicodedata.category(c) != "Mn")
+        .casefold()
+        .split()
+    )
     if not cleaned:
         return None
     return _REGION_ALIASES.get(cleaned)

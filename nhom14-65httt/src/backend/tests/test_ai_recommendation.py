@@ -456,6 +456,7 @@ def _assert_persisted_tracking(
     *,
     user_id: int,
     session_id: str,
+    simulated_items: frozenset[int] = frozenset(),
 ) -> list[RecommendationImpression]:
     request_uuid = UUID(body["request_id"])
     with Session(engine) as db:
@@ -464,7 +465,9 @@ def _assert_persisted_tracking(
         assert rec_request.user_id == user_id
         assert rec_request.session_id == UUID(session_id)
         assert rec_request.algorithm_version == body["algorithm_version"]
-        assert rec_request.is_simulated is False
+        assert rec_request.is_simulated is bool(
+            simulated_items.intersection(item["menu_item_id"] for item in body["items"])
+        )
 
         impressions = db.scalars(
             select(RecommendationImpression)
@@ -478,7 +481,7 @@ def _assert_persisted_tracking(
         assert len({imp.rank for imp in impressions}) == len(impressions)
         assert len({imp.menu_item_id for imp in impressions}) == len(impressions)
         assert all(imp.displayed_at is None for imp in impressions)
-        assert all(imp.is_simulated is False for imp in impressions)
+        assert all(imp.is_simulated is (imp.menu_item_id in simulated_items) for imp in impressions)
         return impressions
 
 
@@ -1893,7 +1896,9 @@ def test_http_cold_start_ranking_excludes_fake_popularity_and_respects_hard_filt
     assert by_id[604]["reasons"][0] == "Món ăn đã có lượt tương tác."
     assert by_id[605]["reasons"][0] == "Món ăn phù hợp với phạm vi tìm kiếm của bạn."
 
-    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+    _assert_persisted_tracking(
+        engine, body, user_id=1, session_id=session_id, simulated_items=frozenset({605})
+    )
 
 
 def test_http_personalized_skips_popularity_query(popularity_api, monkeypatch):
@@ -1932,7 +1937,9 @@ def test_http_personalized_skips_popularity_query(popularity_api, monkeypatch):
     assert body["is_personalized"] is True
     assert len(body["items"]) == 5
     assert calls == 0
-    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+    _assert_persisted_tracking(
+        engine, body, user_id=1, session_id=session_id, simulated_items=frozenset({605})
+    )
 
 
 def test_http_cold_start_empty_pool_skips_popularity_query(popularity_api, monkeypatch):
@@ -2029,4 +2036,6 @@ def test_http_cold_start_zero_history_returns_neutral_reasons_and_note(popularit
             assert "nhiều khách hàng" not in reason.lower()
             assert "gần đây" not in reason.lower()
             assert "phổ biến" not in reason.lower()
-    _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
+    _assert_persisted_tracking(
+        engine, body, user_id=1, session_id=session_id, simulated_items=frozenset({605})
+    )

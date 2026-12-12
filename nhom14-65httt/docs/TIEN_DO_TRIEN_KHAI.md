@@ -1,5 +1,15 @@
 # Tiến độ triển khai theo từng phần
 
+## Sửa sau rà soát kiến trúc — đợt 2 (12/12/2026)
+
+- Nối tracking frontend cho customer qua provider dưới AuthProvider: session_start/end, impression, click, add_to_cart và feedback. Thẻ chỉ tính hiển thị khi đạt 50% trong khung nhìn và tab đang hiện; prefetch API không tự tính impression. Click/feedback bảo đảm impression xếp trước; UI chỉ xác nhận phản hồi sau biên nhận server. Danh sách cũ bị ẩn khi đổi tài khoản/vị trí.
+- Queue tách tài khoản/phiên, lưu sessionStorage có giới hạn, giữ UUID/payload/thời điểm khi retry, backoff và online flush; tách sự kiện lỗi vĩnh viễn và dừng khi không còn quyền. Journal chỉ giữ ID và metadata sự kiện, không lưu token, email, tên, địa chỉ hoặc tọa độ; đổi xác thực xóa queue cũ và hủy request. Storage lỗi dùng bộ nhớ với session_id nhất quán. Pagehide/keepalive là best effort, không bảo đảm khi tab bị đóng đột ngột. Chi tiết ở `EVENT_CATALOG.md`.
+- CartProvider ghi sự kiện theo kết quả reducer đã chấp nhận: thêm/tăng số phần hoặc xác nhận đổi quán. Hủy, giảm/xóa và thao tác lỗi không ghi thêm giỏ. Tham chiếu click chỉ giữ cho đúng món/tài khoản/phiên trong 30 phút, kể cả qua điều hướng/reload.
+- Phát hiện bản merge `37abfe5` có lỗi cú pháp và thiếu khai báo/import trong AI làm backend không khởi động. Đã khôi phục phần xử lý nguyên liệu thực tế, lời giải thích trung lập và lọc độ phổ biến từ nhánh nhóm; giữ cờ mô phỏng đợt 1. Hợp nhất hai bộ chuẩn hóa vùng vào `region_normalizer.py`, giữ cả alias không dấu/khoảng trắng và xóa `regions.py` đã trùng trách nhiệm. Kiểm thử cũ về request có món mô phỏng được cập nhật kỳ vọng đúng nguồn.
+- Frontend đạt 413 kiểm thử, gồm 17 ca queue/UI mới; typecheck/lint/build đạt. Hai Playwright tracking và 13 hồi quy checkout/đơn/khẩu vị/đánh giá/giỏ/quản trị đạt với API kiểm soát. Backend đạt 228 ca AI/gợi ý/tracking; Ruff đạt cho các file backend sửa. Chưa chứng minh browser → PostgreSQL/BI thật; không đổi migration, `.env`, seed hoặc DB ứng dụng, chưa stage/commit/push.
+- Hồi quy toàn bộ backend sau khi sửa hợp nhất: 1.695 ca đạt, 73 ca PostgreSQL bỏ qua với `RUN_POSTGRES_TESTS=0`. Các kiểm thử SQLite dùng DB tạm; không nâng migration hoặc thay dữ liệu của DB đang dùng trong đợt này.
+- Đợt tiếp theo kiểm tra quy thuộc ETL/BI dựa trên mã sau merge (đã có migration `004` và một số màn hình thống kê từ nhánh nhóm), tránh triển khai trùng nội dung đã được bổ sung.
+
 ## Sửa sau rà soát kiến trúc — đợt 1 (12/12/2026)
 
 - Hoàn thiện ba việc đầu tiên theo thứ tự đã thống nhất: mock API Cloudinary trong kiểm thử thực đơn; chuẩn hóa vùng miền khi AI tính điểm/sinh lý do; lấy cờ mô phỏng từ nguồn DB thay vì ghi cố định false. Giới hạn Vitest ở hai worker để tránh timeout do tranh CPU giữa các bộ UI nặng.
@@ -35,7 +45,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.10.5 | Tạo đơn COD, idempotency và API đơn hàng | Có 11 thao tác API customer/vendor; UI customer ở F.12.5–F.12.6, vendor chưa có UI |
 | F.10.6 | Đánh giá món đã mua sau đơn hoàn tất | Có POST customer, 30 kiểm thử backend; ReviewForm ở F.12.7; API đọc theo đơn và công khai theo món thêm 17 kiểm thử, chưa có sửa/xóa |
 | F.10.7 | Hồ sơ khẩu vị năm câu hỏi | Có GET/PUT customer, 36 kiểm thử backend; PreferencePage ở F.12.1 |
-| F.10.8 | Tiếp nhận sự kiện tương tác | Có POST batch customer, idempotency và kiểm tra impression; API gợi ý backend đã có, UI gợi ý/tracking chưa có |
+| F.10.8 | Tiếp nhận sự kiện tương tác | Có API batch, idempotency và kiểm tra impression; UI trang chủ/giỏ đã nối sáu sự kiện, queue retry theo tài khoản/phiên; xem đợt 2 và EVENT_CATALOG |
 | F.10.9 | Thống kê quán của vendor | Có `GET /vendor/stats` theo khoảng ngày giờ Việt Nam: đơn theo trạng thái, doanh thu completed, tỷ lệ hoàn tất, top món, đánh giá, chuỗi theo ngày; 17 kiểm thử backend; chưa có StatsPage frontend |
 | F.11.1 | Kiểu dữ liệu và API client công khai frontend | Có tám hàm đọc quán/món/danh mục/tìm kiếm, SearchPage dùng API ở F.12.2 |
 | F.11.2 | API client nghiệp vụ khách hàng | Có bảy hàm khẩu vị/đơn COD/đánh giá, UI đã nối ở F.12.1 và F.12.5–F.12.7 |
@@ -52,7 +62,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.12.9 | Thực đơn và nguyên liệu vendor | Có /vendor/menu, tạo/sửa món, chọn món chuẩn/nguyên liệu thực tế phân trang và xác nhận ngừng bán |
 | F.10 còn lại | Các nghiệp vụ khác | Tiếp tục tách từng module để commit |
 | Phase 2 | Nghiệp vụ giao dịch, vendor/admin và giao diện | Có backend nghiệp vụ, frontend API, UI customer, hồ sơ/thực đơn vendor; đơn vendor và admin chưa có UI |
-| Phase 3 | AI, tracking và dữ liệu | Đã có API gợi ý và API nhận tracking; ETL/KPI chưa triển khai |
+| Phase 3 | AI, tracking và dữ liệu | Đã có API/UI gợi ý và tracking; cần tiếp tục kiểm chứng tích hợp ETL/BI |
 | Phase 4 | ETL, BI, Power BI và đánh giá | Đã có Star Schema (revision `004`: 4 fact, 4 dimension, cờ quy thuộc 30 phút), ETL đối soát 6 chỉ tiêu, 13 kiểm tra chất lượng, 8 KPI, trang `/admin/data-quality`, `/admin/users`, `/vendor/stats`, tài liệu DAX/dashboard đầy đủ, benchmark, dữ liệu mẫu BI (`seed_bi_sample`, `is_simulated = TRUE`). Đã chạy trên PostgreSQL 16 (ETL PASS). Đã có `Vi_Viet_Dashboard.pbix` 4 trang, số liệu là dữ liệu mô phỏng |
 | Phase 5 | Tích hợp, kiểm thử và bàn giao | Chưa thực hiện |
 
