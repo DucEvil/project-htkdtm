@@ -9,9 +9,7 @@ Nguyên tắc:
 
 from __future__ import annotations
 
-import unicodedata
-
-from app.ai.region_normalizer import normalize_region, normalize_regions
+from app.ai.regions import region_code
 from app.ai.scorer import ScoredCandidate
 
 # Ánh xạ region code → tên tiếng Việt
@@ -37,8 +35,6 @@ class Explainer:
     def explain(
         candidate: ScoredCandidate,
         user_preference: dict,
-        *,
-        actual_ingredients: list[str] | None = None,
     ) -> list[str]:
         """
         Args:
@@ -52,13 +48,12 @@ class Explainer:
         reasons: list[str] = []
 
         # 1. Region match
-        raw_user_regions = user_preference.get("regions")
-        if raw_user_regions is None and user_preference.get("region") is not None:
-            raw_user_regions = [user_preference["region"]]
-        canonical_user_regions = normalize_regions(raw_user_regions)
-        canonical_dish_region = normalize_region(candidate.region)
-        if canonical_dish_region is not None and canonical_dish_region in canonical_user_regions:
-            region_name = _REGION_LABELS[canonical_dish_region]
+        user_regions = user_preference.get("regions") or (
+            [user_preference["region"]] if user_preference.get("region") else []
+        )
+        dish_region = region_code(candidate.region)
+        if dish_region and dish_region in {region_code(region) for region in user_regions}:
+            region_name = _REGION_LABELS.get(dish_region, candidate.region)
             reasons.append(f"Phù hợp sở thích ẩm thực {region_name} của bạn.")
 
         # 2. Spice level match

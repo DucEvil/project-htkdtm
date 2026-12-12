@@ -548,7 +548,11 @@ PUT yêu cầu đủ năm trường. Hai mức là số nguyên JSON: spice_leve
 
 Ghi năm câu trả lời cùng transaction, rollback khi lỗi; khóa hàng User và Preference khi DB hỗ trợ. PK user_id bảo đảm tối đa một hồ sơ; tranh chấp tạo lần đầu được xử lý sau rollback. Hành vi tạo lần đầu đồng thời, full replacement, cô lập giữa các customer và rollback CHECK đã được kiểm chứng ở tầng service trên PostgreSQL 16 thật (`test_postgresql_preferences_concurrency.py`), trong khi kiểm thử HTTP API (`TestClient`) vẫn chạy trên SQLite tạm. Chưa kiểm tra danh sách thích/tránh giao nhau; lọc món cần tránh thuộc pipeline gợi ý riêng. API không lưu tọa độ hoặc lịch sử đồng ý điều khoản. Frontend F.12.1 đã có PreferencePage tại `/onboarding/taste`, lấy hồ sơ từ GET và gửi đủ năm câu qua PUT; checkbox đồng ý chỉ kiểm tra ở client, không gửi trường thêm vào API.
 
+AI chuẩn hóa các nhãn vùng quen thuộc khi tính điểm và sinh lý do: `Bắc`, `Miền Bắc`, `bac`, `north` cùng mã `north`; tương tự `Trung/central` và `Nam/south`. Không phân biệt hoa/thường, dấu hoặc khoảng trắng thừa. Không sửa nhãn đã lưu trong hồ sơ/catalog; vùng chưa biết không bị đoán thành miền Bắc. Nhãn tùy chỉnh vẫn được API giữ lại theo validation hiện có.
+
 ## Ghi nhận sự kiện tương tác — F.10.8
+
+Cờ mô phỏng do backend tính từ nguồn DB. Request gợi ý được đánh dấu khi tài khoản hoặc ít nhất một món trả về có nguồn mô phỏng (món bán, quán hoặc món chuẩn); từng impression giữ cờ của tài khoản/món tương ứng. Sự kiện kế thừa cờ của tài khoản, nguồn món hiện tại và request/impression tham chiếu nếu có. Sự kiện phiên chỉ dựa vào tài khoản. Gửi lại cùng event_id giữ nguyên cờ đã ghi lần đầu; không sửa dữ liệu cũ hoặc cho client tự đổi cờ. Việc này áp dụng cho bản ghi mới, chưa sửa cờ của lịch sử đã tạo trước đợt sửa.
 
 POST `/api/v1/tracking/events` yêu cầu Bearer access token vai trò `customer`. Body gồm `events`, mảng 1–100 sự kiện. Mỗi sự kiện cần `event_id` và `session_id` là UUID v4, `event_type` thuộc sáu mã bên dưới, `occurred_at` là thời điểm có múi giờ. `request_id`, `menu_item_id`, `value` chỉ dùng theo ngữ cảnh. ID người dùng, thời điểm tiếp nhận và cờ mô phỏng lấy từ máy chủ; body không nhận trường thừa.
 

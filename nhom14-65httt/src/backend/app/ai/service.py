@@ -53,6 +53,8 @@ from app.tracking.models import (
     RecommendationImpression,
     RecommendationRequest,
 )
+from app.tracking.simulation import simulated_menu_ids
+from app.users.models import User
 
 
 class RecommendationService:
@@ -136,15 +138,11 @@ class RecommendationService:
                     verified_actual_by_item[mi.id] = []
 
             for rank_idx, cand in enumerate(diversified.items, start=1):
-                reasons = Explainer.explain(
-                    cand,
-                    pref_dict,
-                    actual_ingredients=verified_actual_by_item.get(cand.menu_item_id, []),
-                )
+                reasons = Explainer.explain(cand, pref_dict)
                 recommended_items.append(self._to_schema(rank=rank_idx, cand=cand, reasons=reasons))
         else:
             baseline_res = BaselineRecommender.recommend(flat_candidates, top_k=top_k)
-            note = "Chưa có hồ sơ khẩu vị cá nhân, đang gợi ý các món phù hợp gần bạn."
+            note = "Chưa có hồ sơ khẩu vị cá nhân, đang hiển thị món phổ biến gần bạn."
             if baseline_res.note and total_after_filter < top_k:
                 note = f"{note} {baseline_res.note}"
 
@@ -230,19 +228,11 @@ class RecommendationService:
         for mi in menu_items:
             if not restaurant_service.is_open(mi.restaurant, now):
                 continue
-            actual_ingredients: list[str] = []
-            actual_ingredients_incomplete = False
-            for link in mi.ingredient_links:
-                if (
-                    link.ingredient is None
-                    or not isinstance(link.ingredient.name, str)
-                    or not link.ingredient.name.strip()
-                ):
-                    actual_ingredients_incomplete = True
-                else:
-                    actual_ingredients.append(link.ingredient.name)
-            # Đặc trưng scoring dùng nguyên liệu thực tế trước, fallback mô tả món chuẩn
-            feature_ingredients = actual_ingredients or list(mi.canonical_dish.ingredients)
+            link_ingredients = [
+                link.ingredient.name for link in mi.ingredient_links if link.ingredient is not None
+            ]
+            # Ưu tiên danh sách nguyên liệu thực tế tại quán; fallback canonical
+            ingredients = link_ingredients or list(mi.canonical_dish.ingredients)
             context_list.append(
                 {
                     "menu_item": mi,
@@ -257,19 +247,11 @@ class RecommendationService:
 
     @staticmethod
     def _load_popularity_counts(db: Session) -> dict[int, tuple[int, int]]:
-        """Trả về map {menu_item_id: (order_count, view_count)} từ dữ liệu thật hợp lệ.
-
-        - order_count: tổng số lượng mua từ đơn hàng hoàn tất (COMPLETED) không mô phỏng.
-        - view_count: tổng lượt tương tác CLICK / ADD_TO_CART không mô phỏng có menu_item_id.
-        """
+        """Trả về map {menu_item_id: (order_count, view_count)}."""
         order_rows = db.execute(
-            select(OrderItem.menu_item_id, func.coalesce(func.sum(OrderItem.quantity), 0))
-            .join(Order, OrderItem.order_id == Order.id)
-            .where(
-                Order.status == OrderStatus.COMPLETED,
-                Order.is_simulated.is_(False),
+            select(OrderItem.menu_item_id, func.coalesce(func.sum(OrderItem.quantity), 0)).group_by(
+                OrderItem.menu_item_id
             )
-            .group_by(OrderItem.menu_item_id)
         ).all()
         orders_by_item = {int(row[0]): int(row[1]) for row in order_rows}
 
@@ -278,7 +260,6 @@ class RecommendationService:
             .where(
                 InteractionEvent.menu_item_id.is_not(None),
                 InteractionEvent.event_type.in_([EventType.CLICK, EventType.ADD_TO_CART]),
-                InteractionEvent.is_simulated.is_(False),
             )
             .group_by(InteractionEvent.menu_item_id)
         ).all()
@@ -356,12 +337,8 @@ class RecommendationService:
     @staticmethod
     def _cold_start_reasons(item: dict, dist_km: float) -> list[str]:
         reasons: list[str] = []
-        order_count = int(item.get("order_count", 0) or 0)
-        view_count = int(item.get("view_count", 0) or 0)
-        if order_count > 0:
-            reasons.append("Món ăn đã có lượt mua hoàn tất.")
-        elif view_count > 0:
-            reasons.append("Món ăn đã có lượt tương tác.")
+        if item.get("order_count", 0) > 0:
+            reasons.append("Món ăn được nhiều khách hàng đặt gần đây.")
         else:
             reasons.append("Món ăn phù hợp với phạm vi tìm kiếm của bạn.")
         if dist_km < 0.5:
@@ -397,6 +374,8 @@ class RecommendationService:
 
         request_uuid = uuid4()
         now = datetime.now(UTC)
+        simulated_user = bool(db.scalar(select(User.is_simulated).where(User.id == user_id)))
+        simulated_items = simulated_menu_ids(db, (item.menu_item_id for item in items))
 
         rec_request = RecommendationRequest(
             id=request_uuid,
@@ -404,19 +383,21 @@ class RecommendationService:
             session_id=session_uuid,
             algorithm_version=algorithm_version,
             created_at=now,
-            is_simulated=False,
+            is_simulated=simulated_user or bool(simulated_items),
         )
         db.add(rec_request)
         db.flush()
 
         for item in items:
-            db.add(
-                RecommendationImpression(
-                    request_id=request_uuid,
-                    menu_item_id=item.menu_item_id,
-                    rank=item.rank,
-                    displayed_at=None,
-                    is_simulated=False,
+            if 1 <= item.rank <= 5:
+                db.add(
+                    RecommendationImpression(
+                        request_id=request_uuid,
+                        menu_item_id=item.menu_item_id,
+                        rank=item.rank,
+                        displayed_at=None,
+                        is_simulated=simulated_user or item.menu_item_id in simulated_items,
+                    )
                 )
             )
 
