@@ -531,6 +531,16 @@ Kiểm tra thêm: giao diện co giãn trên điện thoại, điều hướng b
 | 7 | Màn hình thử nghiệm đánh giá mù; kiểm thử giao dịch và trải nghiệm |
 | 8 | Sửa lỗi, hướng dẫn cài đặt, kịch bản demo |
 
+## Tracking gợi ý và giỏ hàng
+
+`TrackingProvider` nằm dưới AuthProvider và bao quanh router; chỉ mở queue cho customer đã xác thực. `useRecommendationImpression` ghi nhận khi ít nhất nửa thẻ thực sự hiện và tab đang hoạt động; việc API tải trước không được tính impression. Click chi tiết/xem thực đơn và hai nút phản hồi giữ đúng request/món, xếp sau impression. Phản hồi chỉ báo thành công sau biên nhận của server.
+
+CartProvider đối chiếu kết quả reducer để ghi thêm giỏ sau khi tăng số phần được chấp nhận. Mở/hủy đổi quán, giảm/xóa món hoặc thao tác lỗi không tạo sự kiện. Click cùng món trong 30 phút được giữ qua điều hướng/reload, dùng cùng session_id với checkout.
+
+Queue lưu sessionStorage theo tài khoản/phiên, retry cùng UUID/payload khi lỗi mạng hoặc mất phản hồi; có backoff, gửi lại khi online, giới hạn dung lượng và loại sự kiện quá hạn. Đổi phiên xác thực xóa queue cũ và hủy request. Pagehide gửi session_end qua fetch JWT/keepalive theo khả năng của trình duyệt; không bảo đảm khi tab bị đóng đột ngột. Storage lỗi thì dùng bộ nhớ, mã phiên vẫn nhất quán. Xem đầy đủ [EVENT_CATALOG](../../docs/EVENT_CATALOG.md).
+
+Kiểm thử queue/UI và Playwright dùng API kiểm soát; chưa xác minh luồng browser → PostgreSQL/BI thật trong đợt frontend này. Không thay schema hoặc dữ liệu ứng dụng.
+
 ## 10. Đầu ra cần bổ sung khi lập trình
 
 - Đã có `package.json`, lockfile, `.env.example` và lệnh cài phụ thuộc/chạy/biên dịch; cập nhật khi thêm module hoặc thay đổi môi trường.

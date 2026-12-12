@@ -7,8 +7,8 @@ import type {
 
 /**
  * Chỉ tài khoản khách hàng gọi được. Backend tự ghi RecommendationRequest và
- * RecommendationImpression cho kết quả trả về, nên chỉ gọi khi danh sách
- * thực sự hiển thị trên màn hình.
+ * RecommendationImpression với displayed_at=null cho kết quả trả về. Giao diện
+ * có thể tải trước; useRecommendationImpression ghi hiển thị thực tế riêng.
  */
 export function getRecommendations(
   payload: RecommendationRequest,

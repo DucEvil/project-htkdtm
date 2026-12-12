@@ -5,6 +5,13 @@ import { MemoryRouter } from "react-router-dom";
 import App from "../src/App";
 import { AUTH_STORAGE_KEY, apiClient } from "../src/api/client";
 
+vi.mock("../src/api/tracking", () => ({
+  postTrackingEvents: vi.fn(async (events: unknown[]) => ({
+    accepted: events.length,
+    duplicates: 0,
+  })),
+}));
+
 const user = {
   id: 1,
   email: "khach@example.vn",

@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { restaurant } from "../tests/fixtures/catalog";
+import { mockTracking } from "./mockTracking";
+
+test.beforeEach(async ({ page }) => {
+  await mockTracking(page);
+});
 test("duyệt không bật nhận đơn và tạm ngừng mất phản hồi được đối chiếu", async ({
   page,
 }) => {

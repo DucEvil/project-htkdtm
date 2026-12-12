@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
+import { mockTracking } from "./mockTracking";
 
 test.beforeEach(async ({ page }) => {
+  await mockTracking(page);
   await page.addInitScript(() =>
     localStorage.setItem(
       "viviet.auth.v1",
