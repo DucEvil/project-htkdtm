@@ -47,6 +47,7 @@ from app.orders.models import Order, OrderItem, OrderStatus
 from app.preferences.models import Preference
 from app.restaurants import service as restaurant_service
 from app.restaurants.models import Restaurant, RestaurantStatus
+from app.search.service import area_filters
 from app.tracking.models import (
     EventType,
     InteractionEvent,
@@ -81,8 +82,13 @@ class RecommendationService:
             ALGORITHM_VERSION_CONTENT if is_personalized else ALGORITHM_VERSION_EXPLORE
         )
 
-        # 2. Load candidate pool từ DB
-        raw_context = self._load_menu_context(db)
+        # 2. Load candidate pool từ DB (lọc sẵn hộp tọa độ theo bán kính)
+        raw_context = self._load_menu_context(
+            db,
+            user_lat=payload.latitude,
+            user_lng=payload.longitude,
+            radius_km=radius_km,
+        )
 
         avoided_ingredients = list(preference.avoided_ingredients) if preference else []
         liked_regions = list(preference.regions) if preference else None
@@ -208,8 +214,22 @@ class RecommendationService:
             ) from exc
 
     @staticmethod
-    def _load_menu_context(db: Session) -> list[dict]:
+    def _load_menu_context(
+        db: Session,
+        *,
+        user_lat: float | None = None,
+        user_lng: float | None = None,
+        radius_km: float | None = None,
+    ) -> list[dict]:
         """Tải món đang bán tại quán đã duyệt, nhận đơn và đang mở cửa."""
+        where_clauses = [
+            MenuItem.is_available.is_(True),
+            Restaurant.accepting_orders.is_(True),
+            Restaurant.status == RestaurantStatus.APPROVED,
+        ]
+        if user_lat is not None and user_lng is not None and radius_km is not None:
+            where_clauses.extend(area_filters(user_lat, user_lng, radius_km))
+
         stmt = (
             select(MenuItem)
             .join(MenuItem.restaurant)
@@ -219,11 +239,7 @@ class RecommendationService:
                 joinedload(MenuItem.canonical_dish),
                 selectinload(MenuItem.ingredient_links).selectinload(MenuItemIngredient.ingredient),
             )
-            .where(
-                MenuItem.is_available.is_(True),
-                Restaurant.accepting_orders.is_(True),
-                Restaurant.status == RestaurantStatus.APPROVED,
-            )
+            .where(*where_clauses)
         )
         menu_items = db.scalars(stmt).all()
 
