@@ -8,14 +8,22 @@ from bisect import bisect_right
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from app.orders.models import Order, OrderItem, OrderStatus
-from app.tracking.models import EventType, InteractionEvent
+from app.tracking.models import EventType, InteractionEvent, RecommendationImpression
 
 ATTRIBUTION_WINDOW = timedelta(minutes=30)
 INVALID_ORDER_STATUSES = {OrderStatus.CANCELLED, OrderStatus.REJECTED}
+
+
+def _displayed_impression():
+    return and_(
+        RecommendationImpression.request_id == InteractionEvent.request_id,
+        RecommendationImpression.menu_item_id == InteractionEvent.menu_item_id,
+        RecommendationImpression.displayed_at <= InteractionEvent.occurred_at,
+    )
 
 
 def attributed_clicks(
@@ -27,9 +35,11 @@ def attributed_clicks(
     order_created_at: datetime,
 ) -> list[InteractionEvent]:
     """Recommendation clicks that qualify an order line, most recent first."""
+    order_created_at = _normalize_utc(order_created_at)
     return list(
         db.scalars(
             select(InteractionEvent)
+            .join(RecommendationImpression, _displayed_impression())
             .where(
                 InteractionEvent.user_id == user_id,
                 InteractionEvent.session_id == session_id,
@@ -39,7 +49,7 @@ def attributed_clicks(
                 InteractionEvent.occurred_at <= order_created_at,
                 InteractionEvent.occurred_at >= order_created_at - ATTRIBUTION_WINDOW,
             )
-            .order_by(InteractionEvent.occurred_at.desc())
+            .order_by(InteractionEvent.occurred_at.desc(), InteractionEvent.event_id.desc())
         )
     )
 
@@ -65,14 +75,15 @@ def _normalize_utc(value: datetime) -> datetime:
     return value.astimezone(UTC)
 
 
-def _has_qualifying_click(sorted_click_times: list[datetime], order_created_at: datetime) -> bool:
-    """Kiểm tra có ít nhất một click nằm trong [order_created_at - 30m, order_created_at]."""
+def _last_click_index(sorted_click_times: list[datetime], order_created_at: datetime) -> int | None:
     idx = bisect_right(sorted_click_times, order_created_at) - 1
-    return idx >= 0 and sorted_click_times[idx] >= order_created_at - ATTRIBUTION_WINDOW
+    if idx < 0 or sorted_click_times[idx] < order_created_at - ATTRIBUTION_WINDOW:
+        return None
+    return idx
 
 
-def bulk_attribution_flags(db: Session) -> dict[int, bool]:
-    """Tính cờ quy thuộc Python cho mọi OrderItem từ OLTP bằng tối đa 2 truy vấn SELECT."""
+def bulk_attributed_impressions(db: Session) -> dict[int, int | None]:
+    """Map each order line to its winning impression with at most two OLTP queries."""
     order_rows = db.execute(
         select(
             OrderItem.id,
@@ -86,18 +97,18 @@ def bulk_attribution_flags(db: Session) -> dict[int, bool]:
     if not order_rows:
         return {}
 
-    flags: dict[int, bool] = {}
+    result: dict[int, int | None] = {}
     eligible: list[tuple[int, int, object, int, datetime]] = []
     for item_id, menu_item_id, user_id, session_id, status, created_at in order_rows:
         if status in INVALID_ORDER_STATUSES:
-            flags[item_id] = False
+            result[item_id] = None
         else:
             eligible.append(
                 (item_id, user_id, session_id, menu_item_id, _normalize_utc(created_at))
             )
 
     if not eligible:
-        return flags
+        return result
 
     min_at = min(row[4] for row in eligible) - ATTRIBUTION_WINDOW
     max_at = max(row[4] for row in eligible)
@@ -120,7 +131,11 @@ def bulk_attribution_flags(db: Session) -> dict[int, bool]:
             InteractionEvent.session_id,
             InteractionEvent.menu_item_id,
             InteractionEvent.occurred_at,
-        ).where(
+            InteractionEvent.event_id,
+            RecommendationImpression.id,
+        )
+        .join_from(InteractionEvent, RecommendationImpression, _displayed_impression())
+        .where(
             InteractionEvent.event_type == EventType.CLICK,
             InteractionEvent.request_id.is_not(None),
             InteractionEvent.occurred_at >= min_at,
@@ -129,14 +144,24 @@ def bulk_attribution_flags(db: Session) -> dict[int, bool]:
         )
     ).all()
 
-    clicks_by_key: dict[tuple[int, object, int], list[datetime]] = defaultdict(list)
-    for user_id, session_id, menu_item_id, occurred_at in click_rows:
-        clicks_by_key[(user_id, session_id, menu_item_id)].append(_normalize_utc(occurred_at))
-    for times in clicks_by_key.values():
-        times.sort()
+    # The last UUID wins when the browser timestamps multiple clicks identically.
+    clicks_by_key = defaultdict(list)
+    for user_id, session_id, menu_item_id, occurred_at, event_id, impression_id in click_rows:
+        clicks_by_key[(user_id, session_id, menu_item_id)].append(
+            (_normalize_utc(occurred_at), event_id, impression_id)
+        )
+    times_by_key = {}
+    for key, clicks in clicks_by_key.items():
+        clicks.sort()
+        times_by_key[key] = [click[0] for click in clicks]
 
     for item_id, user_id, session_id, menu_item_id, created_at in eligible:
-        times = clicks_by_key.get((user_id, session_id, menu_item_id))
-        flags[item_id] = bool(times) and _has_qualifying_click(times, created_at)
+        key = (user_id, session_id, menu_item_id)
+        idx = _last_click_index(times_by_key.get(key, []), created_at)
+        result[item_id] = None if idx is None else clicks_by_key[key][idx][2]
 
-    return flags
+    return result
+
+
+def bulk_attribution_flags(db: Session) -> dict[int, bool]:
+    return {item: imp is not None for item, imp in bulk_attributed_impressions(db).items()}

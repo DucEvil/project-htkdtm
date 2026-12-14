@@ -17,24 +17,34 @@ FROM fact_rec_impression
 WHERE displayed_at IS NOT NULL AND (:include_simulated = 1 OR is_simulated = FALSE);
 
 -- name: rec_session_conversion
--- desc: Tỷ lệ phiên có gợi ý dẫn tới đơn được quy thuộc (cửa sổ 30 phút)
+-- desc: Phiên có đơn từ gợi ý trên số phiên đã qua 30 phút kể từ lần hiển thị hoặc nhấp cuối
 SELECT 1.0 * SUM(has_attributed_order) / NULLIF(COUNT(*), 0)
 FROM fact_session
-WHERE has_rec_impression = 1 AND (:include_simulated = 1 OR is_simulated = 0);
+WHERE has_rec_impression = 1 AND is_observation_complete = 1
+  AND (:include_simulated = 1 OR is_simulated = 0);
 
 -- name: attributed_revenue_share
 -- desc: Tỷ trọng doanh thu completed đến từ dòng món được quy thuộc cho gợi ý
-SELECT 1.0 * SUM(CASE WHEN is_rec_attributed = 1 THEN line_total ELSE 0 END)
+SELECT 1.0 * SUM(CASE WHEN is_rec_attributed = 1
+                      AND (:include_simulated = 1 OR is_attribution_simulated = 0)
+                     THEN line_total ELSE 0 END)
        / NULLIF(SUM(line_total), 0)
 FROM fact_order_item
 WHERE is_completed = 1 AND (:include_simulated = 1 OR is_simulated = FALSE);
 
 -- name: completion_rate
--- desc: Tỷ lệ hoàn tất = completed / (completed + cancelled + rejected)
+-- desc: Số đơn hoàn tất trên tổng số đơn đã hoàn tất, bị hủy hoặc bị từ chối
 SELECT 1.0 * SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END)
        / NULLIF(SUM(CASE WHEN status IN ('completed', 'cancelled', 'rejected') THEN 1 ELSE 0 END), 0)
 FROM orders
 WHERE (:include_simulated = 1 OR is_simulated = FALSE);
+
+-- name: overall_completion_rate
+-- desc: Số đơn hoàn tất trên tổng số đơn, kể cả đơn đang xử lý và loại đơn hủy trước xác nhận
+SELECT 1.0 * COUNT(DISTINCT CASE WHEN is_completed = 1 THEN order_id END)
+       / NULLIF(COUNT(DISTINCT order_id), 0)
+FROM fact_order_item
+WHERE is_completion_eligible = 1 AND (:include_simulated = 1 OR is_simulated = FALSE);
 
 -- name: completed_revenue
 -- desc: Doanh thu đơn completed (VND)
