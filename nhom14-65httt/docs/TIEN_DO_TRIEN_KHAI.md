@@ -1,5 +1,18 @@
 # Tiến độ triển khai theo từng phần
 
+## Tích hợp và nghiệm thu tổng thể sau PR #35–#40 & Commit 52–57 (14/12/2026)
+
+- **Đồng bộ mã nguồn (`73f9b76`, Commit 56 `60f6925`, Commit 57 `2f17420`):** Tích hợp đầy đủ PR #35–#40 (lọc hộp tọa độ SQL `area_filters()`, quy thuộc last-click `attributed_impression_id` + 9 KPI + migration `005`, tra địa chỉ Photon/bản đồ Leaflet, nạp 100 món chuẩn ViFoodRec, Docker/PostgreSQL/Superset + đánh giá mù `BlindEvaluation` + migration `006`, đồng bộ UI Customer/Vendor/Admin) đồng thời bảo toàn Commit 52–55 (cờ mô phỏng cho gợi ý & sự kiện tương tác, chuẩn hóa `Content-Type` khi tải ảnh thực đơn, tên `snapshot_name` gần nhất cho top món bán chạy). Commit 56 hạ `vitest` về `^3.2.7` tương thích `vite@5.4.21`/`esbuild@0.21.5` giúp `npm ci` chạy sạch; Commit 57 sửa selector `..quantity-control output` trong `cart.css` loại bỏ cảnh báo CSS minify khi build production.
+- **Kết quả nghiệm thu thực tế (tách bạch từng lần chạy, không cộng gộp):**
+  - Backend non-PostgreSQL full suite (`pytest -q`): **1.790 passed, 0 failed, 74 skipped (opt-in PG)** trong `322.17s` (exit code `0`); `pip check` PASS; `alembic heads` = `006 (head)`.
+  - PostgreSQL 16 trọng tâm (4 module trên DB tạm cô lập: `test_postgresql_migrations.py` 9 ca, `test_postgresql_constraints.py` 9 ca, `test_postgresql_reviews_concurrency.py` 5 ca, `test_postgresql_tracking_concurrency.py` 16 ca): **39 passed, 0 failed** trong `1332.19s` (exit code `0`), xác nhận đủ 16 bảng OLTP gồm `blind_evaluations`, 8 BI views và `alembic check` 0 drift. **35 ca PostgreSQL opt-in còn lại** thuộc 7 module không đổi chưa chạy lại trong đợt TASK 5.3.4 nhưng đã có bằng chứng PASS lịch sử.
+  - Full-stack live-auth E2E (`e2e/auth.spec.ts --grep "với backend thật"` trên backend FastAPI + SQLite tạm cô lập): **2 passed** trong `8.9s` (exit code `0`), xác nhận đăng ký/đăng nhập/tải lại/đăng xuất cho `customer`/`vendor` và `POST /api/v1/tracking/events` chỉ gửi cho `customer`.
+  - Frontend (Node `22.14.0`, npm `10.9.2`, `vite@5.4.21`, `vitest@3.2.7`): `npm ci`, `npm run typecheck`, `npm run lint` và `npm run build` (0 cảnh báo CSS) đều PASS; **417/417 Vitest passed** (`28/28` file, `77.01s`, exit code `0`); **52/52 Playwright E2E** (19 file API kiểm soát + 2 ca UI `auth.spec.ts`) PASS (`55.9s`, exit code `0`).
+- **Hạn chế còn mở (OPEN):**
+  - Toàn repo backend còn **18 cảnh báo Ruff lint legacy** và **7 file legacy** chưa đạt `ruff format --check` ở mã cũ (chưa gộp sửa trong đợt nghiệm thu).
+  - Trên Windows có `core.autocrlf=true`, `npm run format:check` báo lệch dòng kết thúc CRLF/LF trên 226 file (đã xác nhận **0 lỗi định dạng thực tế** với `prettier --check --end-of-line crlf`).
+  - Chưa chạy E2E trình duyệt nối trực tiếp PostgreSQL/BI/Superset thật cho toàn bộ luồng nghiệp vụ và chưa thu thập đủ 150 tình huống đánh giá mù thực tế từ người dùng.
+
 ## Đồng bộ giao diện Vị Việt với trang chủ (14/12/2026)
 
 - Áp dụng màu vàng, xanh navy, phông Be Vietnam Pro và kiểu thẻ của trang chủ cho các màn hình React. Trang đăng nhập và đăng ký rút gọn phần giới thiệu trên điện thoại.

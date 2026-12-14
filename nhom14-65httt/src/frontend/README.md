@@ -467,7 +467,7 @@ npm ci
 npm run dev
 ```
 
-Frontend chạy tại `http://localhost:5173`. `npm run build` kiểm tra TypeScript của nguồn, tests/config và tạo bản production; `npm run lint`, `npm run format:check` kiểm tra mã/định dạng. `npm test` chạy 54 ca API client và React UI với Vitest/Testing Library, không cần backend. `npm run test:e2e` chạy bốn kịch bản trình duyệt với backend thật; cần khởi động riêng backend/DB tạm và frontend theo [hướng dẫn](../../docs/HUONG_DAN_CAI_DAT.md#kiểm-thử-auth-trên-trình-duyệt).
+Frontend chạy tại `http://localhost:5173` (Node `20.19+` / `22.12+` / `24+`, cài phụ thuộc sạch bằng `npm ci`, hiện khóa `vite@5.4.21` và `vitest@3.2.7`). `npm run typecheck` kiểm tra TypeScript (`src`, `tsconfig.node.json`, `tsconfig.tests.json`); `npm run build` chạy typecheck và tạo bản production Vite; `npm run lint` chạy ESLint; `npm run format:check` kiểm tra Prettier *(trên Windows với `core.autocrlf=true`, Prettier mặc định `lf` có thể báo lệch dòng kết thúc dù `prettier --check --end-of-line crlf` đạt 0 lỗi)*. `npm test` chạy **417 ca** API client và React UI trên **28 file** với Vitest/Testing Library (không cần backend). `npm run test:e2e` có **54 kịch bản Playwright** trên **20 file** (52 ca dùng API kiểm soát/UI chạy được trên `vite preview` cục bộ, và 2 ca trong `e2e/auth.spec.ts` cần backend + DB tạm cô lập theo [hướng dẫn](../../docs/HUONG_DAN_CAI_DAT.md#kiểm-thử-auth-trên-trình-duyệt)).
 
 `VITE_API_BASE_URL` trong cấu hình mẫu là `/api/v1`. Vite chuyển `/api` và `/health` tới backend local ở `http://127.0.0.1:8000`; Docker đặt `API_PROXY_TARGET=http://backend:8000`.
 
@@ -475,7 +475,7 @@ Xem [hướng dẫn cài đặt](../../docs/HUONG_DAN_CAI_DAT.md) và [tiến đ
 
 ### Cấu trúc auth hiện có
 
-Đường dẫn theo F.8 và bước 11–12 của [thiết kế cấu trúc chung](../../docs/THIET_KE_CAU_TRUC.md). Đã có khẩu vị, tìm kiếm, trang quán/món, giỏ hàng và checkout COD; cache truy vấn, bản đồ và dashboard chưa triển khai.
+Đường dẫn theo F.8 và bước 11–12 của [thiết kế cấu trúc chung](../../docs/THIET_KE_CAU_TRUC.md). Đã hoàn thiện các luồng khách hàng (trang chủ storefront, khẩu vị, đánh giá mù `/evaluation`, tìm kiếm kèm bản đồ Leaflet/Photon, trang quán/món, giỏ hàng, checkout COD, đơn hàng, đánh giá món), chủ quán (hồ sơ, thực đơn + upload ảnh, đơn hàng, thống kê) và quản trị (tổng quan, duyệt quán, danh mục món/nguyên liệu, quản lý tài khoản, chất lượng dữ liệu).
 
 ```text
 src/frontend/
