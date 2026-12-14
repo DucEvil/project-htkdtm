@@ -1,5 +1,15 @@
 # Tiến độ triển khai theo từng phần
 
+## Nghiệm thu ba vai trò trên PostgreSQL và Superset (15/12/2026)
+
+- Chạy Docker Compose với tên dự án, cổng, tài khoản, khóa và volume PostgreSQL riêng. Dùng các image sẵn có trên máy, gắn mã nguồn hiện tại của ứng dụng và cấu hình Superset. Không thử dựng lại image từ đầu trong đợt này. Bốn dịch vụ đều báo `healthy`, `superset-init` kết thúc với mã 0. Alembic ở `006`, có 16 bảng nghiệp vụ và 8 view BI.
+- Trên Edge, chủ quán gửi hồ sơ, quản trị viên duyệt, chủ quán bật nhận đơn và đăng món. Khách đặt hai đơn COD qua FastAPI, chủ quán xử lý từng đơn đến hoàn tất. Khách chấm 5 và 4 sao, tải lại đơn và xem trang món trong phiên chưa đăng nhập. Điểm công khai là 4,5/5. Xem [kịch bản và ảnh chụp](HUONG_DAN_DEMO.md).
+- Sửa thông báo trên trang xử lý đơn của chủ quán. Sau mỗi thao tác, giao diện báo trạng thái vừa đọc từ máy chủ và cảnh báo nếu khác trạng thái yêu cầu. Nếu mất phản hồi, ứng dụng chỉ đọc lại đơn và không tự gửi lại lệnh chuyển trạng thái.
+- Cả 6 phép đối soát và 14 kiểm tra chất lượng đều đạt. Khi tính cả mô phỏng, hai đơn có tổng 80.000 đồng và hai đánh giá có điểm trung bình 4,5/5. Khi loại mô phỏng, doanh thu bằng 0 đồng. Hai đơn được đặt trực tiếp từ trang món nên chưa kiểm tra quy thuộc doanh thu qua lượt nhấp gợi ý trong kịch bản này.
+- Superset tải đủ 6 biểu đồ. Đã thử lần lượt bộ lọc mã quán, khoảng giá và thời gian trên trình duyệt. Hai truy vấn thẻ giao dịch nhận khoảng thời gian `Last week`. Báo cáo Power BI và 150 tình huống đánh giá mù thực tế nằm ngoài lần chạy này.
+- Frontend đạt TypeScript, bản dựng và ESLint. Đạt 56/56 Playwright với API kiểm soát và FastAPI dùng SQLite tạm cho đăng nhập. Một ca đăng nhập Vitest quá 5 giây khi chạy đồng thời nhiều bộ kiểm thử. Chạy lại riêng toàn bộ Vitest với cùng giới hạn đạt 437/437 trên 28 tệp.
+- Bổ sung [sơ đồ kiến trúc](KIEN_TRUC.md) và cập nhật [checklist bàn giao](CHECKLIST_NOP_BAI.md). Đã dọn các container và volume riêng của buổi thử.
+
 ## Xem đánh giá món ăn và lịch sử đánh giá (15/12/2026)
 
 - **Đã hoàn thành FE-02.** Trong chi tiết đơn đã hoàn tất, khách xem lại số sao, nhận xét và thời gian gửi của từng món qua `GET /orders/{order_id}/reviews`. Khi nhận lỗi gửi trùng (`409 REVIEW_ALREADY_EXISTS`), giao diện đọc lại đánh giá đã lưu và giữ nội dung đang nhập ở các món khác.

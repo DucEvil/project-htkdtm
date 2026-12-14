@@ -6,23 +6,19 @@ Website đặt món trực tuyến tích hợp trí tuệ nhân tạo gợi ý �
 
 ## Trạng thái hiện tại
 
-Bổ sung ảnh món theo yêu cầu: giữ 8 ảnh minh họa AI, bỏ ảnh thử lấy từ web. Chủ quán có thể chọn file JPEG/PNG/WebP từ máy, xem trước và tải lên Cloudinary trong biểu mẫu thêm/sửa món; vẫn hỗ trợ URL HTTPS. Cần migration `002` và ba biến Cloudinary phía backend; xem [hướng dẫn cấu hình](docs/HUONG_DAN_CAI_DAT.md#cấu-hình-ảnh-món-với-cloudinary) và [hướng dẫn frontend](src/frontend/README.md#ảnh-món-tại-quán).
+Vị Việt đã chạy trên Docker với PostgreSQL 16 và Apache Superset. Nhóm đã kiểm tra luồng từ tạo quán, duyệt quán, đăng món và đặt đơn COD đến hoàn tất giao hàng, chấm sao và đối soát doanh thu. Bài thử dùng dữ liệu mô phỏng riêng. Nhóm còn cần thu thập đánh giá mù từ người dùng thực tế.
 
-Ứng dụng có giao diện khách hàng, chủ quán, quản trị viên, gợi ý món, tracking, đánh giá mù, ETL và dashboard. Xem [tiến độ triển khai](docs/TIEN_DO_TRIEN_KHAI.md) và [thiết kế cấu trúc](docs/THIET_KE_CAU_TRUC.md).
+**[Chạy dự án](#lấy-tài-liệu-và-chạy-dự-án)** · **[Demo ba vai trò](docs/HUONG_DAN_DEMO.md)** · **[Sơ đồ kiến trúc](docs/KIEN_TRUC.md)** · **[Kết quả kiểm thử](docs/TIEN_DO_TRIEN_KHAI.md)**
 
-Thông tin thành viên được ghi tại [danhsachnhom.md](danhsachnhom.md). Cần hoàn thiện các trường đang đánh dấu trước khi xác nhận hồ sơ nộp đầy đủ.
+| Vai trò | Luồng sử dụng |
+| --- | --- |
+| Khách hàng | Khai báo khẩu vị tại `/onboarding/taste`, chọn vị trí, xem gợi ý hoặc tìm món ở `/search`. Kiểm tra giỏ một quán tại `/cart`, đặt COD ở `/checkout`, theo dõi đơn và xem lại đánh giá ở `/orders`. Trang `/menu-items/:id` hiển thị điểm trung bình và nhận xét ẩn danh. |
+| Chủ quán | Tạo hồ sơ và bật nhận đơn tại `/vendor/profile`, quản lý thực đơn tại `/vendor/menu`, xử lý từng đơn tại `/vendor/orders` và xem thống kê ở `/vendor/stats`. |
+| Quản trị viên | Duyệt hoặc tạm ngừng quán tại `/admin/restaurants`, quản lý món chuẩn và nguyên liệu, xem tổng quan tại `/admin/dashboard` và kiểm tra dữ liệu ở `/admin/data-quality`. |
 
-Phần đơn hàng đã có API COD, snapshot giá, chống gửi lặp và chuyển trạng thái/lịch sử cùng transaction (F.10.4–F.10.5). Customer có thể gửi đánh giá món trong đơn completed qua API F.10.6; giao diện đơn customer đã có ở F.12.6, ReviewForm đã nối ở F.12.7 cho đơn completed. Xem [README backend](src/backend/README.md#api-đơn-cod-và-idempotency).
+Chủ quán có thể chọn ảnh JPEG, PNG hoặc WebP từ máy, xem trước và [tải lên Cloudinary](docs/HUONG_DAN_CAI_DAT.md#cấu-hình-ảnh-món-với-cloudinary). Dự án cũng có 8 ảnh minh họa AI và hỗ trợ liên kết HTTPS.
 
-Customer có thể lưu năm câu trả lời khẩu vị qua API F.10.7 và màn hình `/onboarding/taste` ở F.12.1; mở từ tài khoản, bỏ qua không tạo hồ sơ. Trang chủ đã gọi API `/api/v1/recommendations/` và nối tracking cho hiển thị thực tế, nhấp, thêm giỏ, phản hồi và phiên. Queue tách theo tài khoản/phiên, giữ UUID khi retry; backend chỉ tính hiển thị khi nhận `impression`. Xem [danh mục sự kiện](docs/EVENT_CATALOG.md). Báo cáo BI đối chiếu từng dòng đơn với lượt hiển thị dẫn đến lần nhấp cuối. Đánh giá người dùng còn cần hoàn thiện.
-
-Frontend F.11.1 đã có types và tám hàm gọi API đọc quán, món, danh mục, tìm kiếm. F.12.2 có `/search`; F.12.3 có trang quán/thực đơn `/restaurants/:id` và chi tiết món `/menu-items/:id`. F.12.4 có giỏ một quán `/cart`; F.12.5 có `/checkout` customer tạo đơn COD, xác nhận giá/địa chỉ/tọa độ và retry cùng key khi mất phản hồi. F.12.6 thêm lịch sử/chi tiết và hủy đơn customer tại /orders, /orders/:id. F.12.7 bổ sung đánh giá món đã mua trong đơn completed; trang chủ, tìm kiếm và thanh toán dùng chung bộ tra cứu địa chỉ và ghim vị trí trên bản đồ. Xem [README frontend](src/frontend/README.md#checkout-cod--f125).
-
-F.11.2 bổ sung types và bảy hàm gọi API khách hàng: khẩu vị, đơn COD và đánh giá món đã mua. Dùng phiên đăng nhập hiện có, giữ key khi gửi lại đơn; các màn hình nghiệp vụ sẽ tích hợp ở F.12.
-
-F.11.3 bổ sung types quản lý và 15 hàm API chủ quán cho hồ sơ, thực đơn và xử lý đơn. Xem [API vendor frontend](src/frontend/README.md#api-chủ-quán-đã-chuẩn-bị--f113); hồ sơ vendor có ở /vendor/profile (F.12.8), thực đơn ở /vendor/menu với tạo/sửa món, chọn nguyên liệu thực tế và ngừng bán (F.12.9). Chủ quán xử lý đơn tại `/vendor/orders`.
-
-F.11.4 bổ sung 11 hàm API quản trị để duyệt/tạm ngừng quán và quản lý món chuẩn/nguyên liệu, kèm types và kiểm thử. Xem [API admin frontend](src/frontend/README.md#api-quản-trị-đã-chuẩn-bị--f114) và trang tổng quan `/admin/dashboard`.
+Đơn lưu tên và giá món tại thời điểm mua. Khi mất phản hồi, khách gửi lại cùng [khóa chống trùng](src/backend/README.md#api-đơn-cod-và-idempotency). Chủ quán cập nhật trạng thái và lịch sử trong cùng giao dịch. Báo cáo đối chiếu từng dòng đơn với lần nhấp gợi ý phù hợp gần nhất theo [danh mục sự kiện](docs/EVENT_CATALOG.md).
 
 ## Dữ liệu demo
 
@@ -32,13 +28,7 @@ F.11.4 bổ sung 11 hàm API quản trị để duyệt/tạm ngừng quán và 
 
 Hỗ trợ khách lựa chọn món Việt phù hợp khẩu vị và điều kiện phục vụ, thực hiện đặt món trong cùng website; kết nối dữ liệu tương tác với đơn hàng để chủ quán hiểu nhu cầu và chất lượng phục vụ. Các giả thuyết về khó khăn lựa chọn sẽ được kiểm chứng bằng khảo sát.
 
-Hệ thống dự kiến phục vụ ba vai trò:
-
-| Vai trò | Chức năng chính dự kiến |
-| :--- | :--- |
-| Khách hàng | Khai báo khẩu vị, chọn vị trí, tìm món và quán, nhận gợi ý có lý do, đặt món, theo dõi đơn và phản hồi |
-| Chủ quán | Quản lý hồ sơ, giờ mở cửa, thực đơn, nguyên liệu, phạm vi phục vụ, trạng thái món và đơn hàng |
-| Quản trị viên | Duyệt quán, quản lý danh mục, tài khoản, chất lượng dữ liệu và dashboard toàn hệ thống |
+Xem [phân công của nhóm](danhsachnhom.md) và [các mục còn cần xác nhận trước khi nộp](docs/CHECKLIST_NOP_BAI.md).
 
 ## Phạm vi bản mẫu
 
@@ -49,11 +39,11 @@ Hệ thống dự kiến phục vụ ba vai trò:
 - BI tập trung hành vi chọn món, phễu hiển thị–nhấp–đặt và trạng thái đơn.
 - Công thức tự nấu, chatbot, lọc cộng tác, thanh toán trực tuyến và điều phối tài xế là hướng mở rộng.
 
-## Dữ liệu và công nghệ dự kiến
+## Dữ liệu và công nghệ
 
 Danh mục ViFoodRec gồm 100 công thức được chọn từ 4.000 dòng gốc. Xem [cách nạp và kiểm tra nguồn](src/database/vifoodrec/README.md). Chủ quán có thể chọn món chuẩn khi tạo hoặc sửa món bán. Giá, nguyên liệu thực tế và trạng thái bán do từng quán quản lý.
 
-| Thành phần | Công nghệ dự kiến | Tình trạng |
+| Thành phần | Công nghệ | Tình trạng |
 | :--- | :--- | :--- |
 | Giao diện web | React/Vite/TypeScript | Có tìm món, đặt đơn, đánh giá, quản lý quán và báo cáo quản trị |
 | API nghiệp vụ và dịch vụ gợi ý | FastAPI/Python | Có auth, hồ sơ/duyệt quán, thực đơn vendor, catalog admin, tìm món/quán theo chữ và khoảng cách, đơn COD, khẩu vị, tracking và API gợi ý, ETL đối soát và 9 KPI |
@@ -71,12 +61,13 @@ Yêu cầu Python >=3.11; Node.js 20.19+, 22.12+ hoặc 24+ theo `engines` front
 | [docs/De_cuong_Vi_Viet.docx](docs/De_cuong_Vi_Viet.docx) | Đề cương project |
 | [docs/NGUON_DU_LIEU.md](docs/NGUON_DU_LIEU.md) | Nguồn dữ liệu và quy tắc chuẩn bị |
 | [docs/KE_HOACH_THUC_HIEN.md](docs/KE_HOACH_THUC_HIEN.md) | Lộ trình và tiêu chí đánh giá |
+| [docs/THIET_KE_CAU_TRUC.md](docs/THIET_KE_CAU_TRUC.md) | Thiết kế ban đầu và thứ tự triển khai |
 | [docs/CHECKLIST_NOP_BAI.md](docs/CHECKLIST_NOP_BAI.md) | Các mục cần kiểm tra trước nộp |
 | [docs/ERD.md](docs/ERD.md) | Sơ đồ 15 bảng OLTP và bảng phiếu đánh giá mù, quan hệ và quy tắc xóa |
 | [docs/TU_DIEN_DU_LIEU.md](docs/TU_DIEN_DU_LIEU.md) | Từng cột, kiểu, mặc định, ràng buộc và giới hạn kiểm tra |
 | [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | Hợp đồng API auth và nghiệp vụ, gồm tracking; JWT, mã lỗi và giới hạn refresh |
-| [src/backend/README.md](src/backend/README.md) | Phạm vi backend dự kiến |
-| [src/frontend/README.md](src/frontend/README.md) | Phạm vi frontend dự kiến |
+| [src/backend/README.md](src/backend/README.md) | Cài đặt API, nghiệp vụ và kiểm thử backend |
+| [src/frontend/README.md](src/frontend/README.md) | Màn hình, luồng thao tác và kiểm thử frontend |
 | [src/database/README.md](src/database/README.md) | Phạm vi dữ liệu giao dịch và BI |
 
 ## Lấy tài liệu và chạy dự án

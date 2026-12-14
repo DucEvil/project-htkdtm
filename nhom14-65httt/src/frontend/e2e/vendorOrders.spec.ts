@@ -107,6 +107,9 @@ test("danh sách, xác nhận từng bước và snapshot không đổi", async 
     page.getByRole("heading", { name: "Xử lý đơn hàng" }),
   ).not.toBeVisible();
   expect(mutations).toEqual(["confirm", "preparing", "delivering", "complete"]);
+  await expect(
+    page.getByText("Đơn #77 hiện ở trạng thái “Hoàn tất”."),
+  ).toBeVisible();
 });
 
 test("từ chối cần lý do và giữ lý do trong lịch sử", async ({ page }, info) => {
@@ -193,6 +196,9 @@ test("mất phản hồi không PATCH lại, GET lỗi khóa thao tác đến kh
   ).toHaveAttribute("href", "/vendor/orders");
   failRead = false;
   await page.getByRole("button", { name: "Thử lại" }).click();
+  await expect(
+    page.getByText("Đơn #77 hiện ở trạng thái “Quán đã nhận”."),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Bắt đầu chuẩn bị" }),
   ).toBeVisible();

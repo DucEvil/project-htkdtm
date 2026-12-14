@@ -1,6 +1,6 @@
 import { ReceiptText } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { errorMessage } from "../../api/client";
+import { ApiError } from "../../api/client";
 import type { OrderDetail, OrderStatus } from "../../types/order";
 import VendorOrderActions from "../../components/order/VendorOrderActions";
 import { Link, useParams } from "react-router-dom";
@@ -8,7 +8,7 @@ import { getVendorOrder } from "../../api/vendor";
 import { useAuth } from "../../hooks/useAuth";
 import { usePublicData } from "../../hooks/usePublicData";
 import { formatPrice, routeEntityId } from "../../utils/catalog";
-import { orderTime } from "../../utils/orders";
+import { orderStatusLabels, orderTime } from "../../utils/orders";
 import OrderError from "../../components/order/OrderError";
 import OrderStatusBadge from "../../components/order/OrderStatusBadge";
 import OrderTimeline from "../../components/order/OrderTimeline";
@@ -33,18 +33,21 @@ export default function OrderDetailPage() {
   );
 }
 function Detail({ id }: { id: number }) {
+  const lastAction = useRef<{ target: OrderStatus; error?: string } | null>(
+    null,
+  );
   const load = useCallback(
     async (signal: AbortSignal) => {
       const order = await getVendorOrder(id, { signal });
       if (!order || order.id !== id)
         throw new Error("Chưa nhận được đơn hàng hợp lệ.");
-      return order;
+      // Chỉ thông báo kết quả khi đã đọc lại đơn, kể cả khi mất phản hồi PATCH.
+      return { order, action: lastAction.current };
     },
     [id],
   );
   const result = usePublicData(load);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
   const lock = useRef(false);
   const active = useRef(false);
   useEffect(() => {
@@ -57,23 +60,26 @@ function Detail({ id }: { id: number }) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    setMessage("");
     try {
       const updated = await run();
       if (!active.current) return;
       if (
         !updated ||
         updated.id !== id ||
-        updated.restaurant_id !== result.data?.restaurant_id ||
+        updated.restaurant_id !== result.data?.order.restaurant_id ||
         updated.status !== target
       )
         throw new Error("Chưa xác nhận được kết quả xử lý đơn.");
-      setMessage("Máy chủ đã ghi nhận thao tác. Đang đọc lại trạng thái đơn.");
+      lastAction.current = { target };
     } catch (error) {
       if (active.current)
-        setMessage(
-          `${errorMessage(error)} Đơn sẽ được đọc lại để kiểm tra trạng thái hiện tại.`,
-        );
+        lastAction.current = {
+          target,
+          error:
+            error instanceof ApiError
+              ? error.message
+              : "Chưa xác nhận được thao tác.",
+        };
     } finally {
       lock.current = false;
       if (active.current) {
@@ -91,8 +97,9 @@ function Detail({ id }: { id: number }) {
         listPath="/vendor/orders"
       />
     );
-  const order = result.data;
-  if (!order) return null;
+  if (!result.data) return null;
+  const { order, action } = result.data;
+  const warning = action && action.target !== order.status;
   return (
     <>
       <header className="order-detail-heading">
@@ -110,14 +117,21 @@ function Detail({ id }: { id: number }) {
         <button
           className="order-refresh"
           disabled={busy}
-          onClick={result.retry}
+          onClick={() => {
+            lastAction.current = null;
+            result.retry();
+          }}
         >
           Cập nhật trạng thái
         </button>
       </div>
-      {message && (
-        <p role="status" className="order-message">
-          {message}
+      {action && (
+        <p
+          role={warning ? "alert" : "status"}
+          className={warning ? "order-warning" : "order-message"}
+        >
+          {warning && `${action.error ?? "Trạng thái đã thay đổi."} `}
+          Đơn #{order.id} hiện ở trạng thái “{orderStatusLabels[order.status]}”.
         </p>
       )}
       <VendorOrderActions
