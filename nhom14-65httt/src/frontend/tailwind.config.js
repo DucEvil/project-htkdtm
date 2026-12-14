@@ -1,5 +1,5 @@
 /**
- * Tailwind chỉ dùng cho giao diện storefront (trang chủ khách hàng).
+ * Tailwind dùng cho trang chủ, khung điều hướng và giỏ hàng nhanh dùng chung.
  * - Tắt preflight để không reset CSS của các trang hiện có.
  * - `important: "#vv-storefront"` tăng độ ưu tiên của utility, chỉ áp dụng
  *   bên trong phần tử gốc storefront và thắng các quy tắc toàn cục trong styles.css.
@@ -9,6 +9,7 @@
 export default {
   content: [
     "./src/components/storefront/**/*.{ts,tsx}",
+    "./src/components/cart/CartDrawer.tsx",
     "./src/pages/HomePage.tsx",
   ],
   important: "#vv-storefront",
@@ -31,4 +32,3 @@ export default {
   },
   plugins: [],
 };
-

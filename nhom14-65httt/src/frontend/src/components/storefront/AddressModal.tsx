@@ -48,8 +48,8 @@ export default function AddressModal({ onClose }: { onClose: () => void }) {
             Giao đến đâu?
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Vị trí dùng để tìm quán phục vụ được trong bán kính 5 km và chỉ giữ
-            trong trang đang mở.
+            Vị trí dùng để tìm quán gần bạn và chỉ được giữ trong lần mở trang
+            này.
           </p>
         </div>
         <button

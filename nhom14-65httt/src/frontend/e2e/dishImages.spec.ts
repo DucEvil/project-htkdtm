@@ -52,6 +52,15 @@ test("ảnh minh họa local tải được, có nhãn và không cần dịch v
       fullPage: true,
     });
   }
+  await page.getByRole("button", { name: "Thêm vào giỏ" }).click();
+  await page.getByRole("button", { name: "Xem giỏ nhanh" }).click();
+  const drawer = page.getByRole("dialog", { name: "Giỏ hàng nhanh" });
+  await expect(
+    drawer.getByRole("img", { name: `Ảnh minh họa món ${dish.name}` }),
+  ).toHaveAttribute("src", imageUrl);
+  await drawer.getByRole("link", { name: "Xem giỏ và đặt hàng" }).click();
+  await expect(page).toHaveURL(/\/cart$/);
+  await expect(illustration).toHaveAttribute("src", imageUrl);
 });
 
 test("ảnh món từ API hiển thị trong tìm kiếm, thực đơn, chi tiết và có fallback", async ({

@@ -1,6 +1,13 @@
 # Frontend Vị Việt
 
-Đã có frontend auth F.8 theo thiết kế cấu trúc: đăng ký/đăng nhập, AuthContext/useAuth, API client, AppShell/Navbar/Footer và RoleGuard. F.12.1 có trang khẩu vị, F.12.2 có tìm món/quán và chọn vị trí gọi API backend; đã có giỏ/checkout/đơn customer, hồ sơ/thực đơn vendor. Đơn vendor và dashboard quán/admin chưa triển khai.
+Giao diện React/Vite dùng chung nhận diện Vị Việt với trang chủ. Khách hàng có thể tìm món, xem thực đơn, lưu khẩu vị, đặt món và theo dõi đơn. Chủ quán có trang hồ sơ, thực đơn, đơn hàng và thống kê. Quản trị viên có trang tổng quan, xét duyệt quán, quản lý danh mục, tài khoản và kiểm tra chất lượng dữ liệu.
+
+## Giao diện dùng chung
+
+- Màu thương hiệu khai báo trong `tailwind.config.js`. Các trang viết CSS thuần dùng biến `--vv-*` từ `src/components/storefront/storefront.css`. Kiểu dùng chung cho trang bên trong nằm ở `src/components/layout/pages.css`.
+- `AppShell` dùng `StorefrontShell` để giữ thanh đầu trang, vị trí giao hàng và giỏ nhanh. Tìm từ thanh đầu trang sẽ mở `/search?q=...`. Trang tìm kiếm dùng biểu mẫu riêng có lựa chọn bán kính.
+- `components/cart/CartDrawer.tsx` dùng chung cho trang chủ và các trang bên trong. Ảnh món theo dòng giỏ chỉ nằm trong bộ nhớ. Dữ liệu gửi khi đặt đơn giữ nguyên.
+- Kiểm tra giao diện ở 360 px và desktop bằng Playwright theo [hướng dẫn cài đặt](../../docs/HUONG_DAN_CAI_DAT.md). Dùng cơ sở dữ liệu riêng khi chạy bộ kiểm thử đăng ký tài khoản.
 
 ## API công khai đã chuẩn bị — F.11.1
 

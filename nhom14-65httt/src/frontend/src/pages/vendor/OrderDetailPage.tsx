@@ -1,3 +1,4 @@
+import { ReceiptText } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage } from "../../api/client";
 import type { OrderDetail, OrderStatus } from "../../types/order";
@@ -96,7 +97,9 @@ function Detail({ id }: { id: number }) {
     <>
       <header className="order-detail-heading">
         <div>
-          <span className="eyebrow">VỊ VIỆT · ĐƠN TẠI QUÁN</span>
+          <span className="eyebrow">
+            <ReceiptText size={15} aria-hidden /> VỊ VIỆT · ĐƠN TẠI QUÁN
+          </span>
           <h1>Đơn #{order.id}</h1>
           <p>Đặt lúc {orderTime(order.created_at)} · Giờ Việt Nam</p>
         </div>

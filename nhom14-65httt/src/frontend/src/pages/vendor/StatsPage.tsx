@@ -1,3 +1,4 @@
+import { ChartColumn } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { getVendorStats } from "../../api/vendor";
@@ -67,7 +68,9 @@ function Stats() {
       <Link className="insights-back" to="/vendor/dashboard">
         ← Tổng quan quán
       </Link>
-      <span className="eyebrow">VỊ VIỆT · THỐNG KÊ QUÁN</span>
+      <span className="eyebrow">
+        <ChartColumn size={15} aria-hidden /> VỊ VIỆT · THỐNG KÊ QUÁN
+      </span>
       <h1>Thống kê kinh doanh</h1>
       <p>
         Số liệu theo ngày giờ Việt Nam. Doanh thu chỉ tính đơn đã hoàn tất (thu

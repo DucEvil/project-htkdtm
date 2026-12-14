@@ -1,10 +1,20 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useLocation as useRouteLocation } from "react-router-dom";
+import {
+  useLayoutEffect,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  useNavigationType,
+  useLocation as useRouteLocation,
+} from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import StorefrontHeader from "./StorefrontHeader";
+import CartDrawer from "../cart/CartDrawer";
+import Footer from "../layout/Footer";
 import StorefrontFooter from "./StorefrontFooter";
 import AddressModal from "./AddressModal";
-import CartDrawer from "./CartDrawer";
 import { StorefrontContext } from "./storefrontState";
 import "./storefront.css";
 
@@ -13,6 +23,7 @@ export interface StorefrontShellProps {
   onQueryChange: (value: string) => void;
   onSearchSubmit: () => void;
   children: ReactNode;
+  innerPage?: boolean;
 }
 
 export default function StorefrontShell({
@@ -20,11 +31,18 @@ export default function StorefrontShell({
   onQueryChange,
   onSearchSubmit,
   children,
+  innerPage = false,
 }: StorefrontShellProps) {
   const { user } = useAuth();
   const route = useRouteLocation();
   const [addressOpen, setAddressOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (navigation === "PUSH" && !route.hash)
+      document.documentElement.scrollTop = 0;
+  }, [route.pathname, route.hash, navigation]);
 
   const sessionKey = `${route.key}-${user?.id ?? "guest"}`;
   useEffect(() => {
@@ -50,16 +68,26 @@ export default function StorefrontShell({
           Đến nội dung chính
         </a>
         <StorefrontHeader
+          innerPage={innerPage}
           query={query}
           onQueryChange={onQueryChange}
           onSearchSubmit={onSearchSubmit}
         />
-        <main id="main-content" tabIndex={-1} className="flex-1">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={innerPage ? "vv-page flex-1" : "flex-1"}
+        >
           {children}
         </main>
-        <StorefrontFooter />
+        {innerPage ? <Footer /> : <StorefrontFooter />}
         {addressOpen && <AddressModal onClose={() => setAddressOpen(false)} />}
-        {cartOpen && <CartDrawer onClose={() => setCartOpen(false)} />}
+        {cartOpen && (
+          <CartDrawer
+            innerPage={innerPage}
+            onClose={() => setCartOpen(false)}
+          />
+        )}
       </div>
     </StorefrontContext.Provider>
   );

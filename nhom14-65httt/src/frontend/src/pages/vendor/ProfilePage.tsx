@@ -1,3 +1,4 @@
+import { Store } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -226,7 +227,9 @@ function ProfileEditor() {
       <Link className="vendor-back" to="/vendor">
         ← Tài khoản chủ quán
       </Link>
-      <span className="eyebrow">CHĂM CHÚT QUÁN CỦA BẠN</span>
+      <span className="eyebrow">
+        <Store size={15} aria-hidden /> CHĂM CHÚT QUÁN CỦA BẠN
+      </span>
       <h1>Hồ sơ quán</h1>
       <p>Thông tin rõ ràng giúp khách hiểu quán và chọn bữa ăn phù hợp.</p>
       {stage === "loading" ? (

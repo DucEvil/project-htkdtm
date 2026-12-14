@@ -1,3 +1,4 @@
+import { Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import DishImage from "../../components/menu/DishImage";
@@ -70,7 +71,9 @@ function MenuList() {
       <Link className="vendor-menu-back" to="/vendor">
         ← Tài khoản chủ quán
       </Link>
-      <span className="eyebrow">MÓN NGON TỪ QUÁN CỦA BẠN</span>
+      <span className="eyebrow">
+        <Utensils size={15} aria-hidden /> MÓN NGON TỪ QUÁN CỦA BẠN
+      </span>
       <h1>Quản lý thực đơn</h1>
       <p>Tên, giá và nguyên liệu rõ ràng cho từng món đang phục vụ.</p>
       <div className="vendor-menu-toolbar">

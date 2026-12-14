@@ -1,3 +1,4 @@
+import { CircleCheck, ReceiptText, ShoppingBag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { createOrder, listOrders } from "../../api/orders";
@@ -171,7 +172,9 @@ function CheckoutContent({ userId }: { userId: number }) {
     return (
       <section className="checkout-page">
         <div className="checkout-receipt">
-          <span className="eyebrow">VỊ VIỆT · ĐƠN HÀNG</span>
+          <span className="eyebrow">
+            <CircleCheck size={16} aria-hidden /> VỊ VIỆT · ĐƠN HÀNG
+          </span>
           <h1>Đã ghi nhận đơn #{receipt.id}</h1>
           <p role="status">
             Đơn đã được máy chủ ghi nhận. Thanh toán khi nhận hàng.
@@ -228,7 +231,9 @@ function CheckoutContent({ userId }: { userId: number }) {
       <Link className="cart-inline-link" to="/cart">
         ← Kiểm tra giỏ hàng
       </Link>
-      <span className="eyebrow">XÁC NHẬN BỮA NGON</span>
+      <span className="eyebrow">
+        <ShoppingBag size={15} aria-hidden /> XÁC NHẬN BỮA NGON
+      </span>
       <h1 id="checkout-heading">Đặt hàng, thanh toán khi nhận</h1>
       <p>Kiểm tra món, địa chỉ và điểm giao trước khi gửi đơn tới quán.</p>
       {message && (
@@ -360,7 +365,9 @@ function CheckoutContent({ userId }: { userId: number }) {
           )}
         </div>
         <aside className="checkout-summary">
-          <h2>Đơn của bạn</h2>
+          <h2>
+            <ReceiptText size={20} aria-hidden /> Đơn của bạn
+          </h2>
           {pending ? (
             <ul>
               {pending.items.map((item) => (

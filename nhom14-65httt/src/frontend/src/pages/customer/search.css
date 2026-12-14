@@ -1,8 +1,8 @@
 .search-result-map {
   margin-top: 28px;
   padding: 24px;
-  background: #fffcf7;
-  border: 1px solid #c9d1c5;
+  background: var(--vv-white);
+  border: 1px solid var(--vv-line);
   border-radius: 24px;
   min-width: 0;
 }
@@ -23,10 +23,10 @@
   min-height: 48px;
 }
 .search-page {
-  --search-primary: var(--md-sys-color-primary, #315f47);
-  --search-outline: var(--md-sys-color-outline-variant, #c9d1c5);
+  --search-primary: var(--md-sys-color-primary);
+  --search-outline: var(--md-sys-color-outline-variant);
   font-family: var(--auth-font, "Segoe UI", sans-serif);
-  color: #243127;
+  color: var(--vv-navy);
   max-width: 1240px;
   margin: 28px auto 64px;
   padding: 0 28px;
@@ -43,8 +43,99 @@
   color: var(--search-primary);
 }
 .search-heading > p {
-  color: #5c695e;
+  color: var(--vv-muted);
   font-size: 14px;
+}
+.discovery-page .search-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--vv-navy);
+  color: white;
+  padding: 28px 40% 28px 32px;
+  border-radius: 20px;
+  margin-bottom: 24px;
+}
+.discovery-page .search-heading .eyebrow {
+  background: var(--vv-brand);
+}
+.discovery-page .search-heading h1 {
+  margin: 14px 0 8px;
+  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 800;
+}
+.discovery-page .search-heading h1 span {
+  color: var(--vv-brand);
+}
+.discovery-page .search-heading p {
+  color: #e2e8f0;
+  margin: 0;
+  line-height: 1.7;
+}
+.discovery-cover {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 42%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  mask-image: linear-gradient(to right, transparent, black 42%);
+}
+.discovery-caption {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  border-radius: 12px;
+  padding: 4px 8px;
+  background: rgb(15 29 58 / 76%);
+  font-size: 10px;
+  font-weight: 600;
+}
+.discovery-page .search-modes {
+  background: white;
+  border: 1px solid var(--vv-line);
+}
+.discovery-page .search-modes button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 18px;
+}
+.discovery-page .search-modes button[aria-pressed="true"] {
+  background: var(--vv-brand);
+  color: var(--vv-navy);
+}
+.discovery-page .search-empty {
+  background: white;
+  border: 1px solid var(--vv-line);
+  border-radius: 16px;
+}
+.search-empty > svg {
+  margin-bottom: 16px;
+  background: var(--vv-soft);
+  padding: 14px;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+.discovery-page .search-count {
+  font-weight: 700;
+  color: var(--vv-navy);
+}
+.discovery-page .search-empty h2 {
+  font-weight: 700;
+}
+.discovery-page .search-empty p {
+  margin-bottom: 0;
+}
+.search-page .search-location .location-privacy {
+  margin: 10px 0 18px;
+  line-height: 1.65;
+}
+.discovery-page .chosen-location {
+  background: var(--vv-soft);
+  border: 1px solid var(--vv-brand);
 }
 .search-layout {
   display: grid;
@@ -53,8 +144,8 @@
   align-items: start;
 }
 .search-location {
-  background: #edf3e8;
-  border: 1px solid #d5dfcd;
+  background: var(--vv-soft);
+  border: 1px solid var(--vv-line);
   border-radius: 24px;
   padding: 24px;
 }
@@ -65,7 +156,7 @@
 }
 .search-location p {
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .search-location .location-privacy {
   margin: 20px 0;
@@ -81,7 +172,7 @@
   color: var(--search-primary);
 }
 .search-page .button:hover {
-  background: #204c33;
+  background: var(--vv-navy);
   color: white;
 }
 .search-location .button {
@@ -104,11 +195,11 @@
   outline-offset: 4px;
 }
 .search-page input[aria-invalid="true"] {
-  border-color: #a82225;
+  border-color: var(--vv-error);
 }
 .manual-location {
   margin-top: 24px;
-  border-top: 1px solid #c9d5c3;
+  border-top: 1px solid var(--vv-line);
   padding-top: 10px;
 }
 .search-page summary {
@@ -136,7 +227,7 @@
 }
 .chosen-location span {
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .chosen-location button {
   min-height: 48px;
@@ -156,7 +247,7 @@
   grid-template-columns: minmax(0, 1fr) 140px auto;
   align-items: end;
   gap: 14px;
-  background: #fffcf7;
+  background: var(--vv-white);
   padding: 20px;
   border: 1px solid var(--search-outline);
   border-radius: 24px;
@@ -174,7 +265,7 @@
   padding: 4px;
   gap: 4px;
   border-radius: 999px;
-  background: #e9eee4;
+  background: var(--vv-page);
 }
 .search-modes button {
   background: none;
@@ -182,7 +273,7 @@
   padding: 12px 24px;
   min-height: 48px;
   border-radius: 999px;
-  color: #5c695e;
+  color: var(--vv-muted);
   font-size: 13px;
   font-weight: 600;
 }
@@ -196,7 +287,7 @@
 .search-count {
   font-size: 13px;
   margin: 0 0 20px;
-  color: #5c695e;
+  color: var(--vv-muted);
   overflow-wrap: anywhere;
 }
 .search-grid {
@@ -205,10 +296,12 @@
   gap: 18px;
 }
 .search-result-card {
-  border: 1px solid #d6ddcf;
-  border-radius: 24px;
-  padding: 24px;
-  background: #fffcf7;
+  border: 1px solid var(--vv-line);
+  border-radius: 16px;
+  padding: 16px;
+  min-width: 0;
+  box-shadow: var(--vv-shadow);
+  background: var(--vv-white);
   overflow-wrap: anywhere;
 }
 .result-top {
@@ -216,55 +309,80 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
   font-size: 12px;
+}
+.result-top span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.result-top svg {
+  color: #b46c00;
+}
+.restaurant-symbol {
+  border-radius: 14px;
+  padding: 14px;
+  width: fit-content;
+  background: var(--vv-soft);
+  margin-bottom: 18px;
 }
 .result-kind {
   color: var(--search-primary);
-  background: #e4eedf;
+  background: var(--vv-soft);
   padding: 5px 10px;
   border-radius: 999px;
 }
 .search-result-card h2 {
-  font-size: 20px;
+  font-size: 16px;
   letter-spacing: -0.5px;
   line-height: 1.5;
-  margin: 18px 0 6px;
+  margin: 10px 0 6px;
+}
+.search-result-card a {
+  text-decoration: none;
+}
+.search-result-card a:hover {
+  text-decoration: underline;
+}
+.search-result-card .result-open {
+  color: #067650;
+  font-weight: 600;
 }
 .search-result-card p {
   font-size: 12px;
 }
 .search-result-card .result-price {
-  font-size: 20px;
-  font-weight: 600;
-  margin: 6px 0 16px;
+  font-size: 17px;
+  font-weight: 800;
+  margin: 4px 0 8px;
   color: var(--search-primary);
 }
 .result-restaurant {
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .result-open {
-  color: #315f47;
+  color: var(--vv-navy);
 }
 .result-closed {
   color: #8b4a25;
 }
 .search-result-card details {
-  border-top: 1px solid #e1e6db;
-  margin-top: 18px;
+  border-top: 1px solid var(--vv-line);
+  margin-top: 8px;
 }
 .search-result-card details > p {
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .result-hours {
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .search-empty {
   border: 1px dashed var(--search-outline);
   border-radius: 24px;
   text-align: center;
   padding: 42px 24px;
-  background: #f4f5ee;
+  background: var(--vv-page);
 }
 .search-empty h2 {
   font-size: 21px;
@@ -273,11 +391,11 @@
 }
 .search-empty p {
   font-size: 13px;
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .search-page .search-error {
   font-size: 12px;
-  color: #a82225;
+  color: var(--vv-error);
 }
 .search-pagination {
   justify-content: space-between;
@@ -289,7 +407,7 @@
   border-radius: 999px;
   min-height: 48px;
   padding: 10px 18px;
-  background: #fffcf7;
+  background: var(--vv-white);
   color: var(--search-primary);
   font-size: 12px;
 }
@@ -299,12 +417,17 @@
 }
 .search-pagination span {
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .search-footnote {
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
   margin-top: 28px;
+}
+@media (min-width: 1120px) {
+  .search-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 @media (max-width: 1000px) {
   .search-form {
@@ -318,6 +441,24 @@
   }
 }
 @media (max-width: 750px) {
+  .discovery-page .search-heading {
+    padding: 20px;
+  }
+  .discovery-page .search-heading h1 {
+    max-width: 64%;
+    text-wrap: wrap;
+  }
+  .discovery-caption {
+    font-size: 9px;
+    right: 8px;
+  }
+  .discovery-page .search-heading p {
+    display: none;
+  }
+  .discovery-cover {
+    width: 45%;
+    mask-image: linear-gradient(to right, transparent, black 80%);
+  }
   .search-page {
     padding: 0 18px;
     margin-top: 18px;
@@ -338,7 +479,9 @@
   .search-form {
     grid-template-columns: 1fr;
   }
-  .search-result-card {
-    padding: 22px;
+}
+@media (min-width: 550px) and (max-width: 750px) {
+  .search-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

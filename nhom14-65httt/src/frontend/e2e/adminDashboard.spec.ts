@@ -101,6 +101,8 @@ test("total không hợp lệ không hiển thị số liệu giả", async ({ p
     route.fulfill({ json: { items: [], total: -1, offset: 0, limit: 1 } }),
   );
   await page.goto("/admin/dashboard");
-  await expect(page.getByRole("alert")).toHaveCount(4);
+  const cards = page.getByRole("article");
+  await expect(cards).toHaveCount(5);
+  await expect(cards.filter({ has: page.getByRole("alert") })).toHaveCount(5);
   await expect(page.locator(".admin-summary-count")).toHaveCount(0);
 });

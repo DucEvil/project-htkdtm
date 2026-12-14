@@ -3,14 +3,14 @@
   margin: 24px auto 72px;
   padding: 0 28px;
   font-family: var(--auth-font, "Segoe UI", sans-serif);
-  color: #243127;
+  color: var(--vv-navy);
 }
 .checkout-page > h1 {
   font-size: clamp(28px, 3vw, 40px);
   font-weight: 600;
 }
 .checkout-page > p {
-  color: #5c695e;
+  color: var(--vv-muted);
   font-size: 14px;
 }
 .checkout-layout {
@@ -27,8 +27,8 @@
 .checkout-panel,
 .checkout-receipt {
   padding: 32px;
-  border: 1px solid #c9d1c5;
-  background: #fffcf7;
+  border: 1px solid var(--vv-line);
+  background: var(--vv-white);
   border-radius: 28px;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -39,17 +39,17 @@
 }
 .checkout-form textarea {
   font: inherit;
-  color: #243127;
+  color: var(--vv-navy);
   width: 100%;
   min-height: 100px;
   padding: 14px;
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   background: #fff;
   border-radius: 12px;
   resize: vertical;
 }
 .checkout-page textarea[aria-invalid="true"] {
-  border-color: #a82225;
+  border-color: var(--vv-error);
 }
 .checkout-form p,
 .checkout-panel p {
@@ -70,12 +70,12 @@
   height: 20px;
   min-height: 20px;
   margin-top: 3px;
-  accent-color: #315f47;
+  accent-color: var(--vv-navy);
   flex-shrink: 0;
 }
 .checkout-page .button {
   border-radius: 999px;
-  background: #315f47;
+  background: var(--vv-navy);
   min-height: 48px;
   gap: 8px;
 }
@@ -84,7 +84,7 @@
   margin-left: 20px;
 }
 .checkout-summary {
-  background: #e8f0e2;
+  background: var(--vv-soft);
   padding: 28px;
   border-radius: 24px;
   overflow-wrap: anywhere;
@@ -96,6 +96,12 @@
   list-style: none;
   margin: 20px 0;
 }
+.checkout-summary h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 0;
+}
 .checkout-summary li,
 .checkout-receipt li {
   display: flex;
@@ -103,7 +109,7 @@
   align-items: baseline;
   gap: 20px;
   padding: 16px 0;
-  border-bottom: 1px solid #c9d1c5;
+  border-bottom: 1px solid var(--vv-line);
   font-size: 13px;
 }
 .checkout-summary strong,
@@ -112,30 +118,30 @@
 }
 .checkout-summary p {
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
   line-height: 1.9;
 }
 .checkout-page .checkout-total {
   font-size: 24px;
   font-weight: 600;
-  color: #315f47;
+  color: var(--vv-navy);
 }
 .checkout-error {
   padding: 14px 18px;
   border-radius: 12px;
   background: #fff0ee;
-  color: #a82225 !important;
+  color: var(--vv-error) !important;
   font-size: 13px !important;
 }
 .checkout-review-button {
   display: block;
   margin: 16px 0;
-  border: 1px solid #315f47;
+  border: 1px solid var(--vv-navy);
   background: transparent;
   border-radius: 999px;
   padding: 12px 20px;
   min-height: 48px;
-  color: #315f47;
+  color: var(--vv-navy);
   font-size: 12px;
 }
 .checkout-panel small {
@@ -147,7 +153,7 @@
   overflow-wrap: anywhere;
 }
 .checkout-page :focus-visible {
-  outline: 3px solid #315f47;
+  outline: 3px solid var(--vv-navy);
   outline-offset: 4px;
 }
 .checkout-receipt {

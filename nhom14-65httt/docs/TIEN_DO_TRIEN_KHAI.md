@@ -1,5 +1,13 @@
 # Tiến độ triển khai theo từng phần
 
+## Đồng bộ giao diện Vị Việt với trang chủ (14/12/2026)
+
+- Áp dụng màu vàng, xanh navy, phông Be Vietnam Pro và kiểu thẻ của trang chủ cho các màn hình React. Trang đăng nhập và đăng ký rút gọn phần giới thiệu trên điện thoại.
+- Khách hàng có thể tìm từ thanh đầu trang, chọn vị trí, mở ảnh để xem món, thêm món và xem ảnh trong giỏ. Trang chủ và các trang bên trong dùng chung giỏ nhanh. Đã điều chỉnh bố cục trang quán, chi tiết món, khẩu vị, đánh giá gợi ý, đặt hàng và theo dõi đơn.
+- Trang tài khoản hiển thị lối tắt theo vai trò. Các trang chủ quán và quản trị dùng chung kiểu điều hướng, biểu mẫu, bảng và thẻ số liệu. Giữ nguyên API, quyền truy cập và dữ liệu nghiệp vụ.
+- Đã kiểm tra trực tiếp giao diện trên trình duyệt từ 360 px đến desktop. 54 ca Playwright đạt trên Edge, dùng SQLite riêng cho đăng ký và đăng nhập, dùng phản hồi API kiểm soát cho các luồng nghiệp vụ. 417 ca Vitest đạt khi chạy tuần tự. TypeScript, bản dựng, ESLint và Prettier trên tệp đã sửa đều đạt.
+- Frontend Docker bật theo dõi thay đổi tệp mỗi 750 ms để nhận mã mới từ Windows. Đã thử thay đổi và khôi phục CSS, trình duyệt nhận cả hai lần mà không cần tải lại trang. Có thể đặt `CHOKIDAR_USEPOLLING=false` trong `.env` nếu hệ thống đã nhận sự kiện tệp ổn định.
+
 ## Docker, PostgreSQL và Apache Superset (14/12/2026)
 
 - Đã chạy PostgreSQL 16.15, FastAPI, React/Vite trên Node 24 và Apache Superset 6.1.0 bằng Docker Compose. Backend chạy Alembic trước khi mở API. Cả bốn dịch vụ đạt `healthy`. Tác vụ `superset-init` hoàn tất với mã 0. Xem [hướng dẫn chạy và kiểm tra](HUONG_DAN_CAI_DAT.md#docker-và-apache-superset).

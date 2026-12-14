@@ -1,10 +1,10 @@
 .vendor-menu-page {
-  --vendor-menu-primary: var(--md-sys-color-primary, #315f47);
+  --vendor-menu-primary: var(--md-sys-color-primary);
   max-width: 1180px;
   padding: 0 28px;
   margin: 24px auto 72px;
   font-family: var(--auth-font, "Segoe UI", sans-serif);
-  color: #243127;
+  color: var(--vv-navy);
 }
 .vendor-menu-page h1 {
   font-size: clamp(30px, 4vw, 44px);
@@ -12,7 +12,7 @@
   margin: 14px 0;
 }
 .vendor-menu-page > p {
-  color: #5c695e;
+  color: var(--vv-muted);
   font-size: 14px;
   line-height: 1.8;
 }
@@ -25,19 +25,19 @@
 .vendor-menu-page .button,
 .vendor-menu-dialog .button {
   border-radius: 999px;
-  background: #315f47;
+  background: var(--vv-navy);
   min-height: 48px;
 }
 .vendor-menu-dialog .button.secondary {
   background: transparent;
-  color: #315f47;
+  color: var(--vv-navy);
 }
 .vendor-menu-back {
   min-height: 48px;
   display: inline-flex;
   align-items: center;
   margin-bottom: 16px;
-  color: #315f47;
+  color: var(--vv-navy);
   font-size: 13px;
 }
 .vendor-menu-toolbar {
@@ -52,13 +52,13 @@
   align-items: center;
   min-height: 48px;
   font-size: 13px;
-  color: #315f47;
+  color: var(--vv-navy);
 }
 .vendor-menu-secondary,
 .vendor-menu-pagination button {
-  border: 1px solid #c9d1c5;
-  background: #fffcf7;
-  color: #315f47;
+  border: 1px solid var(--vv-line);
+  background: var(--vv-white);
+  color: var(--vv-navy);
   border-radius: 999px;
   min-height: 48px;
   padding: 10px 20px;
@@ -72,9 +72,9 @@
 .vendor-menu-card,
 .vendor-menu-panel {
   padding: 28px;
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   border-radius: 24px;
-  background: #fffcf7;
+  background: var(--vv-white);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -92,7 +92,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .vendor-selling {
   border-radius: 999px;
@@ -100,21 +100,21 @@
   font-size: 11px;
 }
 .vendor-selling.selling {
-  color: #315f47;
+  color: var(--vv-navy);
   background: #e5eedf;
 }
 .vendor-selling.stopped {
-  color: #5c695e;
+  color: var(--vv-muted);
   background: #eeeee6;
 }
 .vendor-menu-page .vendor-menu-price {
   font-size: 24px;
   font-weight: 600;
-  color: #315f47;
+  color: var(--vv-navy);
   margin: 16px 0;
 }
 .vendor-menu-card-actions {
-  border-top: 1px solid #e1e6db;
+  border-top: 1px solid var(--vv-line);
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -129,7 +129,7 @@
   align-items: center;
   min-height: 48px;
   font-size: 12px;
-  color: #315f47;
+  color: var(--vv-navy);
   background: none;
   border: 0;
   padding: 0;
@@ -153,11 +153,11 @@
 }
 .vendor-menu-page .vendor-menu-hint {
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
   line-height: 1.9;
 }
 .vendor-menu-error {
-  color: #a82225 !important;
+  color: var(--vv-error) !important;
   font-size: 12px !important;
   line-height: 1.8;
 }
@@ -177,11 +177,11 @@
 .vendor-menu-form input:not([type="checkbox"]):not([type="radio"]) {
   background: #fff;
   min-height: 52px;
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   border-radius: 12px;
 }
 .vendor-menu-form input[aria-invalid="true"] {
-  border-color: #a82225;
+  border-color: var(--vv-error);
 }
 .vendor-menu-flag {
   display: flex;
@@ -201,7 +201,7 @@
   padding: 0;
   margin: 2px 0 0;
   flex-shrink: 0;
-  accent-color: #315f47;
+  accent-color: var(--vv-navy);
 }
 .vendor-catalog legend {
   font-size: 20px;
@@ -220,15 +220,15 @@
   margin: 0;
   padding: 12px 14px;
   min-height: 48px;
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   border-radius: 12px;
   cursor: pointer;
   background: #fff;
   overflow-wrap: anywhere;
 }
 .vendor-catalog-options label:has(input:checked) {
-  background: #e5eedf;
-  border-color: #315f47;
+  background: var(--vv-soft);
+  border-color: var(--vv-brand-dark);
 }
 .vendor-catalog-options label:has(input:disabled) {
   opacity: 0.6;
@@ -244,7 +244,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #e5eedf;
+  background: var(--vv-soft);
   border-radius: 999px;
   padding: 4px 12px;
   font-size: 12px;
@@ -256,13 +256,13 @@
   min-height: 48px;
   border: 0;
   background: transparent;
-  color: #315f47;
+  color: var(--vv-navy);
   font-size: 20px;
 }
 .vendor-menu-recovery {
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   border-radius: 24px;
-  background: #f1f4e9;
+  background: var(--vv-page);
   padding: 28px;
 }
 .vendor-menu-recovery p {
@@ -273,12 +273,12 @@
   width: min(520px, calc(100% - 36px));
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   border-radius: 28px;
   padding: 32px;
-  background: #fffcf7;
+  background: var(--vv-white);
   font-family: var(--auth-font, "Segoe UI", sans-serif);
-  color: #243127;
+  color: var(--vv-navy);
 }
 .vendor-menu-dialog h2 {
   font-size: 24px;
@@ -287,7 +287,7 @@
 .vendor-menu-dialog p {
   font-size: 14px;
   line-height: 1.9;
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .vendor-menu-dialog > div {
   display: flex;
@@ -300,7 +300,7 @@
 }
 .vendor-menu-page :focus-visible,
 .vendor-menu-dialog :focus-visible {
-  outline: 3px solid #315f47;
+  outline: 3px solid var(--vv-navy);
   outline-offset: 4px;
 }
 @media (max-width: 1000px) {

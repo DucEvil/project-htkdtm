@@ -1,3 +1,4 @@
+import { Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { getPreference, savePreference } from "../../api/preferences";
@@ -143,7 +144,9 @@ function TasteEditor() {
   return (
     <section className="taste-page" aria-labelledby="taste-heading">
       <aside className="taste-intro">
-        <span className="eyebrow">VỊ RIÊNG CỦA BẠN</span>
+        <span className="eyebrow">
+          <Sparkles size={15} aria-hidden /> VỊ RIÊNG CỦA BẠN
+        </span>
         <h1 id="taste-heading">
           Mỗi người, <br />
           một <span>khẩu vị.</span>
@@ -156,8 +159,8 @@ function TasteEditor() {
           </p>
         </div>
         <p className="taste-disclaimer">
-          Thông tin được lưu để phục vụ gợi ý sau này. Tính năng gợi ý chưa được
-          tích hợp ở phiên bản hiện tại.
+          Vị Việt dùng khẩu vị đã lưu để gợi ý món trên trang chủ. Hãy kiểm tra
+          nguyên liệu với quán nếu bạn có dị ứng.
         </p>
         <Link to="/account">← Về tài khoản</Link>
       </aside>

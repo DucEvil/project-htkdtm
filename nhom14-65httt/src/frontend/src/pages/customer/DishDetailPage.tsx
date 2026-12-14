@@ -59,59 +59,70 @@ function DishContent({ id }: { id: number }) {
       <Link className="catalog-back" to={`/restaurants/${restaurant.id}`}>
         ← Thực đơn {restaurant.name}
       </Link>
-      <div className="catalog-detail-layout">
-        <article className="catalog-detail-card">
-          <DishImage src={item.image_url} name={item.name} />
-          <span className="eyebrow">
-            {unverifiedTaste
-              ? "THỰC ĐƠN TẠI QUÁN"
-              : `HƯƠNG VỊ TỪ ${canonical.region.toLocaleUpperCase("vi-VN")}`}
-          </span>
-          <h1>{item.name}</h1>
-          {item.data_notice && <p role="note">{item.data_notice}</p>}
-          <p className="catalog-price">{formatPrice(item.price)}</p>
-          <div className="catalog-tags">
-            {!unverifiedTaste && <span>{canonical.region}</span>}
-            {!unverifiedTaste && <span>{canonical.method}</span>}
-            <span>
+      <article className="catalog-detail-layout">
+        <div className="catalog-detail-card">
+          <div className="catalog-overview">
+            <DishImage src={item.image_url} name={item.name} />
+            <span className="eyebrow">
               {unverifiedTaste
-                ? "Chưa xác minh mức cay"
-                : (spiceLabels[canonical.spice_level] ?? "Chưa rõ mức cay")}
+                ? "THỰC ĐƠN TẠI QUÁN"
+                : `HƯƠNG VỊ TỪ ${canonical.region.toLocaleUpperCase("vi-VN")}`}
             </span>
+            <h1>{item.name}</h1>
+            {item.data_notice && <p role="note">{item.data_notice}</p>}
+            <p className="catalog-price">{formatPrice(item.price)}</p>
+            <div className="catalog-tags">
+              {!unverifiedTaste && <span>{canonical.region}</span>}
+              {!unverifiedTaste && <span>{canonical.method}</span>}
+              <span>
+                {unverifiedTaste
+                  ? "Chưa xác minh mức cay"
+                  : (spiceLabels[canonical.spice_level] ?? "Chưa rõ mức cay")}
+              </span>
+            </div>
           </div>
-          <IngredientInfo item={item} />
-          <section className="catalog-canonical">
-            <h2>Đặc trưng món chuẩn</h2>
-            <p className="catalog-muted">
-              Thông tin tham khảo của {canonical.name}, có thể khác cách chế
-              biến tại quán.
-            </p>
-            <p>
-              {canonical.ingredients.length
-                ? canonical.ingredients.join(", ")
-                : "Chưa có thông tin nguyên liệu tham khảo."}
-            </p>
-            {canonical.labels.length > 0 && (
-              <div className="catalog-tags">
-                {canonical.labels.map((label) => (
-                  <span key={label}>{label}</span>
-                ))}
-              </div>
-            )}
-          </section>
-        </article>
-        <aside className="catalog-restaurant-card">
-          <span className="eyebrow">ĐƯỢC CHẾ BIẾN TẠI</span>
-          <h2>
-            <Link to={`/restaurants/${restaurant.id}`}>{restaurant.name}</Link>
-          </h2>
-          <RestaurantInfo restaurant={restaurant} />
-          <Link className="button" to={`/restaurants/${restaurant.id}`}>
-            Xem thực đơn quán
-          </Link>
+          <div className="catalog-more">
+            <IngredientInfo item={item} />
+            <section className="catalog-canonical">
+              <h2>Đặc trưng món chuẩn</h2>
+              <p className="catalog-muted">
+                Thông tin tham khảo của {canonical.name}, có thể khác cách chế
+                biến tại quán.
+              </p>
+              <p>
+                {canonical.ingredients.length
+                  ? canonical.ingredients.join(", ")
+                  : "Chưa có thông tin nguyên liệu tham khảo."}
+              </p>
+              {canonical.labels.length > 0 && (
+                <div className="catalog-tags">
+                  {canonical.labels.map((label) => (
+                    <span key={label}>{label}</span>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+        <div className="catalog-side">
           <AddToCart item={item} restaurant={restaurant} />
-        </aside>
-      </div>
+          <aside className="catalog-restaurant-card">
+            <span className="eyebrow">ĐƯỢC CHẾ BIẾN TẠI</span>
+            <h2>
+              <Link to={`/restaurants/${restaurant.id}`}>
+                {restaurant.name}
+              </Link>
+            </h2>
+            <RestaurantInfo restaurant={restaurant} />
+            <Link
+              className="button secondary"
+              to={`/restaurants/${restaurant.id}`}
+            >
+              Xem thực đơn quán
+            </Link>
+          </aside>
+        </div>
+      </article>
     </>
   );
 }

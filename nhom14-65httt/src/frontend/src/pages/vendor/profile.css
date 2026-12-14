@@ -1,17 +1,17 @@
 .vendor-profile-page {
-  --vendor-primary: var(--md-sys-color-primary, #315f47);
+  --vendor-primary: var(--md-sys-color-primary);
   max-width: 1180px;
   margin: 24px auto 72px;
   padding: 0 28px;
   font-family: var(--auth-font, "Segoe UI", sans-serif);
-  color: #243127;
+  color: var(--vv-navy);
 }
 .vendor-back {
   display: inline-flex;
   align-items: center;
   min-height: 48px;
   margin-bottom: 16px;
-  color: #315f47;
+  color: var(--vv-navy);
   font-size: 13px;
 }
 .vendor-profile-page h1 {
@@ -21,7 +21,7 @@
 }
 .vendor-profile-page > p {
   font-size: 14px;
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .vendor-profile-layout {
   display: grid;
@@ -38,22 +38,22 @@
 }
 .vendor-profile-status {
   padding: 28px;
-  background: #e8f0e2;
+  background: var(--vv-soft);
   border-radius: 24px;
   overflow-wrap: anywhere;
 }
 .vendor-profile-status > p {
   font-size: 13px;
   line-height: 1.9;
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .vendor-profile-status .vendor-profile-availability {
-  color: #315f47;
+  color: var(--vv-navy);
   font-weight: 600;
 }
 .vendor-profile-card {
-  border: 1px solid #c9d1c5;
-  background: #fffcf7;
+  border: 1px solid var(--vv-line);
+  background: var(--vv-white);
   border-radius: 28px;
   padding: 32px;
   min-width: 0;
@@ -64,12 +64,12 @@
 .vendor-profile-card input:not([type="checkbox"]),
 .vendor-profile-card textarea {
   min-height: 52px;
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   background: #fff;
   border-radius: 12px;
   font: inherit;
   font-size: 14px;
-  color: #243127;
+  color: var(--vv-navy);
   width: 100%;
   padding: 12px;
 }
@@ -94,12 +94,12 @@
 .vendor-profile-hours {
   font-size: 12px;
   line-height: 1.8;
-  color: #5c695e;
+  color: var(--vv-muted);
   margin-top: 20px;
 }
 .vendor-profile-page .vendor-profile-note:last-child {
   padding-top: 16px;
-  border-top: 1px solid #c9d5c3;
+  border-top: 1px solid var(--vv-line);
 }
 .vendor-profile-page .button {
   border-radius: 999px;
@@ -109,11 +109,11 @@
 }
 .vendor-profile-page input[aria-invalid="true"],
 .vendor-profile-page textarea[aria-invalid="true"] {
-  border-color: #a82225;
+  border-color: var(--vv-error);
 }
 .vendor-profile-error {
   font-size: 12px;
-  color: #a82225;
+  color: var(--vv-error);
   line-height: 1.8;
 }
 .vendor-profile-success {
@@ -136,34 +136,34 @@
   min-height: 20px;
   margin: 0;
   flex-shrink: 0;
-  accent-color: #315f47;
+  accent-color: var(--vv-navy);
 }
 .vendor-receiving:has(input:disabled) {
   opacity: 0.65;
   cursor: default;
 }
 .vendor-check-status {
-  border: 1px solid #315f47;
+  border: 1px solid var(--vv-navy);
   background: transparent;
   border-radius: 999px;
   padding: 12px 18px;
   min-height: 48px;
   font-size: 12px;
-  color: #315f47;
+  color: var(--vv-navy);
   margin: 12px 0;
 }
 .vendor-profile-recovery {
   padding: 20px;
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   border-radius: 16px;
-  background: #f1f4e9;
+  background: var(--vv-page);
 }
 .vendor-profile-recovery p {
   font-size: 13px;
   line-height: 1.8;
 }
 .vendor-profile-page :focus-visible {
-  outline: 3px solid #315f47;
+  outline: 3px solid var(--vv-navy);
   outline-offset: 4px;
 }
 @media (max-width: 850px) {

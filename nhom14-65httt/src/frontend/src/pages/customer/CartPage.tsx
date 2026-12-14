@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ShoppingBag, ArrowRight } from "lucide-react";
 import { useCart } from "../../hooks/useCart";
 import CartItem from "../../components/cart/CartItem";
 import { formatPrice } from "../../utils/catalog";
@@ -8,7 +9,9 @@ export default function CartPage() {
   const restaurant = cart.items[0];
   return (
     <section className="cart-page" aria-labelledby="cart-heading">
-      <span className="eyebrow">BỮA NGON BẠN ĐÃ CHỌN</span>
+      <span className="eyebrow">
+        <ShoppingBag size={15} aria-hidden /> BỮA NGON BẠN ĐÃ CHỌN
+      </span>
       <h1 id="cart-heading">Giỏ hàng của bạn</h1>
       {cart.error && (
         <p className="cart-error" role="alert">
@@ -22,6 +25,7 @@ export default function CartPage() {
       )}
       {!restaurant ? (
         <div className="cart-empty">
+          <ShoppingBag size={70} aria-hidden className="empty-icon" />
           <h2>Giỏ hàng đang trống</h2>
           <p>Khám phá một món ngon và thêm vào giỏ nhé.</p>
           <Link className="button" to="/search">
@@ -72,7 +76,7 @@ export default function CartPage() {
                 cần được kiểm tra lại khi đặt đơn.
               </p>
               <Link className="button" to="/checkout">
-                Tiếp tục đặt hàng
+                Tiếp tục đặt hàng <ArrowRight size={18} aria-hidden />
               </Link>
             </aside>
           </div>

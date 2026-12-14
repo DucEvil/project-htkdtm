@@ -2,6 +2,7 @@ export interface CartProduct {
   menu_item_id: number;
   restaurant_id: number;
   restaurant_name: string;
+  image_url?: string | null;
   name: string;
   price: number;
 }

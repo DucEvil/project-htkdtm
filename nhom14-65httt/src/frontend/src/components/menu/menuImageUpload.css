@@ -1,9 +1,9 @@
 .menu-image-upload {
   margin: 16px 0 24px;
   padding: 18px;
-  border: 1px solid #cad5c6;
+  border: 1px solid var(--vv-line);
   border-radius: 20px;
-  background: #f0f4e9;
+  background: var(--vv-page);
   min-width: 0;
 }
 .menu-image-upload p {
@@ -20,12 +20,12 @@
   min-width: 0;
   min-height: 48px;
   padding: 8px;
-  background: #fffdf5;
-  border: 1px solid #56725e;
+  background: var(--vv-white);
+  border: 1px solid var(--vv-muted);
   border-radius: 16px;
 }
 .menu-file-control:focus-within {
-  outline: 3px solid #244b38;
+  outline: 3px solid var(--vv-navy);
   outline-offset: 3px;
 }
 .menu-file-control[aria-disabled="true"] {
@@ -54,9 +54,9 @@
   min-height: 48px;
   font: inherit;
   border-radius: 12px;
-  border: 1px solid #56725e;
-  background: #fffdf5;
-  color: #244b38;
+  border: 1px solid var(--vv-muted);
+  background: var(--vv-white);
+  color: var(--vv-navy);
   padding: 8px 14px;
 }
 .menu-upload-preview img {
@@ -66,7 +66,7 @@
   object-fit: contain;
   border-radius: 16px;
   margin-top: 16px;
-  background: #fffdf5;
+  background: var(--vv-white);
 }
 .menu-upload-actions {
   display: flex;

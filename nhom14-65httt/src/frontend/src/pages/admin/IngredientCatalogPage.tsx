@@ -1,3 +1,4 @@
+import { Carrot } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -127,7 +128,9 @@ function Catalog() {
       <Link className="admin-restaurants-back" to="/admin">
         ← Tài khoản quản trị
       </Link>
-      <span className="eyebrow">VỊ VIỆT · DANH MỤC</span>
+      <span className="eyebrow">
+        <Carrot size={15} aria-hidden /> VỊ VIỆT · DANH MỤC
+      </span>
       <h1>Danh mục nguyên liệu</h1>
       <p>
         Chuẩn bị nguyên liệu dùng chung để chủ quán khai báo thành phần thực tế

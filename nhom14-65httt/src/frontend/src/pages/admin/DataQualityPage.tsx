@@ -1,6 +1,11 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
-import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
+import {
+  ChartColumn,
+  CircleAlert,
+  CircleCheck,
+  TriangleAlert,
+} from "lucide-react";
 import { getAdminDataQuality } from "../../api/admin";
 import { errorMessage } from "../../api/client";
 import StatTile from "../../components/charts/StatTile";
@@ -65,7 +70,9 @@ function Quality() {
       <Link className="insights-back" to="/admin/dashboard">
         ← Tổng quan quản trị
       </Link>
-      <span className="eyebrow">VỊ VIỆT · CHẤT LƯỢNG DỮ LIỆU BI</span>
+      <span className="eyebrow">
+        <ChartColumn size={15} aria-hidden /> VỊ VIỆT · CHẤT LƯỢNG DỮ LIỆU BI
+      </span>
       <h1>Chất lượng dữ liệu và KPI</h1>
       <p>
         Đối soát dữ liệu giao dịch với các view BI mà Power BI dùng, kiểm tra
