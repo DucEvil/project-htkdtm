@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AwareDatetime, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL
 
@@ -72,6 +72,7 @@ class Settings(BaseSettings):
 
     # AI
     RECOMMENDATION_ALGORITHM_VERSION: str = "content_v1"
+    EVALUATION_CUTOFF: AwareDatetime | None = None
 
     @property
     def database_url(self) -> str:

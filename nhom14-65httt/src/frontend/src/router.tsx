@@ -7,6 +7,7 @@ import AccountPage from "./pages/AccountPage";
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
 import PreferencePage from "./pages/customer/PreferencePage";
+import EvaluationPage from "./pages/customer/EvaluationPage";
 import SearchPage from "./pages/customer/SearchPage";
 import RestaurantPage from "./pages/customer/RestaurantPage";
 import DishDetailPage from "./pages/customer/DishDetailPage";
@@ -79,6 +80,7 @@ export default function AppRouter() {
               <Route path="orders" element={<OrderListPage />} />
               <Route path="orders/:id" element={<OrderDetailPage />} />
               <Route path="onboarding/taste" element={<PreferencePage />} />
+              <Route path="evaluation" element={<EvaluationPage />} />
             </Route>
             <Route element={<RoleGuard roles={["admin"]} />}>
               <Route path="admin" element={<AccountPage />} />

@@ -8,15 +8,13 @@ Chạy từ thư mục src/backend:
 
 from __future__ import annotations
 
+import argparse
 import json
 import random
 import statistics
 import sys
 import time
 from pathlib import Path
-
-if hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
@@ -189,7 +187,7 @@ def percentile_95(values: list[float]) -> float:
     return ordered[idx]
 
 
-def main() -> None:
+def run_synthetic() -> None:
     pool = build_candidate_pool()
     profiles = build_test_profiles(30)
     scorer = RecommendationScorer()
@@ -231,10 +229,9 @@ def main() -> None:
         # Baseline
         top_base = BaselineRecommender.recommend(flat, top_k=5).items
 
-        if top_content:
+        if len(top_content) == len(top_base) == 5:
             rel_content = sum(1 for it in top_content if is_relevant(it, prof))
             content_p5_list.append(rel_content / 5.0)
-        if top_base:
             rel_base = sum(1 for it in top_base if is_relevant(it, prof))
             baseline_p5_list.append(rel_base / 5.0)
 
@@ -245,12 +242,13 @@ def main() -> None:
     p95_ms = percentile_95(latencies_ms)
 
     print("=" * 60)
-    print("BÁO CÁO BENCHMARK GỢI Ý MÓN ĂN (30 HỒ SƠ TEST)")
+    print("MÔ PHỎNG OFFLINE · NHÃN THEO QUY TẮC · KHÔNG DÙNG ĐỂ NGHIỆM THU")
+    print(f"Hồ sơ đủ 5 món       : {len(content_p5_list)}/{len(profiles)}")
     print("=" * 60)
     print(f"Candidate pool        : {len(pool)} món ăn từ 20 quán")
     print(f"content_v1 Precision@5: {avg_content_p5:.4f} (Mục tiêu >= 0.60)")
     print(f"Baseline   Precision@5: {avg_base_p5:.4f}")
-    print(f"Chênh lệch Precision@5: +{diff_p5:.4f} (Mục tiêu >= +0.05)")
+    print(f"Chênh lệch Precision@5: {diff_p5:+.4f} (Mục tiêu >= +0.05)")
     print(f"Rò rỉ dị ứng          : {allergen_leaks} món")
     print(f"Độ trễ p50            : {p50_ms:.2f} ms")
     print(f"Độ trễ p95            : {p95_ms:.2f} ms (Mục tiêu < 2000 ms)")
@@ -260,7 +258,25 @@ def main() -> None:
     assert diff_p5 >= 0.05, f"Chênh lệch so với baseline chưa đạt >= 0.05: {diff_p5}"
     assert allergen_leaks == 0, f"Phát hiện rò rỉ dị ứng: {allergen_leaks}"
     assert p95_ms < 2000.0, f"Độ trễ p95 vượt 2000 ms: {p95_ms}"
-    print("TẤT CẢ NGƯỠNG NGHIỆM THU ĐỀU ĐẠT!")
+    print("Đã qua kiểm tra mô phỏng offline.")
+
+
+def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description="So sánh gợi ý và đối chứng.")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--blind", action="store_true", help="Phiếu thật của đợt đã cấu hình")
+    modes.add_argument("--preview", action="store_true", help="Chỉ phiếu chạy thử")
+    args = parser.parse_args()
+    if not (args.blind or args.preview):
+        run_synthetic()
+        return
+    from app.ai.evaluation_report import blind_report
+    from app.database import SessionLocal
+
+    with SessionLocal() as db:
+        print(json.dumps(blind_report(db, preview=args.preview), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

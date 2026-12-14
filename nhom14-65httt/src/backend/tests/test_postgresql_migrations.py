@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 import app.database as app_database
 from alembic import command
+from app.ai.evaluation_models import BlindEvaluation  # noqa: F401
 from app.config import settings
 from app.database import Base
 from app.main import app
@@ -48,6 +49,7 @@ pytestmark = [
 
 EXPECTED_OLTP_TABLES = frozenset(
     {
+        "blind_evaluations",
         "users",
         "preferences",
         "restaurants",
@@ -65,7 +67,7 @@ EXPECTED_OLTP_TABLES = frozenset(
         "interaction_events",
     }
 )
-EXPECTED_HEAD_REVISION = "005"
+EXPECTED_HEAD_REVISION = "006"
 EXPECTED_REVISION_003_VIEWS = frozenset(
     {
         "fact_order_item",
@@ -568,7 +570,7 @@ def test_downgrade_base_and_reupgrade_round_trip_on_postgresql(
     with Session(postgres_migrated_db.engine) as session:
         _insert_representative_records(session)
 
-    # Step 1: Downgrade 005 -> 003 restores the three original views.
+    # Step 1: Downgrade head -> 003 restores the three original views.
     run_alembic_on_postgres_test_db(
         postgres_migrated_db,
         lambda cfg: command.downgrade(cfg, "003"),
@@ -603,7 +605,7 @@ def test_downgrade_base_and_reupgrade_round_trip_on_postgresql(
     assert version_rows == 0
     assert remaining_sequences == []
 
-    # Step 3: Re-upgrade to head restores all 15 OLTP tables and 8 queryable BI views.
+    # Step 3: Re-upgrade to head restores all tables and 8 queryable BI views.
     run_alembic_on_postgres_test_db(
         postgres_migrated_db,
         lambda cfg: command.upgrade(cfg, "head"),

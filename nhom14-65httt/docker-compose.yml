@@ -1,3 +1,7 @@
+x-superset: &superset
+  profiles: ["bi"]
+  image: viviet-superset:6.1.0
+
 services:
   db:
     image: postgres:16-alpine
@@ -10,7 +14,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-viviet} -d ${POSTGRES_DB:-viviet}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -29,20 +33,20 @@ services:
       DATA_DIR: /data
       DATABASE_URL: ""
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
     volumes:
       - ./src/backend:/app
       - ./src/database:/data
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    command: ["sh", "-ec", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"]
     healthcheck:
       test:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3).close()"
       interval: 10s
       timeout: 5s
       retries: 5
@@ -54,7 +58,7 @@ services:
       - VITE_API_BASE_URL=/api/v1
       - API_PROXY_TARGET=http://backend:8000
     ports:
-      - "5173:5173"
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
     depends_on:
       backend:
         condition: service_healthy
@@ -62,6 +66,55 @@ services:
       - ./src/frontend:/app
       - /app/node_modules
     command: npm run dev -- --host 0.0.0.0
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/health').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  superset-init:
+    <<: *superset
+    build: ./src/database/superset
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-viviet}
+      POSTGRES_USER: ${POSTGRES_USER:-viviet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    secrets: [superset_key, superset_metadata, superset_reader, superset_admin]
+    command: ["python", "/app/viviet/bootstrap.py"]
+    healthcheck:
+      disable: true
+
+  superset:
+    <<: *superset
+    pull_policy: never
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${SUPERSET_PORT:-8088}:8088"
+    secrets: [superset_key, superset_metadata]
+    environment:
+      SERVER_WORKER_AMOUNT: "2"
+      SUPERSET_LOAD_EXAMPLES: "no"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8088/health', timeout=4).close()"]
+      interval: 10s
+      timeout: 6s
+      retries: 10
+      start_period: 30s
+
+secrets:
+  superset_key:
+    file: ./.runtime/superset/key
+  superset_metadata:
+    file: ./.runtime/superset/metadata
+  superset_reader:
+    file: ./.runtime/superset/reader
+  superset_admin:
+    file: ./.runtime/superset/admin
 
 volumes:
   pgdata:

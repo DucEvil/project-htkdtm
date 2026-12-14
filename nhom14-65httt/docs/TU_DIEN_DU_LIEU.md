@@ -1,6 +1,24 @@
 # Từ điển dữ liệu Vị Việt
 
-Phạm vi: 15 bảng OLTP của models F.5 và [migration `001`](../src/backend/alembic/versions/001_initial_schema.py), tương ứng bước F.7 của [thiết kế](THIET_KE_CAU_TRUC.md). [ERD](ERD.md) trình bày quan hệ, lực lượng và danh mục đầy đủ 24 FK cùng quy tắc xóa. Chưa có bảng fact, BI view, Session hoặc đánh giá mù. Bảng kỹ thuật `alembic_version` do Alembic quản lý, không phải thực thể nghiệp vụ.
+Tài liệu mô tả 15 bảng của revision `001` cùng phiếu đánh giá mù bổ sung ở revision `006`. Xem [ERD](ERD.md) và [các view BI](../src/database/bi/README.md). Bảng kỹ thuật `alembic_version` do Alembic quản lý.
+
+## blind_evaluations
+
+Mỗi dòng lưu một lượt yêu cầu đánh giá của khách hàng. Không lưu tọa độ trong phiếu. Bảng không có mặc định phía DB. Chỉ `ratings` và `submitted_at` cho phép NULL.
+
+| Cột | Kiểu | Ý nghĩa |
+| :--- | :--- | :--- |
+| id | UUID | PK do ORM cấp UUID v4 |
+| user_id | INTEGER | FK tới users.id, ON DELETE CASCADE, index ix_blind_evaluations_user_id |
+| version | VARCHAR(80) | Phiên bản cặp thuật toán |
+| cutoff | TIMESTAMPTZ | Mốc khóa lịch sử trước thử nghiệm |
+| created_at | TIMESTAMPTZ | Lúc tạo phiếu |
+| submitted_at | TIMESTAMPTZ | Thời điểm nộp lần đầu |
+| is_simulated | BOOLEAN | Phiếu chạy thử hoặc tài khoản mô phỏng |
+| has_history | BOOLEAN | Khách có đơn thật hoàn tất trước mốc |
+| fallback | BOOLEAN | Không có đơn thật đủ điều kiện cho các món ứng viên |
+| content_ids, baseline_ids | JSON | Hai mảng mã món bán, theo thứ hạng gốc, tối đa 5 mã mỗi mảng |
+| ratings | JSON | Ánh xạ từ mã món dạng chuỗi sang giá trị boolean phù hợp. API kiểm tra đúng tập mã, không lặp |
 
 ## Quy ước
 

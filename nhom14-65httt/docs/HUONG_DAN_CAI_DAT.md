@@ -1,6 +1,8 @@
 # Cài đặt và tạo cơ sở dữ liệu Vị Việt
 
-Hướng dẫn khởi chạy backend có `/health`, OpenAPI, API auth/quán/thực đơn/danh mục/tìm kiếm/đơn COD/đánh giá/khẩu vị/tracking và frontend auth, khẩu vị, tìm kiếm theo vị trí, giao dịch customer, hồ sơ/thực đơn vendor. Đã có migration `001` tạo 15 bảng OLTP; chưa có seed, dashboard hoặc giao diện xử lý đơn vendor/admin.
+Hướng dẫn chạy FastAPI, React và cơ sở dữ liệu Vị Việt. Migration `006` gồm 16 bảng và 8 view BI. Xem [hướng dẫn đánh giá mù](../src/backend/README.md#đánh-giá-mù-gợi-ý) để chạy thử hoặc cấu hình đợt đánh giá.
+
+Nếu chạy bằng Docker, xem [cách khởi động kèm Superset](#docker-và-apache-superset) để tạo cấu hình tự động. Phần dưới hướng dẫn thiết lập thủ công.
 
 ## Cấu hình khóa JWT
 
@@ -115,7 +117,41 @@ docker compose exec -T db pg_isready
   - `docker compose down`: dừng và xóa container/network, **giữ nguyên** volume `pgdata` và dữ liệu database.
   - `docker compose down -v`: xóa cả volume được khai báo; **cảnh báo: lệnh này có thể xóa toàn bộ dữ liệu database** trong `pgdata`.
 
-### Khởi chạy toàn bộ stack, healthcheck và readiness
+### Docker và Apache Superset
+
+Cần Docker Compose v2 trở lên chạy Linux containers và Python 3.11+ trên máy. Từ thư mục `nhom14-65httt`, chạy lần đầu hoặc sau khi cập nhật mã nguồn.
+
+```powershell
+python scripts/setup_docker.py
+docker compose --profile bi up -d --build --wait --wait-timeout 240
+docker compose --profile bi ps -a
+```
+
+Script tạo `.env` từ mẫu và sinh mật khẩu PostgreSQL cùng khóa JWT nếu chưa có file. Nếu đã có `.env`, kiểm tra `POSTGRES_PASSWORD` và `SECRET_KEY` trước khi chạy. Script giữ nguyên file cũ và các khóa đã tạo. Lệnh tương đương với GNU Make là `make dev-bi`.
+
+| Dịch vụ | Địa chỉ mặc định | Biến cổng trên máy |
+| --- | --- | --- |
+| Giao diện | http://127.0.0.1:5173 | FRONTEND_PORT |
+| FastAPI | http://127.0.0.1:8000/docs | BACKEND_PORT |
+| PostgreSQL 16 | 127.0.0.1:5432 | POSTGRES_PORT |
+| Apache Superset | http://127.0.0.1:8088/superset/dashboard/vi-viet/ | SUPERSET_PORT |
+
+Nếu bản chạy trực tiếp đang dùng 5173 và 8000, đặt `FRONTEND_PORT=5174` và `BACKEND_PORT=8001` trong `.env` trước khi chạy Compose. Các cổng công bố chỉ lắng nghe trên máy cục bộ. Giao diện Docker gọi API cùng nguồn qua proxy. Compose đặt `DATABASE_URL` rỗng trong backend để dùng PostgreSQL ở `db:5432`. Bản chạy trực tiếp có thể tiếp tục dùng SQLite. Hai DB độc lập, không có đồng bộ tự động.
+
+**Đăng nhập Superset** bằng tên `admin`. Mật khẩu ban đầu ở `.runtime/superset/admin`. Trong PowerShell có thể sao chép bằng `Get-Content -Raw .runtime/superset/admin | Set-Clipboard`. Nếu đã đổi mật khẩu trong Superset, dùng mật khẩu đã đổi. Tài khoản này tách biệt với tài khoản quản trị Vị Việt.
+
+**Giữ lại** `.env`, toàn bộ thư mục `.runtime/superset/` và volume `pgdata`. Không đưa mật khẩu hoặc các file này vào Git. Khóa `key` dùng để mã hóa thông tin kết nối trong Superset. Khi chuyển máy, cần sao lưu cả khóa và database. Tạo lại file mật khẩu không thay đổi mật khẩu đã lưu trong PostgreSQL hay Superset.
+
+**Kiểm tra sau khi chạy**
+
+- Bốn dịch vụ `db`, `backend`, `frontend`, `superset` cần đạt `healthy`. Tác vụ `superset-init` hoàn tất với `Exited (0)` sau khi tạo database metadata `vv_superset`, quyền, tài khoản, datasets và dashboard. Xem lỗi bằng `docker compose --profile bi logs --tail 50 superset-init superset`.
+- Mở dashboard **Vị Việt · Tổng quan quán và đơn hàng**. Tài khoản `vv_reader` chỉ được cấp SELECT trên 8 [view BI](../src/database/bi/README.md). Dataset ảo `viviet_catalog` ghép `dim_restaurant` với `dim_dish`. Thống kê danh mục gồm nguồn mô phỏng. Đơn hợp lệ loại đơn hủy/từ chối. Doanh thu chỉ lấy đơn hoàn tất. Hai chỉ tiêu giao dịch đều loại đơn mô phỏng.
+- Khi chưa có dữ liệu, các chỉ số có thể bằng 0. Cần nhập quán và thực đơn vào PostgreSQL để xem phân tích. Compose không tự nạp dữ liệu hoặc sửa dashboard đã có cùng slug.
+- Kiểm tra tích hợp bằng `bash scripts/smoke_compose.sh` và `docker compose exec backend python -m app.etl.run_etl`. Kiểm tra Superset bằng `curl --max-time 10 http://127.0.0.1:8088/health` rồi đăng nhập để xác nhận biểu đồ truy vấn được dữ liệu.
+
+Dừng bằng `docker compose --profile bi stop`. Mở lại bằng `docker compose --profile bi up -d --wait --wait-timeout 240`. Dùng `docker compose --profile bi down` để gỡ container mà vẫn giữ volume. Tránh `down -v` khi cần giữ dữ liệu. Cấu hình này dành cho phát triển và demo trên máy cá nhân.
+
+### Khởi chạy riêng ứng dụng và PostgreSQL
 
 Từ thư mục nhóm `nhom14-65httt/`, sau khi đã cấu hình `.env` hợp lệ:
 
@@ -125,7 +161,7 @@ docker compose up --build
 
 Đặc điểm môi trường Docker phát triển hiện tại (chưa phải cấu hình production-ready):
 
-- **Thứ tự khởi động và healthcheck:** PostgreSQL 16 (`db`, healthcheck `pg_isready`) → `backend` (chờ `db` healthy, có Docker healthcheck gọi `GET /health`) → `frontend` (chờ `backend` healthy qua `depends_on.backend.condition: service_healthy`). Container `unhealthy` không tự động restart vì không khai báo `restart` policy.
+- Compose chờ PostgreSQL sẵn sàng qua `pg_isready`, chạy Alembic rồi khởi động backend. Sau khi `GET /ready` thành công, frontend khởi động và kiểm tra `/health` qua proxy. Profile `bi` còn chạy tác vụ khởi tạo trước khi mở Superset.
 - **Quyền runtime và bind mount:** `backend` chạy bằng non-root user `appuser` (`UID/GID 10001`). Phân biệt **Docker image độc lập** (mã nguồn `/app` và dữ liệu `/data` thuộc quyền `root`, chỉ đọc đối với `appuser`) với **container Compose phát triển** có bind mount (`./src/backend:/app`, `./src/database:/data` cho hot-reload).
 - **Liveness và Readiness:**
   - `GET /health`: trả HTTP `200` `{"status": "ok"}`, chỉ kiểm tra FastAPI liveness, không truy vấn DB. Vite proxy `/api` và `/health` tới `http://backend:8000` (chưa cấu hình proxy cho `/ready`).
@@ -139,7 +175,7 @@ curl --max-time 5 -i http://localhost:8000/ready
 curl --max-time 5 -i http://localhost:5173/health
 ```
 
-Backend **không** tự động chạy migration khi khởi động. Mở terminal khác tại thư mục nhóm để tạo/kiểm tra schema bằng Alembic:
+Backend của Compose chạy `alembic upgrade head` trước khi khởi động Uvicorn. Khi chạy trực tiếp bằng Python, cần chạy migration thủ công. Có thể kiểm tra lại trong Compose bằng các lệnh sau.
 
 ```bash
 docker compose exec backend python -m alembic upgrade head
@@ -155,6 +191,7 @@ docker compose exec backend python -m alembic check
 | :--- | :--- |
 | `make help` | Liệt kê tất cả target và mô tả |
 | `make dev` / `make dev-db` / `make stop` | Khởi động toàn bộ stack / chỉ PostgreSQL / dừng container |
+| `make dev-bi` | Tạo cấu hình lần đầu rồi khởi chạy cả ứng dụng và Superset |
 | `make install-backend` | Cài dependencies Python local bằng `$(PYTHON) -m pip` |
 | `make test` / `make lint-backend` | Chạy toàn bộ pytest backend / kiểm tra Ruff local |
 | `make test-infra` | Chạy 4 bộ test hạ tầng backend không cần PostgreSQL/Docker |
@@ -198,7 +235,7 @@ Khi không có GNU Make, có thể chạy trực tiếp các bộ kiểm thử h
 
 ### Kiểm thử nghiệm thu Backend Core, Auth và Business API trên PostgreSQL 16
 
-- **Điều kiện cần:** PostgreSQL 16 local đang chạy (`docker compose up -d db` hoặc cài native loopback), `.env` cấu hình đúng host local (`localhost`/`127.0.0.1`/`::1`), virtual environment `src/backend/.venv` đã cài đủ `requirements.txt` và `requirements-dev.txt`, migration head hiện tại là `005` (15 bảng OLTP và 8 regular BI views: `dim_date`, `dim_user`, `dim_restaurant`, `dim_dish`, `fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`), và role PostgreSQL có quyền `CREATE DATABASE` để fixture tự tạo/xóa database tạm.
+- **Điều kiện cần:** PostgreSQL 16 local đang chạy (`docker compose up -d db` hoặc cài native loopback), `.env` cấu hình đúng host local (`localhost`/`127.0.0.1`/`::1`), virtual environment `src/backend/.venv` đã cài đủ `requirements.txt` và `requirements-dev.txt`, migration head hiện tại là `006` (16 bảng và 8 regular BI views: `dim_date`, `dim_user`, `dim_restaurant`, `dim_dish`, `fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`), và role PostgreSQL có quyền `CREATE DATABASE` để fixture tự tạo/xóa database tạm.
 - **Phân biệt ba nhóm test (tổng 11 modules, 73 cases collected tại Commit 50):**
   - `make test-postgres` (Nhóm A – 2 modules hạ tầng, 12 cases) chỉ thực hiện truy vấn đọc trên cấu hình DB ứng dụng.
   - Các target `test-postgres-schema` (20 cases), `test-postgres-orders` (13 cases), `test-postgres-reviews` (5 cases), `test-postgres-preferences` (4 cases), `test-postgres-tracking` (15 cases, gồm 5 lock-order regression cases Commit 50) thuộc Nhóm B (8 modules Backend Core, 57 cases) và `test-postgres-auth` thuộc Nhóm C (1 module Auth `tests/test_postgresql_auth_registration.py`, 4 cases) **có tạo/migrate/ghi/xóa** trên từng database tạm `viviet_test_<uuid4 hex>` riêng biệt, không chạm database ứng dụng `viviet` và không dùng dữ liệu thật.
@@ -330,9 +367,9 @@ Nếu chưa có Edge, có thể cài Chromium dành cho Playwright bằng `npx p
 
 ## Thay đổi schema sau này
 
-Chạy `alembic revision --autogenerate -m "mo ta thay doi"` rồi review thao tác và kiểm thử trước khi áp dụng. Revision `001` là bản khởi tạo cố định; không sửa để thay cho việc tạo revision mới sau khi nó đã được commit/áp dụng. Các bảng BI/đánh giá mù sẽ được bổ sung ở các phần sau bằng migration mới.
+Chạy `alembic revision --autogenerate -m "mo ta thay doi"` rồi review thao tác và kiểm thử trước khi áp dụng. Revision `001` là bản khởi tạo cố định; không sửa để thay cho việc tạo revision mới sau khi nó đã được commit/áp dụng.
 
-Lệnh `alembic downgrade base` xóa 15 bảng và dữ liệu của chúng. Chỉ dùng để kiểm tra trên DB tạm có thể bỏ, không dùng trên DB cần giữ dữ liệu. Bộ test migration đã kiểm tra rollback trong DB tạm; chưa chạy rollback trên DB ứng dụng của bạn.
+Lệnh `alembic downgrade base` xóa 16 bảng và dữ liệu của chúng. Chỉ dùng để kiểm tra trên DB tạm có thể bỏ, không dùng trên DB cần giữ dữ liệu. Bộ test migration đã kiểm tra rollback trong DB tạm; chưa chạy rollback trên DB ứng dụng của bạn.
 
 Các bước chạy và kiểm tra ở trên không cần `.runtime/pending-implementation/`. Khi clone trên máy khác, cài lại môi trường từ requirements và `package-lock.json`; không cần sao chép bản nháp cục bộ.
 

@@ -34,7 +34,7 @@ from app.ai.config import (
     DEFAULT_TOP_K,
     MAX_TOP_K,
 )
-from app.ai.diversifier import Diversifier
+from app.ai.diversifier import DiversifiedResult, Diversifier
 from app.ai.explainer import Explainer
 from app.ai.schemas import (
     RecommendationRequestSchema,
@@ -82,25 +82,8 @@ class RecommendationService:
             ALGORITHM_VERSION_CONTENT if is_personalized else ALGORITHM_VERSION_EXPLORE
         )
 
-        # 2. Load candidate pool từ DB (lọc sẵn hộp tọa độ theo bán kính)
-        raw_context = self._load_menu_context(
-            db,
-            user_lat=payload.latitude,
-            user_lng=payload.longitude,
-            radius_km=radius_km,
-        )
-
-        avoided_ingredients = list(preference.avoided_ingredients) if preference else []
-        liked_regions = list(preference.regions) if preference else None
-
-        # 3. Lọc cứng (Hard Filter)
-        filtered = CandidateFilter.filter_candidates(
-            menu_items_with_context=raw_context,
-            user_lat=payload.latitude,
-            user_lng=payload.longitude,
-            max_radius_km=radius_km,
-            avoided_ingredients=avoided_ingredients,
-            liked_regions=liked_regions,
+        filtered = self.eligible_items(
+            db, preference, payload.latitude, payload.longitude, radius_km
         )
         total_after_filter = len(filtered)
 
@@ -115,19 +98,9 @@ class RecommendationService:
         recommended_items: list[RecommendedItemSchema] = []
 
         if is_personalized and preference is not None:
-            pref_dict = {
-                "regions": list(preference.regions),
-                "spice_level": preference.spice_level,
-                "liked_ingredients": list(preference.liked_ingredients),
-            }
-            feedback_map = self._load_user_feedback_map(db, user_id)
-            scored = self._scorer.score_candidates(
-                candidates=flat_candidates,
-                user_preference=pref_dict,
-                feedback_map=feedback_map,
-                radius_km=radius_km,
+            diversified, pref_dict = self.rank_content(
+                db, preference, flat_candidates, radius_km, top_k
             )
-            diversified = Diversifier.diversify(scored, top_k=top_k)
             note = diversified.note
 
             verified_actual_by_item: dict[int, list[str]] = {}
@@ -196,9 +169,48 @@ class RecommendationService:
             note=note,
         )
 
-    # ------------------------------------------------------------------
-    # Private helpers
-    # ------------------------------------------------------------------
+    def eligible_items(
+        self,
+        db: Session,
+        preference: Preference | None,
+        latitude: float,
+        longitude: float,
+        radius_km: float,
+    ) -> list[dict]:
+        context = self._load_menu_context(
+            db, user_lat=latitude, user_lng=longitude, radius_km=radius_km
+        )
+        return CandidateFilter.filter_candidates(
+            menu_items_with_context=context,
+            user_lat=latitude,
+            user_lng=longitude,
+            max_radius_km=radius_km,
+            avoided_ingredients=list(preference.avoided_ingredients) if preference else [],
+            liked_regions=list(preference.regions) if preference else None,
+        )
+
+    def rank_content(
+        self,
+        db: Session,
+        preference: Preference,
+        candidates: list[dict],
+        radius_km: float,
+        top_k: int,
+        *,
+        cutoff: datetime | None = None,
+    ) -> tuple[DiversifiedResult, dict]:
+        profile = {
+            "regions": list(preference.regions),
+            "spice_level": preference.spice_level,
+            "liked_ingredients": list(preference.liked_ingredients),
+        }
+        scored = self._scorer.score_candidates(
+            candidates=candidates,
+            user_preference=profile,
+            feedback_map=self._load_user_feedback_map(db, preference.user_id, cutoff),
+            radius_km=radius_km,
+        )
+        return Diversifier.diversify(scored, top_k=top_k), profile
 
     @staticmethod
     def _parse_session_uuid(session_id: str) -> UUID:
@@ -306,9 +318,11 @@ class RecommendationService:
         return {mid: (orders_by_item.get(mid, 0), clicks_by_item.get(mid, 0)) for mid in all_ids}
 
     @staticmethod
-    def _load_user_feedback_map(db: Session, user_id: int) -> dict[int, float]:
+    def _load_user_feedback_map(
+        db: Session, user_id: int, cutoff: datetime | None = None
+    ) -> dict[int, float]:
         """Tính điểm feedback trung bình [0, 1] của user theo canonical_dish_id."""
-        rows = db.execute(
+        query = (
             select(MenuItem.canonical_dish_id, func.avg(InteractionEvent.value))
             .join(MenuItem, InteractionEvent.menu_item_id == MenuItem.id)
             .where(
@@ -317,7 +331,14 @@ class RecommendationService:
                 InteractionEvent.value.is_not(None),
             )
             .group_by(MenuItem.canonical_dish_id)
-        ).all()
+        )
+        if cutoff is not None:
+            query = query.where(
+                InteractionEvent.is_simulated.is_(False),
+                InteractionEvent.occurred_at < cutoff,
+                InteractionEvent.received_at < cutoff,
+            )
+        rows = db.execute(query).all()
         return {int(row[0]): float(row[1]) for row in rows if row[1] is not None}
 
     @staticmethod
