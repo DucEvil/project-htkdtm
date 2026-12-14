@@ -9,11 +9,11 @@
 - **Tên website:** Vị Việt.
 - **Giảng viên hướng dẫn:** TS. Đỗ Oanh Cường.
 - **Trường:** Trường Đại học Thuỷ Lợi, Khoa Công nghệ thông tin.
-- **Giai đoạn hiện tại:** Chuẩn bị đề cương và cấu trúc dự án; chưa có mã nguồn ứng dụng chạy được.
+- **Giai đoạn hiện tại** là nghiệm thu ứng dụng và hoàn thiện hồ sơ bàn giao.
 
 ## 2. Danh sách thành viên
 
-Tên thành viên và mã sinh viên dưới đây được đối chiếu với trang bìa của [đề cương](docs/De_cuong_Vi_Viet.docx). Các ô trong dấu ngoặc vuông cần được nhóm bổ sung hoặc xác nhận. Phân công là đề xuất ban đầu, chưa phải xác nhận công việc đã hoàn thành hay tỷ lệ đóng góp thực tế.
+Danh sách dưới đây ghi nhận phân công dự kiến. Nhóm cần đối chiếu với [đề cương](docs/De_cuong_Vi_Viet.docx) và xác nhận tỷ lệ đóng góp theo công việc đã hoàn thành.
 
 | STT | Họ và tên | Mã sinh viên | Lớp sinh hoạt | Vai trò | Nhiệm vụ phân công dự kiến | Tỷ lệ đóng góp (%) | Email |
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -23,25 +23,24 @@ Tên thành viên và mã sinh viên dưới đây được đối chiếu với
 | 4 | Nguyễn Mạnh Đức | 2351106511 | 65HTTT | Thành viên | AI Service & Seed Data: REST API /recommend & /baseline trả Top 5 + lý do; script seed 100 món/20 quán |   | 2351106511@e.tlu.edu.vn |
 | 5 | Phạm Trọng Sang | 2351106545 | 65HTTT | Thành viên | Frontend Admin/Quán & BI: Các route /merchant/*, /admin/*; script ETL, Star Schema & file .pbix Power BI |   | 2351106545@e.tlu.edu.vn |
 
-Nhóm cần xác nhận một nhóm trưởng, phân công chính thức và tỷ lệ đóng góp dựa trên kết quả thực hiện. Không dùng các mã sinh viên đang thiếu làm định danh tài khoản hoặc dữ liệu nghiệp vụ. 
+Các ô tỷ lệ đóng góp đang chờ nhóm xác nhận.
 
 ## 3. Cấu trúc mã nguồn và tài liệu
 
 | Đường dẫn | Nội dung |
 | :--- | :--- |
-| [README.md](README.md) | Tổng quan đề tài, phạm vi, công nghệ dự kiến và hướng dẫn lấy tài liệu |
-| [docs/De_cuong_Vi_Viet.docx](docs/De_cuong_Vi_Viet.docx) | Bản đề cương đã có trên nhánh nhóm |
-| [src/backend/](src/backend/README.md) | Vị trí dự kiến cho API nghiệp vụ, gợi ý và xử lý sự kiện |
-| [src/frontend/](src/frontend/README.md) | Vị trí dự kiến cho giao diện web ba vai trò |
-| [src/database/](src/database/README.md) | Vị trí dự kiến cho thiết kế, migration, dữ liệu mẫu và mô hình BI |
+| [README.md](README.md) | Tổng quan, tính năng và cách khởi chạy |
+| [Đề cương](docs/De_cuong_Vi_Viet.docx) | Mục tiêu và phạm vi đề tài |
+| [Kiến trúc](docs/KIEN_TRUC.md) | Sơ đồ triển khai, luồng đơn hàng và dữ liệu báo cáo |
+| [Backend](src/backend/README.md) | API, gợi ý, ghi sự kiện, migration và đối soát |
+| [Frontend](src/frontend/README.md) | Giao diện web ba vai trò |
+| [Dữ liệu](src/database/README.md) | Nguồn dữ liệu, truy vấn BI, Power BI và Superset |
 
 ## 4. Hướng dẫn cài đặt và thực thi mã nguồn
 
 ### 4.1. Môi trường
 
-- Hiện tại cần Git hoặc GitHub Desktop để lấy tài liệu; dùng Microsoft Word hoặc phần mềm tương thích để mở đề cương.
-- Công nghệ phát triển dự kiến: React, FastAPI/Python, PostgreSQL, scikit-learn và Power BI.
-- Phiên bản runtime, gói phụ thuộc và cách cấu hình sẽ được chốt khi bắt đầu lập trình; hiện chưa có bộ cài đặt ứng dụng để kiểm chứng.
+Chuẩn bị Git hoặc GitHub Desktop để lấy mã nguồn. Khi chạy bằng Docker, dùng Docker Compose v2 với Linux containers và Python 3.11 trở lên cho bước tạo cấu hình. Xem [hướng dẫn cài đặt](docs/HUONG_DAN_CAI_DAT.md) nếu muốn chạy từng thành phần trên máy.
 
 ### 4.2. Lấy bản mới nhất trên máy đã clone
 
@@ -52,9 +51,15 @@ git checkout nhom14-65httt
 git pull --ff-only origin nhom14-65httt
 ```
 
-Sau đó mở `nhom14-65httt/docs/De_cuong_Vi_Viet.docx` và các tài liệu Markdown trong thư mục nhóm.
-
 ### 4.3. Khởi chạy ứng dụng
 
-**Chưa áp dụng ở giai đoạn đề cương.** Các thư mục `src/` hiện có tài liệu định hướng, chưa có ứng dụng, dependency manifest hay cấu hình khởi chạy. Khi triển khai, nhóm phải bổ sung phiên bản môi trường, tệp cấu hình mẫu không chứa bí mật, lệnh cài phụ thuộc, tạo dữ liệu, chạy backend/frontend và kiểm tra kết quả; đồng thời cập nhật cả mục này và README của nhóm.
+Bật Docker Desktop rồi chạy từ thư mục gốc của kho mã nguồn.
 
+```powershell
+cd nhom14-65httt
+python scripts/setup_docker.py
+docker compose --profile bi up -d --build --wait --wait-timeout 240
+docker compose --profile bi ps -a
+```
+
+Mở [giao diện](http://127.0.0.1:5173) và [báo cáo Superset](http://127.0.0.1:8088/superset/dashboard/vi-viet/) theo cổng trong `.env`. Xem [kịch bản trình diễn](docs/HUONG_DAN_DEMO.md) để chuẩn bị tài khoản, dữ liệu và đối chiếu kết quả.

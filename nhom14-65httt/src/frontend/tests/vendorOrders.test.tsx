@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import AppRouter from "../src/router";
 import { AuthContext, type AuthState } from "../src/contexts/authState";
 import * as vendor from "../src/api/vendor";
+import { orderStatusLabels } from "../src/utils/orders";
 import { order } from "./fixtures/orders";
 const auth: AuthState = {
   user: {
@@ -113,7 +114,7 @@ it.each([
       screen.getByRole("button", { name: "Xác nhận thao tác" }),
     );
     await screen.findByText(
-      "Máy chủ đã ghi nhận thao tác. Đang đọc lại trạng thái đơn.",
+      `Đơn #77 hiện ở trạng thái “${orderStatusLabels[target]}”.`,
     );
     expect(vendor[method]).toHaveBeenCalledExactlyOnceWith(77);
     expect(vendor.getVendorOrder).toHaveBeenCalledTimes(2);
@@ -143,9 +144,7 @@ it("requires a trimmed rejection reason", async () => {
   await userEvent.click(
     screen.getByRole("button", { name: "Xác nhận thao tác" }),
   );
-  await screen.findByText(
-    "Máy chủ đã ghi nhận thao tác. Đang đọc lại trạng thái đơn.",
-  );
+  await screen.findByText("Đơn #77 hiện ở trạng thái “Quán từ chối”.");
   expect(vendor.rejectVendorOrder).toHaveBeenCalledExactlyOnceWith(
     77,
     "Hết nguyên liệu",
@@ -166,6 +165,33 @@ it("rereads after failed mutation without retrying PATCH", async () => {
     screen.getByRole("button", { name: "Xác nhận thao tác" }),
   );
   await screen.findByText("Đã hủy");
+  expect(screen.getByRole("alert").textContent).toContain(
+    "Đơn #77 hiện ở trạng thái “Đã hủy”.",
+  );
   expect(screen.queryByRole("button", { name: "Nhận đơn" })).toBeNull();
+  expect(vendor.confirmVendorOrder).toHaveBeenCalledTimes(1);
+});
+it("reads the saved status after a lost response and clears the notice on manual refresh", async () => {
+  vi.mocked(vendor.getVendorOrder)
+    .mockResolvedValueOnce(order)
+    .mockResolvedValueOnce({ ...order, status: "confirmed" })
+    .mockResolvedValueOnce({ ...order, status: "preparing" });
+  vi.mocked(vendor.confirmVendorOrder).mockRejectedValue(
+    new Error("Mất kết nối"),
+  );
+  mount("/vendor/orders/77");
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Nhận đơn" }),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Xác nhận thao tác" }),
+  );
+  await screen.findByText("Đơn #77 hiện ở trạng thái “Quán đã nhận”.");
+  expect(screen.queryByRole("alert")).toBeNull();
+  await userEvent.click(
+    screen.getByRole("button", { name: "Cập nhật trạng thái" }),
+  );
+  await screen.findByText("Đang chuẩn bị");
+  expect(screen.queryByText(/Đơn #77 hiện ở trạng thái/)).toBeNull();
   expect(vendor.confirmVendorOrder).toHaveBeenCalledTimes(1);
 });

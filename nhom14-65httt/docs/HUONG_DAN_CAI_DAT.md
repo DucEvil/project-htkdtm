@@ -70,7 +70,7 @@ npm run dev
 
 Frontend: `http://localhost:5173`. Vite chuyển `/api` và `/health` sang backend local. `.env` backend luôn được đọc từ thư mục nhóm, không phụ thuộc thư mục chạy lệnh. Frontend dùng cấu hình riêng tại `src/frontend/.env.local` nếu cần; xem `.env.example` bên cạnh.
 
-Mở `/register` để tạo customer/vendor, sau đó đăng nhập ở `/login`. Khách đến `/account`, chủ quán đến `/vendor`, admin đã được cấp hợp lệ đến `/admin`; hiện các trang này chỉ hiển thị tài khoản và kiểm tra vai trò, chưa có dashboard. Tải lại trang để kiểm tra phục hồi qua `/me`; logout chỉ xóa phiên trình duyệt. Chưa có tài khoản admin mẫu; đăng ký công khai không nhận admin.
+Mở `/register` để tạo tài khoản khách hàng hoặc chủ quán, sau đó đăng nhập ở `/login`. Khách đến `/account`, chủ quán đến `/vendor`, quản trị viên đến `/admin`. Từ đây có thể mở trang tổng quan `/vendor/dashboard` hoặc `/admin/dashboard` theo quyền. Tài khoản quản trị Vị Việt phải được cấp riêng. Xem [kịch bản ba vai trò](HUONG_DAN_DEMO.md) để thử luồng đặt đơn và kiểm tra báo cáo.
 
 ## Chạy bằng Docker
 
@@ -146,7 +146,8 @@ Nếu bản chạy trực tiếp đang dùng 5173 và 8000, đặt `FRONTEND_POR
 
 - Bốn dịch vụ `db`, `backend`, `frontend`, `superset` cần đạt `healthy`. Tác vụ `superset-init` hoàn tất với `Exited (0)` sau khi tạo database metadata `vv_superset`, quyền, tài khoản, datasets và dashboard. Xem lỗi bằng `docker compose --profile bi logs --tail 50 superset-init superset`.
 - Mở dashboard **Vị Việt · Tổng quan quán và đơn hàng**. Tài khoản `vv_reader` chỉ được cấp SELECT trên 8 [view BI](../src/database/bi/README.md). Dataset ảo `viviet_catalog` ghép `dim_restaurant` với `dim_dish`. Thống kê danh mục gồm nguồn mô phỏng. Đơn hợp lệ loại đơn hủy/từ chối. Doanh thu chỉ lấy đơn hoàn tất. Hai chỉ tiêu giao dịch đều loại đơn mô phỏng.
-- Khi chưa có dữ liệu, các chỉ số có thể bằng 0. Cần nhập quán và thực đơn vào PostgreSQL để xem phân tích. Compose không tự nạp dữ liệu hoặc sửa dashboard đã có cùng slug.
+- Khi chưa có dữ liệu, các chỉ số có thể bằng 0. Compose không tự nạp quán hoặc thực đơn vào PostgreSQL. Khi chạy lại, `superset-init` đồng bộ cấu hình ba bộ lọc và trường thời gian của hai thẻ giao dịch trên dashboard `vi-viet`, giữ nguyên bố cục hiện có. Nếu đã tùy chỉnh bộ lọc, hãy lưu lại cấu hình trước khi khởi tạo lại.
+- Để kiểm tra bộ lọc, chọn mã quán rồi bấm **Apply filters**. **Quán** áp dụng cho cả sáu biểu đồ. **Khoảng thời gian** lọc hai thẻ đơn và doanh thu theo ngày tạo đơn. **Khoảng giá** lọc biểu đồ phân bố giá và bảng thực đơn theo quán.
 - Kiểm tra tích hợp bằng `bash scripts/smoke_compose.sh` và `docker compose exec backend python -m app.etl.run_etl`. Kiểm tra Superset bằng `curl --max-time 10 http://127.0.0.1:8088/health` rồi đăng nhập để xác nhận biểu đồ truy vấn được dữ liệu.
 
 Dừng bằng `docker compose --profile bi stop`. Mở lại bằng `docker compose --profile bi up -d --wait --wait-timeout 240`. Dùng `docker compose --profile bi down` để gỡ container mà vẫn giữ volume. Tránh `down -v` khi cần giữ dữ liệu. Cấu hình này dành cho phát triển và demo trên máy cá nhân.

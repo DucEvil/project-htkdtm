@@ -7,7 +7,7 @@
 - [x] Thư mục nhóm `nhom14-65httt/` và nhánh làm việc cùng tên.
 - [x] Đề cương nằm tại `docs/De_cuong_Vi_Viet.docx`.
 - [x] Có `danhsachnhom.md` trực tiếp trong thư mục nhóm, theo các mục của mẫu.
-- [ ] Bổ sung đầy đủ 3 mã sinh viên hiện mới ghi `23511065`.
+- [x] [Danh sách nhóm](../danhsachnhom.md) đã ghi đủ 5 mã sinh viên, mỗi mã 10 chữ số.
 - [ ] Xác nhận lớp sinh hoạt từng người, mã lớp học phần, nhóm trưởng, email, phân công và tỷ lệ đóng góp.
 - [x] Có README của nhóm và tài liệu nguồn dữ liệu, kế hoạch thực hiện.
 - [x] Có vị trí `src/backend/`, `src/frontend/`, `src/database/` với README định hướng.
@@ -24,12 +24,13 @@ Các ô trên để nhóm xác nhận sau khi duyệt bản Word; không phải 
 
 ## 3. Các mục hoàn thiện khi có mã nguồn
 
-- [ ] Backend/frontend và cơ sở dữ liệu chạy được theo hướng dẫn.
-- [ ] Ghi phiên bản runtime, gói phụ thuộc, tệp cấu hình mẫu không chứa bí mật và lệnh khởi chạy đã kiểm tra.
-- [ ] Có migration, dữ liệu mẫu hợp lệ và mô tả nguồn dữ liệu.
-- [ ] Có mô hình gợi ý, đối chứng và kết quả đánh giá thực tế.
-- [ ] Có ghi sự kiện, dashboard BI và kết quả đối soát.
-- [ ] Có báo cáo kiểm thử, hạn chế, hướng dẫn cài đặt và demo.
+- [x] Đã chạy giao diện, API, PostgreSQL 16 và Superset bằng Docker Compose trong môi trường kiểm thử tách riêng.
+- [x] Có [hướng dẫn cài đặt](HUONG_DAN_CAI_DAT.md), [cấu hình mẫu](../.env.example) và hướng dẫn phụ thuộc trong [README](../README.md).
+- [x] Đã chạy Alembic đến `006`, kiểm tra 16 bảng nghiệp vụ, 8 view BI và dữ liệu thử. Có [mô tả nguồn dữ liệu](NGUON_DU_LIEU.md).
+- [x] Có mô hình gợi ý, phương án đối chứng và [quy trình đánh giá mù](../src/backend/README.md#đánh-giá-mù-gợi-ý).
+- [ ] Thu thập đủ 150 tình huống đánh giá mù từ người dùng thực tế và báo cáo kết quả so sánh.
+- [x] Có [ghi sự kiện](EVENT_CATALOG.md), dashboard Superset và [kết quả đối soát trên PostgreSQL](TIEN_DO_TRIEN_KHAI.md).
+- [x] Có [kiến trúc](KIEN_TRUC.md), [kết quả và giới hạn kiểm thử](TIEN_DO_TRIEN_KHAI.md), hướng dẫn cài đặt và [demo ba vai trò](HUONG_DAN_DEMO.md).
 
 ## 4. Kiểm tra thay đổi trước commit và PR
 
