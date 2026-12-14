@@ -1,3 +1,4 @@
+import { useNotify } from "../../hooks/useNotify";
 import { Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -27,9 +28,8 @@ function MenuList() {
   );
   const result = useRemoteData(load);
   const [selected, setSelected] = useState<MenuItemDetail | null>(null);
-  const [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const notify = useNotify();
   const active = useRef(false),
     lock = useRef(false);
   useEffect(() => {
@@ -42,18 +42,13 @@ function MenuList() {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    setMessage("");
-    setSuccess(false);
     try {
       await stopSellingVendorMenuItem(item.id);
       if (!active.current) return;
-      setMessage(`Đã ngừng bán ${item.name}.`);
-      setSuccess(true);
+      notify(`Đã ngừng bán ${item.name}.`);
     } catch (error) {
       if (!active.current) return;
-      setMessage(
-        `${errorMessage(error)} Danh sách sẽ được đọc lại để kiểm tra trạng thái hiện tại.`,
-      );
+      notify(errorMessage(error), "error");
     } finally {
       lock.current = false;
       if (active.current) {
@@ -91,14 +86,6 @@ function MenuList() {
         </button>
         <Link to="/vendor/profile">Hồ sơ quán</Link>
       </div>
-      {message && (
-        <p
-          className={success ? "vendor-menu-success" : "vendor-menu-error"}
-          role={success ? "status" : "alert"}
-        >
-          {message}
-        </p>
-      )}
       {busy && <p role="status">Đang cập nhật trạng thái món…</p>}
       {result.loading ? (
         <p role="status">Đang tải thực đơn…</p>

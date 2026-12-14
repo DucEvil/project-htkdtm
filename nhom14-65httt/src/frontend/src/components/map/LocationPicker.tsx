@@ -1,3 +1,4 @@
+import { Notice } from "../../components/common/Feedback";
 import { useLocation } from "../../hooks/useLocation";
 import { LocateFixed, MapPin } from "lucide-react";
 import AddressFallback from "./AddressFallback";
@@ -33,11 +34,7 @@ export default function LocationPicker({
         {locating ? "Đang định vị…" : "Dùng vị trí hiện tại"}
       </button>
       {locating && <p role="status">Đang chờ vị trí từ trình duyệt…</p>}
-      {error && (
-        <p role="alert" className="search-error">
-          {error}
-        </p>
-      )}
+      {error && <Notice tone="error">{error}</Notice>}
       <PlacePicker key={"place-" + locationKey} />
       {location && (
         <div className="chosen-location" role="status">

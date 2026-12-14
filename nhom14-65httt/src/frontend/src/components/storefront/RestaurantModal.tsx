@@ -184,32 +184,11 @@ export default function RestaurantModal({
         </div>
       </div>
 
-      {/* Thông báo dữ liệu mẫu hoặc trạng thái giỏ */}
-      {(restaurant?.data_notice || cart.error || cart.notice) && (
-        <div className="space-y-2 border-b border-gray-100 bg-page/70 px-5 py-3 sm:px-6">
-          {restaurant?.data_notice && (
-            <p className="flex items-center gap-2 text-xs text-navy">
-              <Info className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
-              <span>{restaurant.data_notice}</span>
-            </p>
-          )}
-          {cart.error && (
-            <p
-              role="alert"
-              className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
-            >
-              {cart.error}
-            </p>
-          )}
-          {cart.notice && (
-            <p
-              role="status"
-              className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800"
-            >
-              {cart.notice}
-            </p>
-          )}
-        </div>
+      {restaurant?.data_notice && (
+        <p className="flex items-center gap-2 border-b border-gray-100 bg-page/70 px-5 py-3 text-xs text-navy sm:px-6">
+          <Info className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+          <span>{restaurant.data_notice}</span>
+        </p>
       )}
 
       {/* Ô lọc món trong thực đơn (khi quán có từ 5 món trở lên) */}

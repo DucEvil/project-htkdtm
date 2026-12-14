@@ -1,3 +1,4 @@
+import { useNotify } from "../../hooks/useNotify";
 import { type FormEvent } from "react";
 import Navbar from "../layout/Navbar";
 import { Link, useNavigate, useLocation as useRoute } from "react-router-dom";
@@ -34,6 +35,7 @@ export default function StorefrontHeader({
 }: StorefrontHeaderProps) {
   const { user, signOut, status } = useAuth();
   const { count } = useCart();
+  const notify = useNotify();
   const { location } = useLocation();
   const { openAddress, openCart } = useStorefrontUi();
   const navigate = useNavigate();
@@ -49,6 +51,7 @@ export default function StorefrontHeader({
 
   function handleLogout() {
     signOut();
+    notify("Bạn đã đăng xuất.", "success", "/login");
     navigate("/login", { replace: true });
   }
 

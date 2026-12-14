@@ -1,3 +1,4 @@
+import { Notice } from "../../components/common/Feedback";
 import { useRef, useState, type FormEvent } from "react";
 import { Check, X } from "lucide-react";
 import { errorMessage } from "../../api/client";
@@ -92,11 +93,7 @@ export default function BlindEvalForm({
         ))}
       </div>
       <footer className="eval-submit">
-        {error && (
-          <p role="alert" className="search-error">
-            {error}
-          </p>
-        )}
+        {error && <Notice tone="error">{error}</Notice>}
         <div>
           <strong aria-live="polite">
             Đã chấm {count}/{sheet.items.length} món

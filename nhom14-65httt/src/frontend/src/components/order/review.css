@@ -135,14 +135,6 @@
   color: var(--vv-muted);
   line-height: 1.8;
 }
-.review-saved {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: #067650;
-  font-weight: 600;
-}
 .review-score {
   display: flex;
   gap: 12px;

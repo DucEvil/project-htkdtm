@@ -201,22 +201,6 @@
   font-size: 12px;
   color: var(--vv-muted);
 }
-.order-warning {
-  background: #fff0ee;
-  color: var(--vv-error);
-  padding: 14px 18px;
-  border-radius: 12px;
-  font-size: 13px;
-  line-height: 1.8;
-}
-.order-message {
-  background: #e5eedf;
-  color: var(--vv-navy);
-  padding: 14px 18px;
-  border-radius: 12px;
-  font-size: 13px;
-  line-height: 1.8;
-}
 .order-detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -352,41 +336,7 @@
   border-radius: 999px;
   font-size: 13px;
 }
-.order-dialog {
-  width: min(520px, calc(100% - 36px));
-  border: 1px solid var(--vv-line);
-  border-radius: 28px;
-  background: var(--vv-white);
-  padding: 32px;
-  max-height: calc(100dvh - 48px);
-  overflow-y: auto;
-  font-family: var(--auth-font, "Segoe UI", sans-serif);
-  color: var(--vv-navy);
-}
-.order-dialog::backdrop {
-  background: rgb(20 35 25 / 40%);
-}
-.order-dialog h2 {
-  font-size: 24px;
-  margin: 20px 0;
-}
-.order-dialog p {
-  font-size: 14px;
-  line-height: 1.9;
-  color: var(--vv-muted);
-}
-.order-dialog-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 24px;
-}
-.order-dialog .button {
-  min-height: 48px;
-  border-radius: 999px;
-}
-.orders-page :focus-visible,
-.order-dialog :focus-visible {
+.orders-page :focus-visible {
   outline: 3px solid var(--vv-navy);
   outline-offset: 4px;
 }

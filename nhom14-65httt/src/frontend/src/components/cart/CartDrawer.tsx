@@ -48,15 +48,6 @@ export default function CartDrawer({
           </button>
         </div>
 
-        {cart.error && (
-          <p
-            role="alert"
-            className="mx-5 mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
-          >
-            {cart.error}
-          </p>
-        )}
-
         {empty ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
             <span className="grid h-20 w-20 place-items-center rounded-full bg-brand-soft">

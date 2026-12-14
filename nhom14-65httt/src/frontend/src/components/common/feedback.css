@@ -1,0 +1,147 @@
+.vv-snackbar,
+.vv-notice {
+  --accent: var(--vv-brand);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+:is(.vv-snackbar, .vv-notice)[data-tone="error"] {
+  --accent: #ffaaa2;
+}
+:is(.vv-snackbar, .vv-notice)[data-tone="info"] {
+  --accent: #b6dcff;
+}
+.vv-snackbar {
+  position: fixed;
+  z-index: 1500;
+  inset-inline: 0;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(474px, calc(100% - 32px));
+  padding: 9px 8px 9px 16px;
+  background: var(--vv-navy);
+  color: white;
+  box-shadow: 0 8px 30px rgb(11 25 51 / 23%);
+  border-radius: 19px;
+  isolation: isolate;
+  overflow: hidden;
+  animation: vv-arrive 185ms ease-out;
+}
+.vv-snackbar-icon {
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--vv-navy);
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.vv-snackbar-message {
+  min-width: 0;
+  max-height: 36dvh;
+  overflow-y: auto;
+  padding-block: 4px;
+}
+.vv-snackbar .vv-snackbar-close,
+#vv-storefront .vv-snackbar .vv-snackbar-close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: white;
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  margin-left: auto;
+  outline-offset: -4px;
+}
+.vv-snackbar .vv-snackbar-close:hover,
+#vv-storefront .vv-snackbar .vv-snackbar-close:hover {
+  background: rgb(255 255 255 / 14%);
+}
+.vv-snackbar .vv-snackbar-close:focus-visible {
+  outline: 2px solid var(--vv-brand);
+}
+.vv-snackbar-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: vv-time-left linear forwards;
+}
+.vv-notice {
+  scroll-margin-block: 144px 110px;
+  border-radius: 14px;
+  background: var(--vv-soft);
+  color: var(--vv-navy);
+  padding: 14px 16px;
+  margin-block: 14px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.vv-notice > svg {
+  flex-shrink: 0;
+}
+.vv-notice[data-tone="success"] > svg {
+  background: var(--accent);
+  border-radius: 50%;
+  padding: 3px;
+  width: 25px;
+  height: 25px;
+  stroke-width: 3;
+}
+.vv-notice[data-tone="error"] {
+  background: #fff0ef;
+  color: var(--vv-error);
+}
+.vv-notice[data-tone="info"] {
+  background: #edf5ff;
+}
+@keyframes vv-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes vv-time-left {
+  to {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 700px) {
+  .vv-snackbar {
+    max-width: calc(100% - 24px);
+    width: 100%;
+    font-size: 13px;
+    gap: 10px;
+    padding: 6px 5px 6px 13px;
+    bottom: calc(
+      14px + var(--vv-dock-height, 0px) + env(safe-area-inset-bottom)
+    );
+    border-radius: 16px;
+  }
+}
+/* Giữ các nút ở cuối hộp thoại luôn nhìn thấy. */
+dialog .vv-snackbar {
+  bottom: auto;
+  top: calc(12px + env(safe-area-inset-top));
+}
+@media (prefers-reduced-motion: reduce) {
+  .vv-snackbar,
+  .vv-snackbar-progress {
+    animation: none;
+  }
+  .vv-snackbar-progress {
+    display: none;
+  }
+}

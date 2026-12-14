@@ -116,13 +116,6 @@
   color: var(--vv-error);
   line-height: 1.8;
 }
-.vendor-profile-success {
-  font-size: 13px;
-  color: #254e30;
-  background: #e5efdf;
-  border-radius: 12px;
-  padding: 14px 18px;
-}
 .vendor-receiving {
   display: flex;
   align-items: center;

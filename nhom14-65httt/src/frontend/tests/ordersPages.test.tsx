@@ -142,6 +142,23 @@ it("hủy cần xác nhận và dùng response máy chủ", async () => {
   expect(orders.cancelOrder).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("button", { name: "Hủy đơn hàng" })).toBeNull();
 });
+it("mất phản hồi hủy nhưng máy chủ xác nhận đã hủy chỉ báo thành công", async () => {
+  vi.mocked(orders.cancelOrder).mockRejectedValueOnce(new Error("offline"));
+  vi.mocked(orders.getOrder)
+    .mockResolvedValueOnce(order)
+    .mockResolvedValue({ ...order, status: "cancelled" });
+  mount();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Hủy đơn hàng" }),
+  );
+  await userEvent.click(
+    screen.getByRole("button", { name: "Xác nhận hủy đơn" }),
+  );
+  expect(await screen.findByText("Đã hủy đơn hàng.")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(orders.cancelOrder).toHaveBeenCalledTimes(1);
+  expect(orders.getOrder).toHaveBeenCalledTimes(2);
+});
 it("409 hủy tải lại trạng thái mới từ quán, không tự hủy lại", async () => {
   vi.mocked(orders.cancelOrder).mockRejectedValue(
     new ApiError(

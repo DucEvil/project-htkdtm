@@ -13,16 +13,6 @@ export default function CartPage() {
         <ShoppingBag size={15} aria-hidden /> BỮA NGON BẠN ĐÃ CHỌN
       </span>
       <h1 id="cart-heading">Giỏ hàng của bạn</h1>
-      {cart.error && (
-        <p className="cart-error" role="alert">
-          {cart.error}
-        </p>
-      )}
-      {cart.notice && (
-        <p className="cart-success" role="status">
-          {cart.notice}
-        </p>
-      )}
       {!restaurant ? (
         <div className="cart-empty">
           <ShoppingBag size={70} aria-hidden className="empty-icon" />
@@ -75,9 +65,17 @@ export default function CartPage() {
                 Giá trong giỏ là giá lúc bạn thêm món. Giá và khả năng phục vụ
                 cần được kiểm tra lại khi đặt đơn.
               </p>
-              <Link className="button" to="/checkout">
-                Tiếp tục đặt hàng <ArrowRight size={18} aria-hidden />
-              </Link>
+              <div className="cart-checkout-bar">
+                <Link
+                  className="button"
+                  to="/checkout"
+                  aria-label="Tiếp tục đặt hàng"
+                >
+                  <span>Tiếp tục đặt hàng</span>
+                  <strong aria-hidden>{formatPrice(cart.total)}</strong>
+                  <ArrowRight size={18} aria-hidden />
+                </Link>
+              </div>
             </aside>
           </div>
         </>

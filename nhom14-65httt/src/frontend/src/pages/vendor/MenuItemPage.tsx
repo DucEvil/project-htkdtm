@@ -1,3 +1,4 @@
+import { Notice } from "../../components/common/Feedback";
 import { CookingPot } from "lucide-react";
 import {
   useCallback,
@@ -212,9 +213,9 @@ function MenuEditor({
   if (saved)
     return (
       <div className="vendor-menu-panel">
-        <p className="vendor-menu-success" role="status">
+        <Notice tone="success">
           {item ? "Đã lưu thay đổi món." : "Đã tạo món trong thực đơn."}
-        </p>
+        </Notice>
         <h2>{saved.name}</h2>
         <p className="vendor-menu-price">{formatPrice(saved.price)}</p>
         <p>
@@ -251,9 +252,9 @@ function MenuEditor({
         thái quán.
       </p>
       {message && (
-        <p className="vendor-menu-error" role="alert">
+        <Notice tone="error" reveal>
           {message}
-        </p>
+        </Notice>
       )}
       {uncertain && (
         <div className="vendor-menu-recovery">

@@ -204,25 +204,35 @@
 .add-to-cart h2 {
   font-size: 18px;
 }
-.add-to-cart > .button {
-  width: 100%;
-  margin: 18px 0 8px;
+.cart-buy-bar {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
 }
-.add-to-cart > .button:disabled {
-  opacity: 0.5;
-  cursor: default;
+.cart-buy-bar .button {
+  width: 100%;
+  margin: 0;
+  padding-inline: 14px;
+}
+.cart-buy-bar .button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.cart-buy-bar strong,
+.cart-checkout-bar strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cart-buy-bar strong {
+  font-size: 13px;
+}
+.cart-checkout-bar strong {
+  display: none;
 }
 .cart-muted {
   font-size: 12px;
   color: var(--vv-muted);
   line-height: 1.8;
-}
-.cart-success {
-  font-size: 13px;
-  background: #e2efdd;
-  padding: 12px 16px;
-  border-radius: 12px;
-  color: #254e30;
 }
 .cart-error {
   font-size: 13px;

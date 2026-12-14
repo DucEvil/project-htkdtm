@@ -96,7 +96,7 @@ test("thêm sửa, xóa có xác nhận và 409 giữ nguyên liệu", async ({
   await page.getByRole("button", { name: "Xác nhận xóa" }).click();
   await expect(
     page
-      .getByRole("status")
+      .getByRole("alert")
       .filter({ hasText: "Nguyên liệu đang được sử dụng" }),
   ).toContainText("Nguyên liệu đang được sử dụng");
   await expect(

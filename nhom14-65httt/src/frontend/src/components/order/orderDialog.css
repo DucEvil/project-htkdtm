@@ -1,0 +1,38 @@
+.order-dialog {
+  width: min(520px, calc(100% - 36px));
+  border: 1px solid var(--vv-line);
+  border-radius: 28px;
+  background: var(--vv-white);
+  padding: clamp(20px, 6vw, 32px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  font-family: inherit;
+  margin: auto;
+  color: var(--vv-navy);
+}
+.order-dialog::backdrop {
+  background: rgb(15 29 58 / 55%);
+}
+.vv-page .order-dialog h2 {
+  font-size: clamp(21px, 5vw, 24px);
+  margin: 14px 0 10px;
+}
+.order-dialog p {
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--vv-muted);
+}
+.order-dialog-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+.order-dialog .button {
+  min-height: 48px;
+  border-radius: 999px;
+}
+.order-dialog :focus-visible {
+  outline: 3px solid var(--vv-navy);
+  outline-offset: 4px;
+}

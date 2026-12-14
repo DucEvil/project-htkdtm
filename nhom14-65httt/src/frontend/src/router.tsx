@@ -1,4 +1,5 @@
 import NotFoundPage from "./pages/NotFoundPage";
+import { FeedbackProvider } from "./components/common/Feedback";
 import { Link, Route, Routes } from "react-router-dom";
 import AppShell from "./components/layout/AppShell";
 import RoleGuard from "./components/layout/RoleGuard";
@@ -33,6 +34,14 @@ import AdminDataQualityPage from "./pages/admin/DataQualityPage";
 import VendorStatsPage from "./pages/vendor/StatsPage";
 
 export default function AppRouter() {
+  return (
+    <FeedbackProvider>
+      <AppRoutes />
+    </FeedbackProvider>
+  );
+}
+
+function AppRoutes() {
   return (
     <LocationProvider>
       <CartProvider>

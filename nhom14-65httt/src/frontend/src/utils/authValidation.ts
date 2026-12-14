@@ -51,8 +51,6 @@ export function authServerErrors(error: unknown): AuthErrors {
       email:
         "Email đã được sử dụng. Bạn có thể đăng nhập hoặc dùng email khác.",
     };
-  if (error.code === "INVALID_CREDENTIALS")
-    return { password: "Email hoặc mật khẩu không đúng." };
   if (!Array.isArray(error.details)) return {};
   const result: AuthErrors = {};
   for (const detail of error.details) {

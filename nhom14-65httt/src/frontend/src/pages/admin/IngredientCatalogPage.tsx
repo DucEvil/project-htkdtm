@@ -1,3 +1,5 @@
+import { Notice } from "../../components/common/Feedback";
+import { useNotify } from "../../hooks/useNotify";
 import { Carrot } from "lucide-react";
 import {
   useCallback,
@@ -34,7 +36,7 @@ function Catalog() {
   const [editing, setEditing] = useState<IngredientDetail | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const notify = useNotify();
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [deleting, setDeleting] = useState<IngredientDetail | null>(null);
@@ -65,7 +67,6 @@ function Catalog() {
     lock.current = true;
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       const saved = editing
         ? await updateAdminIngredient(editing.id, { name: cleaned })
@@ -79,7 +80,7 @@ function Catalog() {
         (editing && saved.id !== editing.id)
       )
         throw new Error("Chưa xác nhận được nguyên liệu đã lưu.");
-      setNotice(`Đã lưu nguyên liệu ${saved.name}.`);
+      notify(`Đã lưu nguyên liệu ${saved.name}.`);
       reset();
       result.retry();
     } catch (failure) {
@@ -102,18 +103,14 @@ function Catalog() {
     if (!deleting || lock.current) return;
     lock.current = true;
     setBusy(true);
-    setNotice("");
     try {
       await deleteAdminIngredient(deleting.id);
       if (active.current) {
-        setNotice(`Đã xóa nguyên liệu ${deleting.name}.`);
+        notify(`Đã xóa nguyên liệu ${deleting.name}.`);
         if (editing?.id === deleting.id) reset();
       }
     } catch (failure) {
-      if (active.current)
-        setNotice(
-          `${errorMessage(failure)} Danh sách sẽ được tải lại để đối chiếu.`,
-        );
+      if (active.current) notify(errorMessage(failure), "error");
     } finally {
       lock.current = false;
       if (active.current) {
@@ -155,9 +152,9 @@ function Catalog() {
         />
         <p>Tên được chuẩn hóa thành chữ thường và bỏ khoảng trắng đầu/cuối.</p>
         {error && (
-          <p role="alert" id="ingredient-error">
+          <Notice tone="error" id="ingredient-error">
             {error}
-          </p>
+          </Notice>
         )}
         {uncertain && (
           <p role="alert">
@@ -181,7 +178,6 @@ function Catalog() {
           )}
         </div>
       </form>
-      {notice && <p role="status">{notice}</p>}
       <div className="admin-restaurant-filters">
         <button
           className="button"

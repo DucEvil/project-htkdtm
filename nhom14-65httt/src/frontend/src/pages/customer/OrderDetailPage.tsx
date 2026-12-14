@@ -1,3 +1,4 @@
+import { Notice } from "../../components/common/Feedback";
 import { ReceiptText } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -9,7 +10,7 @@ import { orderTime } from "../../utils/orders";
 import OrderError from "../../components/order/OrderError";
 import OrderStatusBadge from "../../components/order/OrderStatusBadge";
 import OrderTimeline from "../../components/order/OrderTimeline";
-import CancelOrderDialog from "../../components/order/CancelOrderDialog";
+import OrderConfirmDialog from "../../components/order/OrderConfirmDialog";
 import OrderReviews from "../../components/order/OrderReviews";
 import "./orders.css";
 
@@ -69,15 +70,10 @@ function OrderDetail({ id }: { id: number }) {
         </button>
       </div>
       {state.error && (
-        <p className="order-warning" role="alert">
+        <Notice tone="error">
           {errorMessage(state.error)} Thông tin bên dưới là lần tải thành công
           gần nhất.
-        </p>
-      )}
-      {state.cancelMessage && (
-        <p className="order-message" role="status">
-          {state.cancelMessage}
-        </p>
+        </Notice>
       )}
       <div className="order-detail-layout">
         <div className="order-snapshot">
@@ -138,14 +134,19 @@ function OrderDetail({ id }: { id: number }) {
         </section>
       )}
       {confirm && order.status === "pending" && (
-        <CancelOrderDialog
-          id={order.id}
+        <OrderConfirmDialog
+          title={`Hủy đơn #${order.id}?`}
+          keepLabel="Giữ đơn hàng"
+          confirmLabel="Xác nhận hủy đơn"
           onCancel={() => setConfirm(false)}
           onConfirm={() => {
             setConfirm(false);
             void state.cancel();
           }}
-        />
+        >
+          Chỉ hủy được khi quán chưa xác nhận. Nếu quán vừa nhận đơn, máy chủ sẽ
+          giữ trạng thái mới và từ chối yêu cầu hủy.
+        </OrderConfirmDialog>
       )}
       {order.status === "completed" && (
         <OrderReviews

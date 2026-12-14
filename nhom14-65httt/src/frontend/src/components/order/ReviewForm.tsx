@@ -1,4 +1,5 @@
-import { CheckCircle2, Star } from "lucide-react";
+import { Notice } from "../../components/common/Feedback";
+import { Star } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -126,11 +127,7 @@ export default function ReviewForm({
       <h3 id={`${prefix}-title`}>{item.snapshot_name}</h3>
       {receipt ? (
         <>
-          {posted && (
-            <p className="review-saved" role="status">
-              <CheckCircle2 size={16} aria-hidden /> Đã lưu đánh giá của bạn.
-            </p>
-          )}
+          {posted && <Notice tone="success">Đã lưu đánh giá của bạn.</Notice>}
           <ReviewReceipt receipt={receipt} />
         </>
       ) : existing ? (
@@ -228,11 +225,7 @@ export default function ReviewForm({
               {busy ? "Đang gửi đánh giá…" : "Gửi đánh giá"}
             </button>
           </fieldset>
-          {message && (
-            <p className="review-error" role="alert">
-              {message}
-            </p>
-          )}
+          {message && <Notice tone="error">{message}</Notice>}
           {disabled && (
             <p className="review-note">
               Hãy cập nhật trạng thái đơn thành công trước khi gửi đánh giá.

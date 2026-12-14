@@ -81,10 +81,8 @@ export default function DashboardPage() {
         <LayoutDashboard size={15} aria-hidden /> VỊ VIỆT · TỔNG QUAN QUẢN TRỊ
       </span>
       <h1>Công việc quản trị</h1>
-      <p>Theo dõi quán và các danh mục đang được quản lý.</p>
       <p>
-        Số lượng được tải riêng theo từng mục, có thể thay đổi khi dữ liệu được
-        cập nhật. Bao gồm dữ liệu mô phỏng nếu có.
+        Số liệu từng mục được cập nhật riêng và có thể gồm dữ liệu mô phỏng.
       </p>
       <p>
         <Link to="/admin/data-quality">

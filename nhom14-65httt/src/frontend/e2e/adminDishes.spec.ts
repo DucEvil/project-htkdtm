@@ -104,7 +104,7 @@ test("admin tạo sửa đủ đặc trưng và xử lý xóa món chuẩn đang
   await page.getByRole("button", { name: "Xóa Phở bò", exact: true }).click();
   await page.getByRole("button", { name: "Xác nhận xóa" }).click();
   await expect(
-    page.getByRole("status").filter({ hasText: "Món chuẩn đang được sử dụng" }),
+    page.getByRole("alert").filter({ hasText: "Món chuẩn đang được sử dụng" }),
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Phở bò", exact: true }),

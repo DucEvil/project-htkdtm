@@ -1,3 +1,4 @@
+import { Notice } from "../../components/common/Feedback";
 import { ReceiptText } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
@@ -126,13 +127,10 @@ function Detail({ id }: { id: number }) {
         </button>
       </div>
       {action && (
-        <p
-          role={warning ? "alert" : "status"}
-          className={warning ? "order-warning" : "order-message"}
-        >
+        <Notice tone={warning ? "error" : "success"}>
           {warning && `${action.error ?? "Trạng thái đã thay đổi."} `}
           Đơn #{order.id} hiện ở trạng thái “{orderStatusLabels[order.status]}”.
-        </p>
+        </Notice>
       )}
       <VendorOrderActions
         key={order.status}

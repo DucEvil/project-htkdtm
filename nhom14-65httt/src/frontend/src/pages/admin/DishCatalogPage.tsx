@@ -1,3 +1,5 @@
+import { Notice } from "../../components/common/Feedback";
+import { useNotify } from "../../hooks/useNotify";
 import { Utensils } from "lucide-react";
 import {
   useCallback,
@@ -36,7 +38,7 @@ function Catalog() {
   const [name, setName] = useState("");
   const [features, setFeatures] = useState(emptyDishFeatures);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const notify = useNotify();
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [deleting, setDeleting] = useState<CanonicalDishDetail | null>(null);
@@ -75,7 +77,6 @@ function Catalog() {
     lock.current = true;
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       const saved = editing
         ? await updateAdminCanonicalDish(editing.id, payload)
@@ -89,7 +90,7 @@ function Catalog() {
         (editing && saved.id !== editing.id)
       )
         throw new Error("Chưa xác nhận được món chuẩn đã lưu.");
-      setNotice(`Đã lưu món chuẩn ${saved.name}.`);
+      notify(`Đã lưu món chuẩn ${saved.name}.`);
       reset();
       result.retry();
     } catch (failure) {
@@ -112,18 +113,14 @@ function Catalog() {
     if (!deleting || lock.current) return;
     lock.current = true;
     setBusy(true);
-    setNotice("");
     try {
       await deleteAdminCanonicalDish(deleting.id);
       if (active.current) {
-        setNotice(`Đã xóa món chuẩn ${deleting.name}.`);
+        notify(`Đã xóa món chuẩn ${deleting.name}.`);
         if (editing?.id === deleting.id) reset();
       }
     } catch (failure) {
-      if (active.current)
-        setNotice(
-          `${errorMessage(failure)} Danh sách sẽ được tải lại để đối chiếu.`,
-        );
+      if (active.current) notify(errorMessage(failure), "error");
     } finally {
       lock.current = false;
       if (active.current) {
@@ -224,9 +221,9 @@ function Catalog() {
         />
         <p>Tên được bỏ khoảng trắng đầu/cuối.</p>
         {error && (
-          <p role="alert" id="dish-error">
+          <Notice tone="error" id="dish-error">
             {error}
-          </p>
+          </Notice>
         )}
         {uncertain && (
           <p role="alert">
@@ -250,7 +247,6 @@ function Catalog() {
           )}
         </div>
       </form>
-      {notice && <p role="status">{notice}</p>}
       <div className="admin-restaurant-filters">
         <button
           className="button"

@@ -161,13 +161,6 @@
   font-size: 12px !important;
   line-height: 1.8;
 }
-.vendor-menu-success {
-  color: #254e30 !important;
-  background: #e5efdf;
-  border-radius: 12px;
-  padding: 14px 18px;
-  font-size: 13px !important;
-}
 .vendor-menu-form {
   max-width: 850px;
 }
