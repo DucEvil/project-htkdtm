@@ -51,7 +51,7 @@ Hệ thống dự kiến phục vụ ba vai trò:
 
 ## Dữ liệu và công nghệ dự kiến
 
-ViFoodRec là nguồn chính cho đặc trưng món ăn. Dữ liệu quán, thực đơn kinh doanh, tình trạng món và giao dịch được quản lý riêng. Dataset PTIT chỉ xem xét bổ sung khi cần. Chi tiết nguồn và kế hoạch làm sạch tại [NGUON_DU_LIEU.md](docs/NGUON_DU_LIEU.md).
+Danh mục ViFoodRec gồm 100 công thức được chọn từ 4.000 dòng gốc. Xem [cách nạp và kiểm tra nguồn](src/database/vifoodrec/README.md). Chủ quán có thể chọn món chuẩn khi tạo hoặc sửa món bán. Giá, nguyên liệu thực tế và trạng thái bán do từng quán quản lý.
 
 | Thành phần | Công nghệ dự kiến | Tình trạng |
 | :--- | :--- | :--- |

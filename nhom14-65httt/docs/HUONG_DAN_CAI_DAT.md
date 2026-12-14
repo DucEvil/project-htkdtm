@@ -176,8 +176,8 @@ docker compose exec backend python -m alembic check
 **Cơ chế kiểm tra an toàn (safety guards) trong Makefile:**
 
 - `make migrate-new` yêu cầu `msg` không rỗng (ví dụ: `make migrate-new msg="add order index"`); nếu thiếu sẽ báo lỗi và không gọi Docker/Alembic.
-- `make load-vifoodrec` yêu cầu `input` không rỗng (`make load-vifoodrec input="path/to/vifoodrec"`).
-- `make seed`, `make load-vifoodrec` và `make etl` tự kiểm tra sự tồn tại của module thực tế trong `src/backend/` trước khi gọi Docker. Hiện các module `scripts.seed`, `scripts.load_vifoodrec` và `app.etl.run_etl` chưa được tích hợp nên Makefile sẽ báo lỗi rõ ràng thay vì chạy lệnh lỗi trong container.
+- `make load-vifoodrec input="/tmp/foods.csv"` nhận đường dẫn bên trong container backend. Xem [cách tải CSV, chạy thử và nhập 100 món chuẩn](../src/database/vifoodrec/README.md).
+- `make seed`, `make load-vifoodrec` và `make etl` kiểm tra module trong `src/backend/` trước khi gọi Docker. Chạy `python -m scripts.load_vifoodrec <đường-dẫn-CSV> --dry-run` trong backend để kiểm tra trước khi ghi dữ liệu.
 
 **Docker smoke tests** (và lệnh tương đương khi không có GNU Make):
 

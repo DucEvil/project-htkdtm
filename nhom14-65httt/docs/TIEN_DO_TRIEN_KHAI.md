@@ -1,5 +1,12 @@
 # Tiến độ triển khai theo từng phần
 
+## Nhập món chuẩn ViFoodRec (14/12/2026)
+
+- Triển khai `scripts.load_vifoodrec` theo mục C.8. [Báo cáo nguồn](../src/database/vifoodrec/README.md) có hướng dẫn tải CSV theo commit, xác minh SHA-256, chạy thử và nhập qua CLI hoặc Docker.
+- Đã chọn 100 mã số từ 4.000 dòng gốc. Mã `VFR_*` cũ được giữ ở `catalog_alias` của danh mục mẫu. Có 11 liên kết giữa hai bộ. 34 món chưa xác minh vùng được giữ ở trạng thái đó. Mức cay chỉ mang tính tham khảo.
+- Trên bản sao SQLite, lần nhập đầu thêm 100 món, lần kế tiếp thêm 0, các mã không thay đổi. Bộ mã hóa AI đọc đủ 100 món. Trên SQLite cục bộ đã sao lưu và bổ sung 100 món chuẩn, giữ nguyên 58 món chuẩn nội bộ và 116 món bán. Không đổi liên kết món của quán. Kiểm tra ETL đạt.
+- 250 ca kiểm thử backend liên quan đã đạt, gồm kiểm tra xung đột, hoàn tác khi lỗi và giữ nguyên nhãn đã chỉnh sửa. Chưa chạy lại trên PostgreSQL hoặc Docker.
+
 ## Tra địa chỉ và chọn điểm giao trên bản đồ (14/12/2026)
 
 - Trang chủ, tìm kiếm và thanh toán dùng chung `PlacePicker`. Khách có thể tìm địa điểm công cộng tại Việt Nam qua Photon, đặt ghim bằng Leaflet trên OpenStreetMap, định vị bằng trình duyệt hoặc nhập tọa độ. Dịch vụ ngoài chỉ được gọi sau thao tác của khách. [Hướng dẫn cấu hình và quyền riêng tư](../src/frontend/README.md#tra-địa-chỉ-và-chọn-điểm-trên-bản-đồ).

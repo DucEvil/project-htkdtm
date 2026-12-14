@@ -4,7 +4,7 @@
 > **Dự án:** Vị Việt – Website đặt món trực tuyến tích hợp trí tuệ nhân tạo gợi ý ẩm thực Việt Nam  
 > **Học phần:** Hệ thống kinh doanh thông minh (TS. Đỗ Oanh Cường)
 
-Tài liệu này ghi nguồn đã chọn và công việc chuẩn bị dữ liệu cho Vị Việt. Chưa có bản dữ liệu đã làm sạch hoặc kết quả đánh giá mô hình trong thư mục nhóm.
+Tài liệu này mô tả nguồn dữ liệu và cách chuẩn bị danh mục Vị Việt. Xem [báo cáo đối chiếu ngày 14/12/2026](../src/database/vifoodrec/README.md) để tái lập bước nhập 100 món chuẩn.
 
 ---
 
@@ -14,18 +14,18 @@ Tài liệu này ghi nguồn đã chọn và công việc chuẩn bị dữ li�
 - **Bài báo:** [ACL Anthology](https://aclanthology.org/2024.paclic-1.4/).
 - **Phiên bản nguồn đã đối chiếu cấu trúc:** commit `126caa3a8b58708a09b2b2e119ff4923b6f06d82`, ngày 11/11/2026.
 
-Các đường dẫn dưới đây được đối chiếu từ cây tệp của repository nguồn, chưa phải dữ liệu đã nhập vào Vị Việt:
+Bộ nhập chỉ đọc `foods.csv`. Những tệp còn lại là nguồn tham khảo cho nghiên cứu.
 
 | Tệp trong nguồn | Vai trò dự kiến |
 | :--- | :--- |
-| `Data/Clean Dataset/foods.csv` | Đầu vào chính để kiểm tra đặc trưng và tuyển chọn món |
+| `Data/Clean Dataset/foods.csv` | Đã kiểm tra 4.000 dòng và chọn 100 công thức theo ID số |
 | `Data/Clean Dataset/ratings.csv` | Tham khảo thử nghiệm gợi ý; cần kiểm tra cách xử lý/điền thiếu trước khi dùng làm nhãn đánh giá |
 | `Data/Raw Dataset/food_dataset_cookyweb.csv` | Đối chiếu dữ liệu món gốc khi cần |
 | `Data/Raw Dataset/food_dataset_mnmnweb.csv` | Đối chiếu dữ liệu món gốc khi cần |
 
 Ưu tiên dùng đặc trưng món kết hợp khẩu vị tự khai báo. Không tự coi mọi đánh giá trong tệp đã xử lý là phản hồi người thật độc lập; không dùng đánh giá đã suy diễn làm nhãn kiểm tra mà chưa xác định nguồn gốc. Người dùng trong dataset không phải tài khoản hoặc lịch sử đặt món của khách trên website.
 
-Khi tải và xử lý, ghi ngày tải, commit nguồn, tên tệp, số bản ghi trước/sau làm sạch, hàm băm tệp và phép biến đổi. Kiểm tra điều kiện sử dụng và khả năng tái phân phối trước khi chép dữ liệu hoặc ảnh nguồn vào repository; hiện tài liệu này chỉ lưu liên kết tham chiếu.
+Bản CSV gốc đặt ngoài Git. Tệp [mapping.json](../src/database/vifoodrec/mapping.json) ghi commit, SHA-256, ID công thức và nhãn đã chọn. Kiểm tra điều kiện sử dụng trước khi phân phối lại CSV hoặc ảnh.
 
 ---
 
@@ -84,7 +84,7 @@ Google Maps hỗ trợ vị trí, hiển thị quán và chỉ đường. Nếu 
 - khoảng 250 lần gợi ý (1.270 món được gợi ý, 2 phiên bản thuật toán) và các sự kiện hiển thị, click, thêm giỏ;
 - 100 đơn kèm lịch sử trạng thái, khoảng 65 đánh giá.
 
-Mọi bản ghi đều có `is_simulated = TRUE`. Kết quả cố định theo `--seed`; `--reset` chỉ xóa namespace `bi.khach*`. Mật khẩu ghi vào `.runtime/local/`, không vào Git. Hành vi click và đặt món sinh theo xác suất giả định nên **không dùng làm kết quả đánh giá mô hình**. Món chuẩn 100 món từ ViFoodRec vẫn là kế hoạch.
+Mọi bản ghi của bộ giao dịch BI đều có `is_simulated = TRUE`. Kết quả cố định theo `--seed`; `--reset` chỉ xóa namespace `bi.khach*`. Mật khẩu ghi vào `.runtime/local/`, không vào Git. Hành vi click và đặt món sinh theo xác suất giả định nên **không dùng làm kết quả đánh giá mô hình**. Chạy `scripts.load_vifoodrec` riêng để nạp món chuẩn.
 
 > [!IMPORTANT]
 > **Quy định cờ mô phỏng:** Mọi bản ghi quán ăn, thực đơn, đơn hàng tạo ra bằng seed script bắt buộc phải đánh dấu `is_simulated = TRUE` để đảm bảo tính minh bạch học thuật, tuyệt đối không bịa đặt đối tác thương mại hoặc doanh thu thực tế.
@@ -97,7 +97,7 @@ Mọi bản ghi đều có `is_simulated = TRUE`. Kết quả cố định theo 
 src/database/
 ├── seed/
 │   ├── README.md                 # Hướng dẫn nạp và định dạng dữ liệu seed
-│   ├── canonical_dishes.json     # 100 món chuẩn đã làm sạch và gán nhãn
+│   ├── canonical_dishes.json     # 100 món mẫu nội bộ, 11 liên kết đối chiếu với CSV
 │   ├── ingredients.json          # Từ điển nguyên liệu và dị nguyên
 │   ├── regions_and_labels.json   # Danh mục nhãn vùng miền, mức cay
 │   ├── sample_restaurants.json   # 20 quán ăn thử nghiệm (is_simulated = true)
@@ -106,5 +106,5 @@ src/database/
 │   └── sample_orders.json        # 100 đơn hàng mẫu phục vụ test ETL/BI
 └── vifoodrec/
     ├── README.md                 # Quy trình trích xuất từ ViFoodRec
-    └── mapping.json              # Bảng ánh xạ ID ViFoodRec sang CanonicalDish ID
+    └── mapping.json              # 100 food_id gốc, nhãn bổ sung và liên kết với mẫu khi có
 ```
