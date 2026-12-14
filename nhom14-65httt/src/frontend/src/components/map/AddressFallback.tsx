@@ -30,8 +30,7 @@ export default function AddressFallback() {
     <details className="manual-location" open={!location}>
       <summary>Nhập tọa độ thủ công</summary>
       <p>
-        Chưa có tra cứu địa chỉ tự động. Bạn có thể lấy tọa độ từ bản đồ rồi
-        nhập tại đây; tên địa điểm chỉ để bạn dễ nhận biết.
+        Nếu đã có tọa độ, bạn có thể nhập trực tiếp và đặt tên để dễ nhận biết.
       </p>
       <form onSubmit={submit} noValidate>
         <label htmlFor="location-label">Tên địa điểm (không bắt buộc)</label>

@@ -1,5 +1,11 @@
 # Tiến độ triển khai theo từng phần
 
+## Tra địa chỉ và chọn điểm giao trên bản đồ (14/12/2026)
+
+- Trang chủ, tìm kiếm và thanh toán dùng chung `PlacePicker`. Khách có thể tìm địa điểm công cộng tại Việt Nam qua Photon, đặt ghim bằng Leaflet trên OpenStreetMap, định vị bằng trình duyệt hoặc nhập tọa độ. Dịch vụ ngoài chỉ được gọi sau thao tác của khách. [Hướng dẫn cấu hình và quyền riêng tư](../src/frontend/README.md#tra-địa-chỉ-và-chọn-điểm-trên-bản-đồ).
+- Checkout giữ nội dung đã nhập cho đến khi khách chọn dùng địa chỉ tra được. Chọn điểm mới hoặc sửa địa chỉ yêu cầu xác nhận lại. Chưa có đối chiếu tự động giữa địa chỉ giao chi tiết và tọa độ.
+- Đã chạy 417 ca Vitest, kiểm tra lại 47 ca liên quan sau tinh chỉnh và 10 kịch bản Edge với phản hồi kiểm soát. TypeScript, ESLint và build đạt. Thử riêng Photon bằng tên trường và gọi API tìm kiếm FastAPI trên SQLite cục bộ bằng tọa độ trả về. Chưa kiểm thử xuyên suốt với máy chủ ảnh bản đồ thật.
+
 ## Đối soát đơn hàng và KPI gợi ý (14/12/2026)
 
 - Revision `005` bổ sung mã lượt hiển thị cho từng dòng đơn. Nhấp hợp lệ cùng khách, phiên và món trong 30 phút được xếp theo thời điểm rồi theo UUID. Python đối chiếu cả cờ và mã với SQL, tối đa ba truy vấn cho phép kiểm tra này.
@@ -47,7 +53,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.9 | Kiểm thử auth | Backend 84 ca; frontend 54 ca unit/UI và bốn kịch bản E2E đạt |
 | F.10.1 | Hồ sơ quán vendor, duyệt/tạm ngừng admin và quán công khai | Có tám thao tác API, 92 kiểm thử backend; hồ sơ vendor ở F.12.8, duyệt admin chưa có UI |
 | F.10.2 | Thực đơn vendor, catalog admin và món công khai | Có 17 thao tác API, 167 kiểm thử backend; UI thực đơn vendor ở F.12.9, catalog admin chưa có UI |
-| F.10.3 | Tìm món/quán theo chữ, Haversine và phạm vi giao | Có hai GET công khai, 99 kiểm thử backend; SearchPage ở F.12.2, bản đồ chưa tích hợp |
+| F.10.3 | Tìm món/quán theo chữ, Haversine và phạm vi giao | Có hai GET công khai, 99 kiểm thử backend; SearchPage ở F.12.2, đã tích hợp bản đồ trên giao diện |
 | F.10.4 | Quy tắc chuyển trạng thái và lịch sử đơn | Có state machine/service và 167 kiểm thử, đã nối API F.10.5 |
 | F.10.5 | Tạo đơn COD, idempotency và API đơn hàng | Có 11 thao tác API customer/vendor; UI customer ở F.12.5–F.12.6, vendor chưa có UI |
 | F.10.6 | Đánh giá món đã mua sau đơn hoàn tất | Có POST customer, 30 kiểm thử backend; ReviewForm ở F.12.7; API đọc theo đơn và công khai theo món thêm 17 kiểm thử, chưa có sửa/xóa |
@@ -59,7 +65,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.11.3 | API client chủ quán | Có 15 hàm hồ sơ/thực đơn/xử lý đơn; hồ sơ và thực đơn đã nối UI F.12.8–F.12.9, đơn chưa có UI |
 | F.11.4 | API client quản trị | Có 11 hàm duyệt/tạm ngừng quán, món chuẩn/nguyên liệu và 28 kiểm thử mới; chưa có màn hình F.12 |
 | F.12.1 | Màn hình khẩu vị customer | Có route /onboarding/taste, đọc/lưu, validation, bỏ qua; 13 ca unit/UI và hai kịch bản trình duyệt mới |
-| F.12.2 | Chọn vị trí và tìm món/quán | Có /search, LocationContext/useLocation/LocationPicker, định vị hoặc tọa độ thủ công; chưa có MapView/geocoding |
+| F.12.2 | Chọn vị trí và tìm món/quán | Có tra địa chỉ Photon, chọn ghim, định vị, nhập tay và xem bản đồ từng quán có tọa độ đã xác minh |
 | F.12.3 | Chi tiết quán/thực đơn/món | Có hai route công khai, liên kết từ tìm kiếm, phân trang; thêm món vào giỏ ở F.12.4 |
 | F.12.4 | Giỏ hàng một quán | Có /cart, CartContext/useCart, thêm/gộp/sửa/xóa, đổi quán và link checkout |
 | F.12.5 | Checkout COD và chống gửi trùng | Có /checkout customer, CheckoutForm/useIdempotency, xác nhận địa chỉ/tọa độ, gửi API và link theo dõi đơn |

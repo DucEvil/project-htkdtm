@@ -33,6 +33,41 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({ json: dish }),
   );
 });
+test("đổi điểm giao bằng địa chỉ cần xác nhận lại và không ghi đè nội dung đã nhập", async ({
+  page,
+}) => {
+  await page.route("https://photon.komoot.io/**", (route) => {
+    expect(route.request().headers().authorization).toBeUndefined();
+    return route.fulfill({
+      json: {
+        features: [
+          {
+            properties: {
+              countrycode: "VN",
+              name: "Cổng trường",
+              city: "Hà Nội",
+            },
+            geometry: { type: "Point", coordinates: [105.825, 21.01] },
+          },
+        ],
+      },
+    });
+  });
+  await openCheckout(page);
+  const confirmation = page.getByRole("checkbox");
+  await expect(confirmation).toBeChecked();
+  await page.getByLabel("Tìm địa chỉ hoặc địa điểm").fill("Tây Sơn");
+  await page.getByRole("button", { name: "Tra cứu địa chỉ" }).click();
+  await page.getByRole("button", { name: "Cổng trường, Hà Nội" }).click();
+  await expect(confirmation).not.toBeChecked();
+  await expect(page.getByLabel("Địa chỉ đầy đủ")).toHaveValue("Số 1 Hà Nội");
+  await page.getByText("Dùng địa chỉ vừa chọn").click();
+  await expect(page.getByLabel("Địa chỉ đầy đủ")).toHaveValue(
+    "Cổng trường, Hà Nội",
+  );
+  await expect(confirmation).not.toBeChecked();
+});
+
 async function openCheckout(page: Page) {
   await page.goto("/menu-items/9");
   await page.getByRole("button", { name: "Thêm vào giỏ" }).click();
