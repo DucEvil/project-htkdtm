@@ -20,18 +20,21 @@ _REGION_ALIASES: dict[str, str] = {
 }
 
 
+def _fold_region_key(value: str) -> str:
+    decomposed = unicodedata.normalize("NFD", value)
+    stripped = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    return " ".join(stripped.casefold().split())
+
+
 def normalize_region(value: object) -> str | None:
     """Ánh xạ nhãn vùng miền hợp lệ sang mã chuẩn ('north' | 'central' | 'south').
 
+    Hỗ trợ tiếng Anh, tiếng Việt có dấu/không dấu và gộp khoảng trắng thừa.
     Trả về None nếu giá trị không phải chuỗi, rỗng hoặc không thuộc danh sách hỗ trợ.
     """
     if not isinstance(value, str):
         return None
-    cleaned = " ".join(
-        "".join(c for c in unicodedata.normalize("NFD", value) if unicodedata.category(c) != "Mn")
-        .casefold()
-        .split()
-    )
+    cleaned = _fold_region_key(value)
     if not cleaned:
         return None
     return _REGION_ALIASES.get(cleaned)

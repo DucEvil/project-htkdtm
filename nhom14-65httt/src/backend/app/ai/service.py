@@ -75,7 +75,9 @@ class RecommendationService:
         radius_km = payload.radius_km if payload.radius_km is not None else DEFAULT_RADIUS_KM
         top_k = payload.top_k or DEFAULT_TOP_K
 
-        # 1. Load hồ sơ khẩu vị của người dùng
+        # 1. Load người dùng (tươi từ DB để lấy cờ mô phỏng) và hồ sơ khẩu vị
+        user = db.get(User, user_id, populate_existing=True)
+        is_simulated = bool(user.is_simulated) if user is not None else False
         preference = db.get(Preference, user_id)
         is_personalized = preference is not None
         algorithm_version = (
@@ -158,6 +160,7 @@ class RecommendationService:
             session_uuid=session_uuid,
             algorithm_version=algorithm_version,
             items=recommended_items,
+            is_simulated=is_simulated,
         )
 
         return RecommendationResponseSchema(
@@ -416,6 +419,8 @@ class RecommendationService:
         session_uuid: UUID,
         algorithm_version: str,
         items: list[RecommendedItemSchema],
+        *,
+        is_simulated: bool,
     ) -> UUID:
         if len(items) > MAX_TOP_K:
             raise ValueError(
@@ -436,7 +441,6 @@ class RecommendationService:
 
         request_uuid = uuid4()
         now = datetime.now(UTC)
-        simulated_user = bool(db.scalar(select(User.is_simulated).where(User.id == user_id)))
         simulated_items = simulated_menu_ids(db, (item.menu_item_id for item in items))
 
         rec_request = RecommendationRequest(
@@ -445,22 +449,22 @@ class RecommendationService:
             session_id=session_uuid,
             algorithm_version=algorithm_version,
             created_at=now,
-            is_simulated=simulated_user or bool(simulated_items),
+            # Kế thừa cờ mô phỏng từ tài khoản hoặc danh mục món trả về.
+            is_simulated=bool(is_simulated or simulated_items),
         )
         db.add(rec_request)
         db.flush()
 
         for item in items:
-            if 1 <= item.rank <= 5:
-                db.add(
-                    RecommendationImpression(
-                        request_id=request_uuid,
-                        menu_item_id=item.menu_item_id,
-                        rank=item.rank,
-                        displayed_at=None,
-                        is_simulated=simulated_user or item.menu_item_id in simulated_items,
-                    )
+            db.add(
+                RecommendationImpression(
+                    request_id=request_uuid,
+                    menu_item_id=item.menu_item_id,
+                    rank=item.rank,
+                    displayed_at=None,
+                    is_simulated=bool(is_simulated or item.menu_item_id in simulated_items),
                 )
+            )
 
         db.commit()
         return request_uuid

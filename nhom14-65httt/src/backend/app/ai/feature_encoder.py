@@ -22,11 +22,13 @@ class FeatureEncoder:
         3. Nguyen lieu: Multi-hot vector N chieu dua tren tu dien all_ingredient_vocab
         """
         # 1. Vung mien
-        region = normalize_region(
-            getattr(canonical_dish, "region", None)
-            or (canonical_dish.get("region") if isinstance(canonical_dish, dict) else "")
+        raw_region = (
+            canonical_dish.get("region")
+            if isinstance(canonical_dish, dict)
+            else getattr(canonical_dish, "region", None)
         )
-        region_vec = [1.0 if region == r else 0.0 for r in cls.REGIONS]
+        canonical_region = normalize_region(raw_region)
+        region_vec = [1.0 if canonical_region == r else 0.0 for r in cls.REGIONS]
 
         # 2. Muc cay
         spice = getattr(canonical_dish, "spice_level", None)
@@ -59,8 +61,10 @@ class FeatureEncoder:
         3. Nguyen lieu ua thich: Multi-hot dua tren liked_ingredients
         """
         # 1. Vung mien
-        pref_regions = getattr(preference, "regions", None) or (
-            preference.get("regions", []) if isinstance(preference, dict) else []
+        pref_regions = (
+            preference.get("regions")
+            if isinstance(preference, dict)
+            else getattr(preference, "regions", None)
         )
         if not pref_regions:
             # Mac dinh chia deu cho 3 mien neu nguoi dung khong chon ro

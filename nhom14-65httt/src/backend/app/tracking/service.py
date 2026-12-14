@@ -45,11 +45,11 @@ def _validate_reference(
     event: EventInput,
     user_id: int,
     locked_impressions: dict[tuple[UUID, int], RecommendationImpression],
-):
+) -> tuple[RecommendationImpression | None, bool]:
     if event.menu_item_id is not None and db.get(MenuItem, event.menu_item_id) is None:
         raise NotFoundError("Không tìm thấy món trong sự kiện.")
     if event.request_id is None:
-        return None
+        return None, False
     request = db.get(RecommendationRequest, event.request_id)
     if request is None or request.user_id != user_id or request.session_id != event.session_id:
         raise NotFoundError("Không tìm thấy yêu cầu gợi ý trong phiên này.")
@@ -58,7 +58,7 @@ def _validate_reference(
     impression = locked_impressions.get((event.request_id, event.menu_item_id))
     if impression is None:
         raise NotFoundError("Món không thuộc danh sách gợi ý này.")
-    return impression
+    return impression, bool(request.is_simulated)
 
 
 def _lock_batch_impressions(
@@ -128,7 +128,9 @@ def ingest_events(db: Session, user_id: int, batch: EventBatch) -> EventBatchRes
                 raise AppError(
                     "EVENT_TIME_INVALID", "Thời điểm sự kiện nằm ngoài cửa sổ tiếp nhận."
                 )
-            impression = _validate_reference(db, event, user_id, locked_impressions)
+            impression, request_is_simulated = _validate_reference(
+                db, event, user_id, locked_impressions
+            )
             if event.event_type in (EventType.CLICK, EventType.FEEDBACK) and (
                 impression is None
                 or impression.displayed_at is None
@@ -150,13 +152,12 @@ def ingest_events(db: Session, user_id: int, batch: EventBatch) -> EventBatchRes
                     value=event.value,
                     occurred_at=occurred,
                     received_at=now,
+                    # Kế thừa cờ mô phỏng từ tài khoản, nguồn món và request/impression.
                     is_simulated=bool(
                         user.is_simulated
-                        or event.menu_item_id in simulated_items
-                        or (
-                            impression is not None
-                            and (impression.is_simulated or impression.request.is_simulated)
-                        )
+                        or (event.menu_item_id in simulated_items)
+                        or request_is_simulated
+                        or (impression is not None and impression.is_simulated)
                     ),
                 )
             )
