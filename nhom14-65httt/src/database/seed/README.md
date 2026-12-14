@@ -7,10 +7,10 @@
 
 ## 1. Mục đích của thư mục seed
 
-**Bộ local hiện tại:** 14 tài khoản chủ quán, 14 quán, 58 món chuẩn nội bộ và 116 món bán. Tên/địa chỉ lấy đúng cặp trong khảo sát; bỏ hồ sơ có địa chỉ mâu thuẫn. Tài khoản, tọa độ, giờ mở cả ngày, giá thay thế khi thiếu và biến thể phần lớn là dữ liệu thử nghiệm (`is_simulated=true`), chưa do quán thực tế xác nhận. Bộ cũ 20 quán `[Demo]`/200 món đã được xóa theo yêu cầu người dùng. Các mục 100 món/30 người dùng/100 đơn bên dưới vẫn là kế hoạch riêng.
+**Bộ local hiện tại:** 14 tài khoản chủ quán, 14 quán, 58 món chuẩn nội bộ và 116 món bán. Tên/địa chỉ lấy đúng cặp trong khảo sát; bỏ hồ sơ có địa chỉ mâu thuẫn. Tài khoản, tọa độ, giờ mở cả ngày, giá thay thế khi thiếu và biến thể phần lớn là dữ liệu thử nghiệm (`is_simulated=true`), chưa do quán thực tế xác nhận. Bộ cũ 20 quán `[Demo]`/200 món đã được xóa theo yêu cầu người dùng. Bộ 100 món chuẩn ViFoodRec và bộ giao dịch BI có lệnh nạp riêng.
 
 Thư mục này chứa toàn bộ dữ liệu khởi tạo ban đầu (seed data) phục vụ cho:
-1. **Kế hoạch danh mục món Việt (`CanonicalDish`):** Khởi tạo từ điển 100 món Việt làm sạch từ ViFoodRec cùng bộ từ điển nhãn và nguyên liệu; chưa được bộ demo hiện tại thực hiện.
+1. **Danh mục món chuẩn**. Tệp mẫu của nhóm lưu 100 món theo mã `CANON_*`. Bộ nhập [ViFoodRec](../vifoodrec/README.md) chọn riêng 100 công thức có `food_id` thật và đối chiếu được 11 liên kết với tệp mẫu.
 2. **Kế hoạch dữ liệu kiểm thử:** 30 người dùng thử nghiệm và 100 đơn hàng mẫu để kiểm thử luồng giao dịch, đối soát ETL và Power BI; chưa tạo trong bộ demo. Quán/thực đơn hiện nạp trực tiếp từ dữ liệu Python, chưa có các file sample JSON trong bảng dưới.
 
 ---
@@ -32,7 +32,7 @@ Theo yêu cầu nghiêm ngặt trong đề cương và đạo đức học thu�
 |:---|:---|:---:|
 | `regions_and_labels.json` | Danh mục chuẩn vùng miền (Bắc, Trung, Nam), mức cay (0-3), chế độ ăn | Đã tạo |
 | `ingredients.json` | Từ điển nguyên liệu chuẩn hóa và danh mục dị nguyên cần tránh | Đã tạo |
-| `canonical_dishes.json` | 100 món Việt chuẩn hóa trích xuất từ ViFoodRec | Đang chuẩn bị |
+| `canonical_dishes.json` | 100 mẫu do nhóm biên soạn. `catalog_alias` là bí danh nội bộ | Có sẵn |
 | `sample_restaurants.json` | 20 quán ăn mô phỏng khu vực quanh trường ĐH Thủy Lợi | Đang chuẩn bị |
 | `sample_menu_items.json` | 200 mục món ăn thực tế bán tại 20 quán ăn | Đang chuẩn bị |
 | `sample_users.json` | 30 hồ sơ người dùng thử nghiệm khai báo khẩu vị | Thay bằng `scripts/seed_bi_sample.py` (sinh trực tiếp vào DB) |

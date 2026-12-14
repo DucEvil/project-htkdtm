@@ -22,7 +22,7 @@
       "allergens": [
         "beef"
       ],
-      "vifoodrec_id": "VFR_PHO_01",
+      "catalog_alias": "VFR_PHO_01",
       "description": "Phở bò tái Hà Nội truyền thống với nước dùng thanh ngọt từ xương bò."
     },
     {
@@ -47,7 +47,7 @@
       "allergens": [
         "beef"
       ],
-      "vifoodrec_id": "VFR_PHO_02",
+      "catalog_alias": "VFR_PHO_02",
       "description": "Phở bò chín mềm đậm đà, nước dùng ninh kỹ."
     },
     {
@@ -73,7 +73,7 @@
       "allergens": [
         "beef"
       ],
-      "vifoodrec_id": "VFR_PHO_03",
+      "catalog_alias": "VFR_PHO_03",
       "description": "Thịt bò xào lăn tỏi thơm lừng ngập trong bát phở nóng."
     },
     {
@@ -97,7 +97,7 @@
         "ing_herbs"
       ],
       "allergens": [],
-      "vifoodrec_id": "VFR_PHO_04",
+      "catalog_alias": "VFR_PHO_04",
       "description": "Phở gà ta lá chanh thơm mát, nước dùng trong vắt."
     },
     {
@@ -124,7 +124,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BUN_01",
+      "catalog_alias": "VFR_BUN_01",
       "description": "Chả viên và chả miếng nướng than hoa ăn cùng bún tươi và nước chấm đu đủ cà rốt."
     },
     {
@@ -151,7 +151,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BUN_02",
+      "catalog_alias": "VFR_BUN_02",
       "description": "Bún lá cắt miếng, đậu phụ rán giòn, thịt chân giò luộc và chả cốm chấm mắm tôm đánh sủi bọt."
     },
     {
@@ -179,7 +179,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BUN_03",
+      "catalog_alias": "VFR_BUN_03",
       "description": "Món bún cầu kỳ bậc nhất Hà thành với trứng tráng mỏng, thịt gà xé và giò lụa thái chỉ."
     },
     {
@@ -204,7 +204,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BUN_04",
+      "catalog_alias": "VFR_BUN_04",
       "description": "Bún ốc thanh ngọt chua dịu vị dấm bỗng, đậu rán và chuối xanh bùi bùi."
     },
     {
@@ -229,7 +229,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BUN_05",
+      "catalog_alias": "VFR_BUN_05",
       "description": "Bún riêu thơm mùi giấm bỗng, riêu cua béo ngậy kèm cà chua và rau sống."
     },
     {
@@ -256,7 +256,7 @@
         "seafood",
         "peanut"
       ],
-      "vifoodrec_id": "VFR_CHA_01",
+      "catalog_alias": "VFR_CHA_01",
       "description": "Cá lăng tẩm ướp xào lăn cùng thì là, hành hoa trên chảo mỡ nóng, ăn kèm bún và lạc rang."
     },
     {
@@ -280,7 +280,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BANH_01",
+      "catalog_alias": "VFR_BANH_01",
       "description": "Bánh cuốn tráng mỏng như cánh dán, thoa hành phi thơm, chấm nước mắm pha ấm."
     },
     {
@@ -305,7 +305,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BANH_02",
+      "catalog_alias": "VFR_BANH_02",
       "description": "Bánh cuốn nóng cuốn thịt nạc băm và mộc nhĩ giòn sần sật kèm chả quế."
     },
     {
@@ -324,7 +324,7 @@
         "ing_onion"
       ],
       "allergens": [],
-      "vifoodrec_id": "VFR_XOI_01",
+      "catalog_alias": "VFR_XOI_01",
       "description": "Xôi nếp dẻo thơm màu vàng nghệ, phủ đỗ xanh thái mỏng và hành phi giòn."
     },
     {
@@ -347,7 +347,7 @@
       "allergens": [
         "pork"
       ],
-      "vifoodrec_id": "VFR_XOI_02",
+      "catalog_alias": "VFR_XOI_02",
       "description": "Bánh khúc đậm đà hương lá khúc bọc nhân đậu xanh và thịt ba chỉ béo ngậy tiêu."
     },
     {
@@ -369,7 +369,7 @@
         "ing_black_pepper"
       ],
       "allergens": [],
-      "vifoodrec_id": "VFR_XOI_03",
+      "catalog_alias": "VFR_XOI_03",
       "description": "Xôi dẻo ăn kèm gà ta xào nấm hương thơm nức."
     },
     {
@@ -395,7 +395,7 @@
         "egg",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_COM_01",
+      "catalog_alias": "VFR_COM_01",
       "description": "Phiên bản cơm tấm biến tấu miền Bắc với thịt nướng tẩm ướp đậm đà."
     },
     {
@@ -420,7 +420,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BANH_03",
+      "catalog_alias": "VFR_BANH_03",
       "description": "Sợi bánh đa đỏ dai mềm, nước dùng cua đồng béo ngậy kèm chả lá lốt thơm lừng."
     },
     {
@@ -447,7 +447,7 @@
         "egg",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_NEM_01",
+      "catalog_alias": "VFR_NEM_01",
       "description": "Nem rán vỏ giòn rụm, nhân thịt nạc, tôm, miến, mộc nhĩ và rau củ."
     },
     {
@@ -471,7 +471,7 @@
       "allergens": [
         "pork"
       ],
-      "vifoodrec_id": "VFR_NEM_02",
+      "catalog_alias": "VFR_NEM_02",
       "description": "Nem chua nướng lá chuối thơm phức, vị chua cay bùi bùi chấm tương ớt."
     },
     {
@@ -495,7 +495,7 @@
       "allergens": [
         "pork"
       ],
-      "vifoodrec_id": "VFR_BUN_06",
+      "catalog_alias": "VFR_BUN_06",
       "description": "Nước dùng sườn chua thanh vị dọc mùng và me/sấu, mọc giòn thịt nạc."
     },
     {
@@ -518,7 +518,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_MIEN_01",
+      "catalog_alias": "VFR_MIEN_01",
       "description": "Miến dong xào tơi mềm kết hợp lươn chiên giòn rụm và rau răm."
     },
     {
@@ -540,7 +540,7 @@
         "ing_black_pepper"
       ],
       "allergens": [],
-      "vifoodrec_id": "VFR_MIEN_02",
+      "catalog_alias": "VFR_MIEN_02",
       "description": "Miến dong mềm dai trong nước dùng luộc gà ngọt thanh."
     },
     {
@@ -567,7 +567,7 @@
         "egg",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_KHO_01",
+      "catalog_alias": "VFR_KHO_01",
       "description": "Thịt ba chỉ kho trứng cút màu cánh gián đậm đà ăn cùng cơm nóng."
     },
     {
@@ -594,7 +594,7 @@
         "seafood",
         "pork"
       ],
-      "vifoodrec_id": "VFR_KHO_02",
+      "catalog_alias": "VFR_KHO_02",
       "description": "Cá trắm đen kho niêu đất 14 tiếng ngấm trọn riềng gừng, xương nhừ thịt chắc."
     },
     {
@@ -616,7 +616,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_CANH_01",
+      "catalog_alias": "VFR_CANH_01",
       "description": "Canh riêu cua đồng nấu mồng tơi rau đay ăn kèm cà pháo giòn tan."
     },
     {
@@ -640,7 +640,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_CANH_02",
+      "catalog_alias": "VFR_CANH_02",
       "description": "Canh cá nấu dứa, cà chua và sấu hoặc dọc mùng thanh dịu."
     },
     {
@@ -666,7 +666,7 @@
         "pork",
         "peanut"
       ],
-      "vifoodrec_id": "VFR_NOM_01",
+      "catalog_alias": "VFR_NOM_01",
       "description": "Hoa chuối giòn ngọt quyện tai heo sần sật và lạc rang thơm bùi."
     },
     {
@@ -688,7 +688,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BANH_04",
+      "catalog_alias": "VFR_BANH_04",
       "description": "Tôm đất ngọt thịt trên đế khoai lang chiên vàng ruộm giòn tan."
     },
     {
@@ -711,7 +711,7 @@
       "allergens": [
         "pork"
       ],
-      "vifoodrec_id": "VFR_BANH_05",
+      "catalog_alias": "VFR_BANH_05",
       "description": "Bánh giò bột gạo mềm mịn gói lá chuối, nhân thịt băm mộc nhĩ ăn kèm giò chả."
     },
     {
@@ -735,7 +735,7 @@
         "beef",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_LAU_01",
+      "catalog_alias": "VFR_LAU_01",
       "description": "Nồi lẩu riêu cua vàng óng vị chua thanh nhúng bắp bò tươi và đậu mơ."
     },
     {
@@ -756,7 +756,7 @@
         "ing_herbs"
       ],
       "allergens": [],
-      "vifoodrec_id": "VFR_LAU_02",
+      "catalog_alias": "VFR_LAU_02",
       "description": "Thịt ếch xào săn tẩm ướp đậm vị nhúng trong nước lẩu măng chua cay xé lưỡi."
     },
     {
@@ -780,7 +780,7 @@
       "allergens": [
         "beef"
       ],
-      "vifoodrec_id": "VFR_COM_02",
+      "catalog_alias": "VFR_COM_02",
       "description": "Cơm rang hạt săn vàng óng ăn cùng thịt bò xào dưa chua thơm ngậy mùi tỏi."
     },
     {
@@ -804,7 +804,7 @@
       "allergens": [
         "pork"
       ],
-      "vifoodrec_id": "VFR_CHAO_01",
+      "catalog_alias": "VFR_CHAO_01",
       "description": "Cháo bột gạo xay mịn như kem ăn kèm sườn sụn ninh mềm giòn sần sật và quẩy nóng."
     },
     {
@@ -829,7 +829,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BANH_06",
+      "catalog_alias": "VFR_BANH_06",
       "description": "Bột bánh đúc dẻo quánh chan nước mắm ngọt ấm, rắc thịt xào mộc nhĩ và hành phi."
     },
     {
@@ -850,7 +850,7 @@
         "ing_fish_sauce"
       ],
       "allergens": [],
-      "vifoodrec_id": "VFR_CHAY_01",
+      "catalog_alias": "VFR_CHAY_01",
       "description": "Đậu phụ rán vàng ruộm nhúng ngay vào bát mắm hành hoa thơm phức."
     },
     {
@@ -879,7 +879,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BBH_01",
+      "catalog_alias": "VFR_BBH_01",
       "description": "Sợi bún to, nước dùng sả ruốc cay nồng thơm lừng kèm nạm bò và chả cua."
     },
     {
@@ -906,7 +906,7 @@
         "beef",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BBH_02",
+      "catalog_alias": "VFR_BBH_02",
       "description": "Bún bò gân Huế giòn sần sật ngấm trọn vị sa tế cay nồng."
     },
     {
@@ -935,7 +935,7 @@
         "peanut",
         "egg"
       ],
-      "vifoodrec_id": "VFR_MIQ_01",
+      "catalog_alias": "VFR_MIQ_01",
       "description": "Mì sợi gạo vàng óng, nước nhưỡng đậm đà xâm xấp kèm bánh đa nướng giòn và lạc rang."
     },
     {
@@ -960,7 +960,7 @@
       "allergens": [
         "peanut"
       ],
-      "vifoodrec_id": "VFR_MIQ_02",
+      "catalog_alias": "VFR_MIQ_02",
       "description": "Mì Quảng nấu cùng gà ta rim nghệ vàng thơm lừng đậm đà vị miền Trung."
     },
     {
@@ -988,7 +988,7 @@
         "peanut",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BTN_01",
+      "catalog_alias": "VFR_BTN_01",
       "description": "Bún tươi ăn kèm thịt nướng tẩm ướp đậm vị và nước lèo gan đậu phộng béo bùi."
     },
     {
@@ -1013,7 +1013,7 @@
         "seafood",
         "pork"
       ],
-      "vifoodrec_id": "VFR_BBE_01",
+      "catalog_alias": "VFR_BBE_01",
       "description": "Bánh bèo dẻo mịn trong từng chén nhỏ, rắc tôm chấy, tóp mỡ giòn và chan mắm ớt."
     },
     {
@@ -1037,7 +1037,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BNA_01",
+      "catalog_alias": "VFR_BNA_01",
       "description": "Bánh nậm mềm mại bọc tôm thịt băm nhuyễn, thơm lừng mùi lá dong."
     },
     {
@@ -1062,7 +1062,7 @@
         "seafood",
         "pork"
       ],
-      "vifoodrec_id": "VFR_BLO_01",
+      "catalog_alias": "VFR_BLO_01",
       "description": "Bánh lọc trong vắt thấy rõ con tôm đỏ au và thịt ba chỉ rim, dai ngon sần sật."
     },
     {
@@ -1088,7 +1088,7 @@
         "seafood",
         "peanut"
       ],
-      "vifoodrec_id": "VFR_BXE_01",
+      "catalog_alias": "VFR_BXE_01",
       "description": "Bánh xèo cỡ nhỏ vỏ giòn tan, cuốn bánh tráng rau sống và chấm nước lèo bùi ngậy."
     },
     {
@@ -1115,7 +1115,7 @@
         "peanut",
         "pork"
       ],
-      "vifoodrec_id": "VFR_CHE_01",
+      "catalog_alias": "VFR_CHE_01",
       "description": "Cơm nguội trộn hến xào cay xé lưỡi, da heo chiên giòn, bắp chuối và mắm ruốc."
     },
     {
@@ -1142,7 +1142,7 @@
         "peanut",
         "pork"
       ],
-      "vifoodrec_id": "VFR_BHE_01",
+      "catalog_alias": "VFR_BHE_01",
       "description": "Bún trộn hến xào đậm đà chan nước luộc hến ngọt ấm ngập vị ớt cay."
     },
     {
@@ -1166,7 +1166,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BCA_01",
+      "catalog_alias": "VFR_BCA_01",
       "description": "Sợi bánh canh bột gạo/bột lọc dai dai cùng cá lóc rim cay nồng vị tiêu ớt."
     },
     {
@@ -1190,7 +1190,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BCA_02",
+      "catalog_alias": "VFR_BCA_02",
       "description": "Nước dùng trong vắt nấu từ cá biển tươi ngọt lịm kết hợp chả cá chiên giòn."
     },
     {
@@ -1214,7 +1214,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BCA_03",
+      "catalog_alias": "VFR_BCA_03",
       "description": "Chả cá biển quết dai đậm vị ăn cùng nước dùng nấu từ đầu cá và thơm cà."
     },
     {
@@ -1237,7 +1237,7 @@
         "ing_chili"
       ],
       "allergens": [],
-      "vifoodrec_id": "VFR_CGA_01",
+      "catalog_alias": "VFR_CGA_01",
       "description": "Cơm nấu nước luộc gà vàng ươm ăn cùng thịt gà ta xé phay bóp rau răm chua ngọt."
     },
     {
@@ -1260,7 +1260,7 @@
         "ing_black_pepper"
       ],
       "allergens": [],
-      "vifoodrec_id": "VFR_CGA_02",
+      "catalog_alias": "VFR_CGA_02",
       "description": "Hạt cơm óng ả tơi xốp, gà xé thơm giòn kèm gỏi hành tây chua ngọt và tương ớt Hội An."
     },
     {
@@ -1284,7 +1284,7 @@
         "pork",
         "gluten"
       ],
-      "vifoodrec_id": "VFR_CAL_01",
+      "catalog_alias": "VFR_CAL_01",
       "description": "Sợi cao lầu màu tro ngâm nước giếng Bá Lễ ăn cùng xá xíu đậm vị và da heo chiên giòn."
     },
     {
@@ -1309,7 +1309,7 @@
         "pork",
         "peanut"
       ],
-      "vifoodrec_id": "VFR_NLU_01",
+      "catalog_alias": "VFR_NLU_01",
       "description": "Thịt lợn quết dẻo cuốn củ sả nướng than hoa thơm lừng, chấm nước lèo mè đậu phộng."
     },
     {
@@ -1335,7 +1335,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BTC_01",
+      "catalog_alias": "VFR_BTC_01",
       "description": "Thịt heo hai đầu da luộc chín tới cuốn bánh tráng đại lộc, chấm mắm nêm đậm đà."
     },
     {
@@ -1362,7 +1362,7 @@
         "seafood",
         "peanut"
       ],
-      "vifoodrec_id": "VFR_BMN_01",
+      "catalog_alias": "VFR_BMN_01",
       "description": "Bún tươi trộn heo quay da giòn rụm chan mắm nêm cá cơm ớt tỏi cay xé."
     },
     {
@@ -1386,7 +1386,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BRI_01",
+      "catalog_alias": "VFR_BRI_01",
       "description": "Phần đế bánh ram chiên giòn rụm nâng đỡ viên bánh ít dẻo mềm nhân tôm thịt."
     },
     {
@@ -1410,7 +1410,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BHO_01",
+      "catalog_alias": "VFR_BHO_01",
       "description": "Sợi bánh hỏi thoa mỡ hẹ ăn kèm đĩa lòng heo luộc tươi rói và chén cháo lòng nóng."
     },
     {
@@ -1434,7 +1434,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BSU_01",
+      "catalog_alias": "VFR_BSU_01",
       "description": "Thịt sứa giòn sần sật mát lạnh trong nước dùng cá ngọt thanh."
     },
     {
@@ -1459,7 +1459,7 @@
         "seafood",
         "egg"
       ],
-      "vifoodrec_id": "VFR_BCA_04",
+      "catalog_alias": "VFR_BCA_04",
       "description": "Bánh căn nướng khuôn đất giòn đáy, nhân mực cơm tươi rói chấm mắm cá nục kho."
     },
     {
@@ -1484,7 +1484,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_MUC_01",
+      "catalog_alias": "VFR_MUC_01",
       "description": "Mực cơm tươi rim óng ánh vị tỏi ớt đường mắm, ăn hao cơm cực kỳ."
     },
     {
@@ -1509,7 +1509,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_CAN_01",
+      "catalog_alias": "VFR_CAN_01",
       "description": "Cá nục biển tươi kho mềm rục xương cùng cà chua và ớt chỉ thiên cay nồng."
     },
     {
@@ -1534,7 +1534,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_GAK_01",
+      "catalog_alias": "VFR_GAK_01",
       "description": "Thịt gà ta kho săn đậm vị thơm nức mùi sả băm và ớt tươi cay bỏng."
     },
     {
@@ -1558,7 +1558,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_CAC_01",
+      "catalog_alias": "VFR_CAC_01",
       "description": "Cá bớp béo ngậy nấu măng chua cay nồng ấm bụng."
     },
     {
@@ -1581,7 +1581,7 @@
       "allergens": [
         "beef"
       ],
-      "vifoodrec_id": "VFR_CBO_01",
+      "catalog_alias": "VFR_CBO_01",
       "description": "Chả bò nguyên chất màu hồng tự nhiên, thơm mùi thì là và hạt tiêu cay dịu."
     },
     {
@@ -1608,7 +1608,7 @@
         "seafood",
         "peanut"
       ],
-      "vifoodrec_id": "VFR_MIT_01",
+      "catalog_alias": "VFR_MIT_01",
       "description": "Mít non luộc xé tơi bùi bùi bóp tôm thịt, xúc bánh tráng nướng mè giòn rụm."
     },
     {
@@ -1634,7 +1634,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_CTA_01",
+      "catalog_alias": "VFR_CTA_01",
       "description": "Hạt gạo tấm thơm ăn kèm sườn cốt lết nướng mật ong than hoa và mỡ hành béo ngậy."
     },
     {
@@ -1662,7 +1662,7 @@
         "egg",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_CTA_02",
+      "catalog_alias": "VFR_CTA_02",
       "description": "Đĩa cơm tấm Sài Gòn đầy đủ sườn nướng, bì heo thính thơm, chả trứng hấp và trứng ốp la."
     },
     {
@@ -1687,7 +1687,7 @@
         "gluten",
         "pork"
       ],
-      "vifoodrec_id": "VFR_BMI_01",
+      "catalog_alias": "VFR_BMI_01",
       "description": "Ổ bánh mì giòn tan ngập pate gan béo ngậy, bơ vàng, thịt nguội, chả lụa và đồ chua."
     },
     {
@@ -1713,7 +1713,7 @@
         "pork",
         "egg"
       ],
-      "vifoodrec_id": "VFR_BMI_02",
+      "catalog_alias": "VFR_BMI_02",
       "description": "Viên xíu mại thịt nạc bọc trứng muối thơm bùi ngập trong sốt cà chua sánh mịn."
     },
     {
@@ -1741,7 +1741,7 @@
         "seafood",
         "egg"
       ],
-      "vifoodrec_id": "VFR_HTI_01",
+      "catalog_alias": "VFR_HTI_01",
       "description": "Hủ tiếu sợi dai nước dùng xương ngọt lịm với thịt băm, tôm tươi, trứng cút và tỏi phi."
     },
     {
@@ -1769,7 +1769,7 @@
         "seafood",
         "egg"
       ],
-      "vifoodrec_id": "VFR_HTI_02",
+      "catalog_alias": "VFR_HTI_02",
       "description": "Hủ tiếu trộn sốt tương đen đậm vị kèm chén nước dùng súp nóng hổi."
     },
     {
@@ -1794,7 +1794,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_HTI_03",
+      "catalog_alias": "VFR_HTI_03",
       "description": "Sợi hủ tiếu bột gạo Sa Đéc trứ danh dai mềm tự nhiên trong nước súp đậm đà."
     },
     {
@@ -1819,7 +1819,7 @@
       "allergens": [
         "beef"
       ],
-      "vifoodrec_id": "VFR_HTI_04",
+      "catalog_alias": "VFR_HTI_04",
       "description": "Nạm gầu bò ninh mềm thơm ngát mùi hoa hồi quế thảo, ăn kèm hủ tiếu dai và rau húng."
     },
     {
@@ -1844,7 +1844,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BXE_02",
+      "catalog_alias": "VFR_BXE_02",
       "description": "Bánh xèo lòng chảo mỏng giòn thơm nước cốt dừa, ngập nhân tôm thịt giá đỗ cuốn rau rừng."
     },
     {
@@ -1868,7 +1868,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BKH_01",
+      "catalog_alias": "VFR_BKH_01",
       "description": "Vỏ bánh chiên vàng rộm giòn tan rưới mỡ hành nước cốt dừa, nhân tôm tươi ngọt chấm mắm chua ngọt."
     },
     {
@@ -1895,7 +1895,7 @@
         "pork",
         "peanut"
       ],
-      "vifoodrec_id": "VFR_GCU_01",
+      "catalog_alias": "VFR_GCU_01",
       "description": "Bánh tráng cuốn tôm luộc đỏ au, thịt ba chỉ, bún tươi và hẹ chấm tương đậu phộng béo bùi."
     },
     {
@@ -1920,7 +1920,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BCU_01",
+      "catalog_alias": "VFR_BCU_01",
       "description": "Bì heo trộn thính thơm cuốn cùng rau thơm tươi mát chấm nước mắm tỏi ớt."
     },
     {
@@ -1947,7 +1947,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BMA_01",
+      "catalog_alias": "VFR_BMA_01",
       "description": "Nước dùng nấu từ mắm cá linh, cá sặc nồng nàn ăn kèm heo quay, tôm mực và rau đắng, bông súng."
     },
     {
@@ -1973,7 +1973,7 @@
         "seafood",
         "pork"
       ],
-      "vifoodrec_id": "VFR_LMA_01",
+      "catalog_alias": "VFR_LMA_01",
       "description": "Hương vị sông nước miền Tây mùa nước nổi với đủ loại cá tôm nhúng bông điên điển."
     },
     {
@@ -1998,7 +1998,7 @@
         "seafood",
         "pork"
       ],
-      "vifoodrec_id": "VFR_BNL_01",
+      "catalog_alias": "VFR_BNL_01",
       "description": "Nước lèo nấu từ mắm bò hóc và ngải bún thanh tao, không tanh, ngọt đậm đà tự nhiên."
     },
     {
@@ -2022,7 +2022,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_CCH_01",
+      "catalog_alias": "VFR_CCH_01",
       "description": "Canh chua cá hú béo ngậy nấu cùng me, dọc mùng, đậu bắp và ngò ôm thơm ngát."
     },
     {
@@ -2049,7 +2049,7 @@
         "seafood",
         "pork"
       ],
-      "vifoodrec_id": "VFR_CKH_01",
+      "catalog_alias": "VFR_CKH_01",
       "description": "Cá lóc đồng kho trong tộ đất kẹo sánh màu cánh gián, cay nồng tiêu sọ ăn với cơm nóng."
     },
     {
@@ -2076,7 +2076,7 @@
         "egg",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_TKH_01",
+      "catalog_alias": "VFR_TKH_01",
       "description": "Thịt ba rọi thái vuông kho mềm rục cùng trứng vịt trong nước dừa xiêm trong veo ngọt mát."
     },
     {
@@ -2099,7 +2099,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_LCK_01",
+      "catalog_alias": "VFR_LCK_01",
       "description": "Cá kèo tươi roi rói thả vào nồi nước lẩu lá giang chua thanh dịu mát."
     },
     {
@@ -2128,7 +2128,7 @@
         "peanut",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BTN_02",
+      "catalog_alias": "VFR_BTN_02",
       "description": "Tô bún đầy ắp thịt nướng sả, chả giò giòn tan, mỡ hành lạc rang và chan nước mắm ngọt."
     },
     {
@@ -2154,7 +2154,7 @@
         "seafood",
         "egg"
       ],
-      "vifoodrec_id": "VFR_CCA_01",
+      "catalog_alias": "VFR_CCA_01",
       "description": "Cơm hạt tơi giòn rang cùng ức gà xé và cá mặn thơm nức mũi."
     },
     {
@@ -2179,7 +2179,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BTA_01",
+      "catalog_alias": "VFR_BTA_01",
       "description": "Sợi bánh tằm se tròn mềm dai ăn cùng bì thính, rau thơm, chan nước cốt dừa béo và mắm ngọt."
     },
     {
@@ -2204,7 +2204,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BCU_02",
+      "catalog_alias": "VFR_BCU_02",
       "description": "Sợi bánh canh trong dai, nước súp cua sánh đỏ gạch ăn cùng thịt cua ngọt và khoanh giò."
     },
     {
@@ -2230,7 +2230,7 @@
         "pork",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_CCH_02",
+      "catalog_alias": "VFR_CCH_02",
       "description": "Cơm cháy giòn rụm chấm nồi kho quẹt tôm khô tóp mỡ kẹo quánh và rau luộc ngũ sắc."
     },
     {
@@ -2255,7 +2255,7 @@
       "allergens": [
         "gluten"
       ],
-      "vifoodrec_id": "VFR_CRI_01",
+      "catalog_alias": "VFR_CRI_01",
       "description": "Thịt gà và khoai lang hầm mềm trong nước súp cà ri béo ngậy cốt dừa, chấm bánh mì."
     },
     {
@@ -2276,7 +2276,7 @@
         "ing_herbs"
       ],
       "allergens": [],
-      "vifoodrec_id": "VFR_LGA_01",
+      "catalog_alias": "VFR_LGA_01",
       "description": "Nồi lẩu gà nước dùng trong the mát vị lá é và ớt hiểm cay nồng."
     },
     {
@@ -2301,7 +2301,7 @@
         "dairy",
         "gluten"
       ],
-      "vifoodrec_id": "VFR_OCH_01",
+      "catalog_alias": "VFR_OCH_01",
       "description": "Ốc hương giòn sần sật đẫm sốt bơ tỏi vàng óng thơm ngậy, chấm bánh mì nóng giòn."
     },
     {
@@ -2323,7 +2323,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_CGH_01",
+      "catalog_alias": "VFR_CGH_01",
       "description": "Càng ghẹ chắc nịch phủ lớp muối ớt sấy khô đỏ au cay xé lưỡi."
     },
     {
@@ -2347,7 +2347,7 @@
         "egg",
         "pork"
       ],
-      "vifoodrec_id": "VFR_BTN_03",
+      "catalog_alias": "VFR_BTN_03",
       "description": "Bánh tráng nướng giòn trên than hồng phủ trứng cút, tép khô, hành lá và phô mai thơm ngậy."
     },
     {
@@ -2374,7 +2374,7 @@
         "peanut",
         "seafood"
       ],
-      "vifoodrec_id": "VFR_BTT_01",
+      "catalog_alias": "VFR_BTT_01",
       "description": "Bánh tráng mềm dai thấm vị sốt tắc me chua ngọt, khô bò đen và trứng cút béo ngậy."
     },
     {
@@ -2399,7 +2399,7 @@
       "allergens": [
         "seafood"
       ],
-      "vifoodrec_id": "VFR_CCA_02",
+      "catalog_alias": "VFR_CCA_02",
       "description": "Cháo hoa bung nở ngọt thơm vị thịt cá lóc đồng thả rau đắng thanh nhiệt."
     },
     {
@@ -2422,7 +2422,7 @@
         "egg",
         "gluten"
       ],
-      "vifoodrec_id": "VFR_BCH_01",
+      "catalog_alias": "VFR_BCH_01",
       "description": "Từng miếng bột gạo chiên xém cạnh vàng giòn đập cùng trứng gà, chấm nước tương ngọt và đu đủ bào."
     },
     {
@@ -2443,7 +2443,7 @@
       "allergens": [
         "peanut"
       ],
-      "vifoodrec_id": "VFR_CHE_02",
+      "catalog_alias": "VFR_CHE_02",
       "description": "Món chè trứ danh Nam Bộ béo ngậy cốt dừa nấu từ khoai lang, khoai mì, đậu xanh và phổ tai."
     },
     {
@@ -2461,7 +2461,7 @@
         "ing_coconut_milk"
       ],
       "allergens": [],
-      "vifoodrec_id": "VFR_CHE_03",
+      "catalog_alias": "VFR_CHE_03",
       "description": "Cùi bưởi giòn sần sật không chút vị đắng kết hợp đỗ xanh ninh mềm và nước cốt dừa sánh mịn."
     },
     {
@@ -2488,7 +2488,7 @@
         "pork",
         "peanut"
       ],
-      "vifoodrec_id": "VFR_GCH_01",
+      "catalog_alias": "VFR_GCH_01",
       "description": "Củ hủ dừa non trắng muốt giòn ngọt bóp cùng tôm sú luộc, thịt ba chỉ và nước mắm chua cay."
     }
   ]
