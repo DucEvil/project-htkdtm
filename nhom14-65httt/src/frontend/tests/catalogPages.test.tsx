@@ -7,7 +7,9 @@ import { AuthContext, type AuthState } from "../src/contexts/authState";
 import { ApiError } from "../src/api/client";
 import * as menu from "../src/api/menu";
 import * as restaurants from "../src/api/restaurants";
-import { dish, restaurant } from "./fixtures/catalog";
+import { dish, restaurant, noReviews } from "./fixtures/catalog";
+import { getMenuItemReviews } from "../src/api/reviews";
+import type { PublicReviewPage } from "../src/types/review";
 import type { MenuItemPublic } from "../src/types/menu";
 
 vi.mock("../src/api/menu", () => ({
@@ -15,6 +17,7 @@ vi.mock("../src/api/menu", () => ({
   getRestaurantMenu: vi.fn(),
 }));
 vi.mock("../src/api/restaurants", () => ({ getRestaurant: vi.fn() }));
+vi.mock("../src/api/reviews", () => ({ getMenuItemReviews: vi.fn() }));
 function mount(path = "/restaurants/3") {
   const auth: AuthState = {
     user: null,
@@ -35,6 +38,7 @@ function mount(path = "/restaurants/3") {
   );
 }
 beforeEach(() => {
+  vi.mocked(getMenuItemReviews).mockReset().mockResolvedValue(noReviews);
   vi.mocked(menu.getMenuItem).mockReset().mockResolvedValue(dish);
   vi.mocked(menu.getRestaurantMenu).mockReset().mockResolvedValue([dish]);
   vi.mocked(restaurants.getRestaurant)
@@ -175,6 +179,93 @@ it("món chưa công khai trả 404, không tải quán", async () => {
     await screen.findByRole("heading", { name: "Chưa tìm thấy món" }),
   ).toBeTruthy();
   expect(restaurants.getRestaurant).not.toHaveBeenCalled();
+  expect(getMenuItemReviews).not.toHaveBeenCalled();
+});
+
+const comments: PublicReviewPage = {
+  items: [
+    {
+      id: 21,
+      rating: 5,
+      comment: "Nước dùng rất thơm.",
+      created_at: "2026-11-27T05:00:00Z",
+    },
+    { id: 20, rating: 4, comment: "", created_at: "2026-11-26T05:00:00Z" },
+  ],
+  total: 2,
+  offset: 0,
+  limit: 5,
+  average_rating: 4.5,
+};
+
+it("đọc điểm và cả lượt chấm sao không có bình luận trên trang món", async () => {
+  vi.mocked(getMenuItemReviews).mockResolvedValue(comments);
+  mount("/menu-items/9");
+  expect(await screen.findByText("Nước dùng rất thơm.")).toBeTruthy();
+  expect(
+    screen
+      .getByRole("link", { name: /4,5\/5.*2 đánh giá/ })
+      .getAttribute("href"),
+  ).toBe("#dish-reviews");
+  expect(screen.getByRole("img", { name: "4 trên 5 sao" })).toBeTruthy();
+  expect(screen.getByRole("img", { name: "4,5 trên 5 sao" })).toBeTruthy();
+  expect(getMenuItemReviews).toHaveBeenCalledWith(
+    9,
+    { offset: 0, limit: 5 },
+    { signal: expect.any(AbortSignal) },
+  );
+  expect(
+    screen.queryByRole("navigation", { name: "Phân trang đánh giá" }),
+  ).toBeNull();
+});
+
+it("không gán điểm cho món chưa có đánh giá", async () => {
+  mount("/menu-items/9");
+  expect(await screen.findByText("Chưa có đánh giá nào")).toBeTruthy();
+  expect(screen.queryByText("0/5")).toBeNull();
+  expect(screen.queryByRole("link", { name: /lượt đánh giá/ })).toBeNull();
+});
+
+it("dữ liệu đánh giá không hợp lệ cho phép thử lại riêng và vẫn đặt món được", async () => {
+  vi.mocked(getMenuItemReviews)
+    .mockResolvedValueOnce({ ...comments, average_rating: 6 })
+    .mockResolvedValueOnce(comments);
+  mount("/menu-items/9");
+  const retry = await screen.findByRole("button", { name: "Tải lại đánh giá" });
+  expect(screen.queryByText("Nước dùng rất thơm.")).toBeNull();
+  expect(
+    (screen.getByRole("button", { name: "Thêm vào giỏ" }) as HTMLButtonElement)
+      .disabled,
+  ).toBe(false);
+  await userEvent.click(retry);
+  expect(await screen.findByText("Nước dùng rất thơm.")).toBeTruthy();
+  expect(menu.getMenuItem).toHaveBeenCalledTimes(1);
+  expect(restaurants.getRestaurant).toHaveBeenCalledTimes(1);
+});
+
+it("đổi món hủy yêu cầu và bỏ qua đánh giá đến muộn của món trước", async () => {
+  let resolve!: (data: PublicReviewPage) => void;
+  vi.mocked(getMenuItemReviews).mockImplementationOnce(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
+  vi.mocked(menu.getMenuItem)
+    .mockResolvedValueOnce(dish)
+    .mockResolvedValueOnce({ ...dish, id: 10, name: "Món tiếp theo" });
+  mount("/menu-items/9");
+  await waitFor(() => expect(getMenuItemReviews).toHaveBeenCalledTimes(1));
+  await userEvent.click(
+    screen.getByRole("link", { name: "Đổi món thử nghiệm" }),
+  );
+  expect(await screen.findByText("Chưa có đánh giá nào")).toBeTruthy();
+  expect(vi.mocked(getMenuItemReviews).mock.calls[0][2]?.signal?.aborted).toBe(
+    true,
+  );
+  await act(async () => resolve(comments));
+  expect(screen.queryByText("Nước dùng rất thơm.")).toBeNull();
+  expect(screen.getByText("Chưa có đánh giá nào")).toBeTruthy();
 });
 
 it("lỗi tải quán của món cho phép thử lại toàn bộ chi tiết", async () => {

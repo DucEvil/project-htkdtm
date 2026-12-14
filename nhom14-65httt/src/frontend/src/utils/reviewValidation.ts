@@ -34,6 +34,25 @@ export function isReviewReceipt(
     typeof value.snapshot_name === "string" &&
     Number.isInteger(value.snapshot_price) &&
     value.snapshot_price > 0 &&
-    typeof value.created_at === "string",
+    typeof value.created_at === "string" &&
+    Number.isFinite(Date.parse(value.created_at)),
   );
+}
+
+export function indexOrderReviews(rows: ReviewOut[], orderId: number) {
+  if (!Array.isArray(rows)) throw new Error("Danh sách đánh giá không hợp lệ.");
+  const byItem = new Map<number, ReviewOut>();
+  for (const row of rows) {
+    const id = row?.menu_item_id;
+    if (
+      !Number.isSafeInteger(id) ||
+      id <= 0 ||
+      byItem.has(id) ||
+      !isReviewReceipt(row, orderId, id)
+    ) {
+      throw new Error("Đánh giá không hợp lệ.");
+    }
+    byItem.set(id, row);
+  }
+  return byItem;
 }

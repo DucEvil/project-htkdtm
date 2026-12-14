@@ -1,7 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { restaurant, dish } from "../tests/fixtures/catalog";
+import { restaurant, dish, noReviews } from "../tests/fixtures/catalog";
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/v1/menu-items/*/reviews?*", (route) =>
+    route.fulfill({ json: noReviews }),
+  );
   await page.route("**/api/v1/restaurants/3", (route) =>
     route.fulfill({ json: restaurant }),
   );
@@ -17,6 +20,75 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/menu-items/9", (route) =>
     route.fulfill({ json: dish }),
   );
+});
+
+test("trang món giữ điểm toàn bộ, xem trang tiếp theo và thử lại khi mất mạng", async ({
+  page,
+}, info) => {
+  const offsets: number[] = [];
+  const entries = Array.from({ length: 6 }, (_, i) => ({
+    id: 6 - i,
+    created_at: `2026-12-0${6 - i}T05:00:00Z`,
+    rating: i === 5 ? 2 : 5,
+    comment:
+      i === 0
+        ? "Nước dùng rất thơm.\nThịt mềm, rau tươi."
+        : i === 1
+          ? "Ngon".repeat(200)
+          : i === 5
+            ? "Hơi mặn."
+            : "",
+  }));
+  await page.route("**/api/v1/menu-items/9/reviews?*", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    expect(route.request().headers().authorization).toBeUndefined();
+    expect(query.get("limit")).toBe("5");
+    const offset = Number(query.get("offset"));
+    offsets.push(offset);
+    if (offsets.length === 2) return route.abort();
+    return route.fulfill({
+      json: {
+        items: entries.slice(offset, offset + 5),
+        offset,
+        limit: 5,
+        total: entries.length,
+        average_rating: 4.5,
+      },
+    });
+  });
+  await page.goto("/menu-items/9");
+  await page.getByRole("link", { name: /4,5\/5.*6 đánh giá/ }).click();
+  const reviews = page.getByRole("region", { name: "Đánh giá món ăn" });
+  await expect(reviews.getByRole("listitem")).toHaveCount(5);
+  await expect(reviews.getByText(/Nước dùng rất thơm/)).toBeVisible();
+  await expect(reviews.getByText("Hơi mặn.")).toHaveCount(0);
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await reviews.screenshot({
+      path: info.outputPath(`dish-reviews-${width}.png`),
+    });
+  }
+  const next = reviews.getByRole("button", { name: "Trang đánh giá sau" });
+  const previous = reviews.getByRole("button", {
+    name: "Trang đánh giá trước",
+  });
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(reviews.getByRole("alert")).toBeVisible();
+  await expect(reviews.getByText(/Nước dùng rất thơm/)).toBeVisible();
+  await reviews.getByRole("button", { name: "Tải lại đánh giá" }).click();
+  await expect(reviews.getByText("Hơi mặn.")).toBeVisible();
+  await expect(reviews.getByRole("listitem")).toHaveCount(1);
+  await expect(
+    reviews.getByRole("img", { name: "4,5 trên 5 sao" }),
+  ).toBeVisible();
+  await expect(next).toBeDisabled();
+  await previous.click();
+  await expect(reviews.getByText(/Nước dùng rất thơm/)).toBeVisible();
+  expect(offsets).toEqual([0, 5, 5, 0]);
 });
 
 test("từ tìm kiếm mở món và thực đơn, lỗi 404 không hiện nội dung cũ", async ({

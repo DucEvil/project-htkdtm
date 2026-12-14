@@ -7,6 +7,7 @@ import {
   listIngredients,
 } from "../src/api/menu";
 import { getRestaurant, listRestaurants } from "../src/api/restaurants";
+import { getMenuItemReviews } from "../src/api/reviews";
 import { searchDishes, searchRestaurants } from "../src/api/search";
 
 const fetcher = vi.fn<typeof fetch>();
@@ -31,6 +32,12 @@ it.each([
   ["danh sách quán", () => listRestaurants(), "/restaurants/", page],
   ["chi tiết quán", () => getRestaurant(7), "/restaurants/7", { id: 7 }],
   ["chi tiết món", () => getMenuItem(9), "/menu-items/9", { id: 9 }],
+  [
+    "đánh giá món",
+    () => getMenuItemReviews(9),
+    "/menu-items/9/reviews",
+    { ...page, average_rating: null },
+  ],
   ["thực đơn", () => getRestaurantMenu(7), "/restaurants/7/menu", []],
   ["món chuẩn", () => listCanonicalDishes(), "/canonical-dishes", page],
   ["nguyên liệu", () => listIngredients(), "/ingredients", page],
@@ -86,6 +93,10 @@ it("mã hóa tiếng Việt và ký tự &/? để không tạo query ngoài ý 
 it.each([
   [() => listRestaurants({ offset: 0, limit: 10 }), "/restaurants/"],
   [() => getRestaurantMenu(3, { offset: 0, limit: 10 }), "/restaurants/3/menu"],
+  [
+    () => getMenuItemReviews(9, { offset: 0, limit: 10 }),
+    "/menu-items/9/reviews",
+  ],
   [() => listCanonicalDishes({ offset: 0, limit: 10 }), "/canonical-dishes"],
   [() => listIngredients({ offset: 0, limit: 10 }), "/ingredients"],
 ] as const)("giữ offset 0 và phân trang ở %s", async (call, path) => {
@@ -117,7 +128,17 @@ it("giữ lỗi nghiệp vụ và không refresh cho API công khai", async () =
   expect(apiClient.hasSession).toBe(true);
 });
 
-it("truyền hủy yêu cầu xuống fetch khi người dùng đổi tìm kiếm", async () => {
+it.each([
+  [
+    "tìm quán",
+    (signal: AbortSignal) =>
+      searchRestaurants({ lat: 10, lng: 106 }, { signal }),
+  ],
+  [
+    "đọc đánh giá món",
+    (signal: AbortSignal) => getMenuItemReviews(9, {}, { signal }),
+  ],
+] as const)("truyền hủy yêu cầu %s xuống fetch", async (_, read) => {
   const controller = new AbortController();
   fetcher.mockImplementation(
     (_url, options) =>
@@ -129,10 +150,7 @@ it("truyền hủy yêu cầu xuống fetch khi người dùng đổi tìm kiế
         );
       }),
   );
-  const request = searchRestaurants(
-    { lat: 10, lng: 106 },
-    { signal: controller.signal },
-  );
+  const request = read(controller.signal);
   controller.abort();
   await expect(request).rejects.toMatchObject({ name: "AbortError" });
   expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(true);

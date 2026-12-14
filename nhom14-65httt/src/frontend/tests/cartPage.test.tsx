@@ -8,13 +8,16 @@ import { CartProvider } from "../src/contexts/CartContext";
 import { useCart } from "../src/hooks/useCart";
 import * as menu from "../src/api/menu";
 import * as restaurants from "../src/api/restaurants";
-import { dish, restaurant } from "./fixtures/catalog";
+import { dish, restaurant, noReviews } from "./fixtures/catalog";
 
 vi.mock("../src/api/menu", () => ({
   getMenuItem: vi.fn(),
   getRestaurantMenu: vi.fn(),
 }));
 vi.mock("../src/api/restaurants", () => ({ getRestaurant: vi.fn() }));
+vi.mock("../src/api/reviews", () => ({
+  getMenuItemReviews: async () => noReviews,
+}));
 const anonymous: AuthState = {
   user: null,
   status: "anonymous",

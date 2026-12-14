@@ -1,5 +1,14 @@
 import type { MenuItemPublic } from "../../src/types/menu";
 import type { RestaurantPublic } from "../../src/types/restaurant";
+import type { PublicReviewPage } from "../../src/types/review";
+
+export const noReviews: PublicReviewPage = {
+  items: [],
+  total: 0,
+  average_rating: null,
+  offset: 0,
+  limit: 5,
+};
 
 export const restaurant: RestaurantPublic = {
   id: 3,

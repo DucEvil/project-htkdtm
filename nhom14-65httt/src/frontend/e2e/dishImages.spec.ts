@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { dish, restaurant } from "../tests/fixtures/catalog";
+import { dish, restaurant, noReviews } from "../tests/fixtures/catalog";
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/v1/menu-items/*/reviews?*", (route) =>
+    route.fulfill({ json: noReviews }),
+  );
+});
 
 test("ảnh minh họa local tải được, có nhãn và không cần dịch vụ ảnh ngoài", async ({
   page,

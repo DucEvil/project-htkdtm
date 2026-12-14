@@ -1,9 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
-import { restaurant, dish } from "../tests/fixtures/catalog";
+import { restaurant, dish, noReviews } from "../tests/fixtures/catalog";
 import { mockTracking } from "./mockTracking";
 import type { OrderCreate, OrderDetail } from "../src/types/order";
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/v1/menu-items/*/reviews?*", (route) =>
+    route.fulfill({ json: noReviews }),
+  );
   await mockTracking(page);
   await page.addInitScript(() =>
     localStorage.setItem(

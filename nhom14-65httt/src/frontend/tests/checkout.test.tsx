@@ -18,7 +18,7 @@ import * as restaurants from "../src/api/restaurants";
 import { useIdempotency } from "../src/hooks/useIdempotency";
 import { checkoutDraft, type CheckoutDraft } from "../src/utils/checkout";
 import type { OrderCreate, OrderDetail } from "../src/types/order";
-import { dish, restaurant } from "./fixtures/catalog";
+import { dish, restaurant, noReviews } from "./fixtures/catalog";
 import { orderTime } from "../src/utils/orders";
 
 vi.mock("../src/api/menu", () => ({
@@ -26,6 +26,9 @@ vi.mock("../src/api/menu", () => ({
   getRestaurantMenu: vi.fn(),
 }));
 vi.mock("../src/api/restaurants", () => ({ getRestaurant: vi.fn() }));
+vi.mock("../src/api/reviews", () => ({
+  getMenuItemReviews: async () => noReviews,
+}));
 vi.mock("../src/api/orders", () => ({
   createOrder: vi.fn(),
   listOrders: vi.fn(),

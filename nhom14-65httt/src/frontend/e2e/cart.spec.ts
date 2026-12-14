@@ -1,7 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { restaurant, dish } from "../tests/fixtures/catalog";
+import { restaurant, dish, noReviews } from "../tests/fixtures/catalog";
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/v1/menu-items/*/reviews?*", (route) =>
+    route.fulfill({ json: noReviews }),
+  );
   await page.route("**/api/v1/restaurants/*", (route) =>
     route.fulfill({
       json: route.request().url().endsWith("/4")
