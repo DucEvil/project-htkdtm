@@ -5,6 +5,11 @@ import json
 SLUG = "vi-viet"
 TITLE = "Vị Việt · Tổng quan quán và đơn hàng"
 CATALOG = "viviet_catalog"
+ORDER_CHARTS = ("Đơn hợp lệ · Thực tế", "Doanh thu (đ) · Thực tế")
+CATALOG_CHARTS = ("Khoảng giá · Gồm mô phỏng", "Thực đơn theo quán · Gồm mô phỏng")
+FILTER_ID_RESTAURANT = "NATIVE_FILTER-VIVIET-RESTAURANT"
+FILTER_ID_TIME = "NATIVE_FILTER-VIVIET-TIME"
+FILTER_ID_PRICE_BAND = "NATIVE_FILTER-VIVIET-PRICE-BAND"
 CATALOG_SQL = """
 SELECT r.restaurant_id, r.restaurant_name AS "Quán", d.menu_item_id, d.current_price,
        CASE WHEN d.current_price < 30000 THEN 'Dưới 30.000 đ'
@@ -105,6 +110,8 @@ def populate(session, board, datasets, admin):
             time_range="No filter",
             adhoc_filters=[],
         )
+        if title in ORDER_CHARTS:
+            params["granularity_sqla"] = "created_at"
         chart = Slice(
             slice_name=title,
             datasource_id=dataset.id,
@@ -146,11 +153,104 @@ def populate(session, board, datasets, admin):
     board.position_json = json.dumps(layout)
 
 
+def build_native_filters(board, datasets):
+    """Dựng 3 bộ lọc native cho Superset 6.1.0 theo đúng chart IDs và dataset IDs hiện hữu."""
+    all_ids = sorted(chart.id for chart in board.slices)
+    by_name = {chart.slice_name: chart.id for chart in board.slices}
+    order_ids = sorted(by_name[name] for name in ORDER_CHARTS if name in by_name)
+    catalog_ids = sorted(by_name[name] for name in CATALOG_CHARTS if name in by_name)
+    select_controls = {
+        "enableEmptyFilter": False,
+        "defaultToFirstItem": False,
+        "multiSelect": True,
+        "searchAllOptions": True,
+        "inverseSelection": False,
+    }
+    empty_mask = {"extraFormData": {}, "filterState": {}, "ownState": {}}
+    return [
+        {
+            "id": FILTER_ID_RESTAURANT,
+            "name": "Quán",
+            "description": "Lọc theo mã định danh quán (restaurant_id).",
+            "filterType": "filter_select",
+            "type": "NATIVE_FILTER",
+            "targets": [
+                {"datasetId": datasets["dim_restaurant"].id, "column": {"name": "restaurant_id"}},
+                {"datasetId": datasets["dim_dish"].id, "column": {"name": "restaurant_id"}},
+                {"datasetId": datasets["fact_order_item"].id, "column": {"name": "restaurant_id"}},
+                {"datasetId": datasets[CATALOG].id, "column": {"name": "restaurant_id"}},
+            ],
+            "defaultDataMask": empty_mask,
+            "controlValues": select_controls,
+            "cascadeParentIds": [],
+            "scope": {"rootPath": ["ROOT_ID"], "excluded": []},
+            "chartsInScope": all_ids,
+            "tabsInScope": [],
+        },
+        {
+            "id": FILTER_ID_TIME,
+            "name": "Khoảng thời gian",
+            "description": (
+                "Lọc theo thời điểm tạo đơn (fact_order_item.created_at) cho 2 KPI thực tế."
+            ),
+            "filterType": "filter_time",
+            "type": "NATIVE_FILTER",
+            "targets": [
+                {"datasetId": datasets["fact_order_item"].id, "column": {"name": "created_at"}}
+            ],
+            "defaultDataMask": empty_mask,
+            "controlValues": {},
+            "cascadeParentIds": [],
+            "scope": {
+                "rootPath": ["ROOT_ID"],
+                "excluded": sorted(cid for cid in all_ids if cid not in order_ids),
+            },
+            "chartsInScope": order_ids,
+            "tabsInScope": [],
+        },
+        {
+            "id": FILTER_ID_PRICE_BAND,
+            "name": "Khoảng giá",
+            "description": "Lọc theo phân khúc giá món bán (viviet_catalog.price_band).",
+            "filterType": "filter_select",
+            "type": "NATIVE_FILTER",
+            "targets": [{"datasetId": datasets[CATALOG].id, "column": {"name": "price_band"}}],
+            "defaultDataMask": empty_mask,
+            "controlValues": select_controls,
+            "cascadeParentIds": [],
+            "scope": {
+                "rootPath": ["ROOT_ID"],
+                "excluded": sorted(cid for cid in all_ids if cid not in catalog_ids),
+            },
+            "chartsInScope": catalog_ids,
+            "tabsInScope": [],
+        },
+    ]
+
+
+def sync_dashboard_filters(board, datasets):
+    """Cập nhật idempotent native_filter_configuration và cột thời gian, giữ nguyên layout."""
+    for chart in board.slices:
+        if chart.slice_name not in ORDER_CHARTS:
+            continue
+        params = json.loads(chart.params) if chart.params else {}
+        if params.get("granularity_sqla") != "created_at":
+            params["granularity_sqla"] = "created_at"
+            chart.params = json.dumps(params)
+    metadata = json.loads(board.json_metadata) if board.json_metadata else {}
+    metadata.setdefault("color_scheme", "supersetColors")
+    metadata["native_filter_configuration"] = build_native_filters(board, datasets)
+    board.json_metadata = json.dumps(metadata)
+
+
 def create_dashboard(session, datasets, admin):
     from superset.models.dashboard import Dashboard
 
-    if session.query(Dashboard).filter_by(slug=SLUG).first():
-        return
-    board = Dashboard(slug=SLUG, published=True, owners=[admin], created_by=admin, changed_by=admin)
-    session.add(board)
-    populate(session, board, datasets, admin)
+    board = session.query(Dashboard).filter_by(slug=SLUG).first()
+    if board is None:
+        board = Dashboard(
+            slug=SLUG, published=True, owners=[admin], created_by=admin, changed_by=admin
+        )
+        session.add(board)
+        populate(session, board, datasets, admin)
+    sync_dashboard_filters(board, datasets)
