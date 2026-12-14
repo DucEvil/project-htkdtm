@@ -15,22 +15,14 @@ export default function CheckoutForm({
   const { location } = useLocation();
   const { items } = useCart();
   const [address, setAddress] = useState("");
-  const [confirm, setConfirm] = useState(false);
-  const [confirmedPoint, setConfirmedPoint] = useState("");
-  const pointKey = JSON.stringify(
-    location && [location.latitude, location.longitude],
-  );
+  const [confirmedPoint, setConfirmedPoint] = useState<typeof location>(null);
+  const confirmed = Boolean(location && confirmedPoint === location);
   const [errors, setErrors] = useState<
     ReturnType<typeof checkoutDraft>["errors"]
   >({});
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const checked = checkoutDraft(
-      items,
-      address,
-      location,
-      confirm && confirmedPoint === pointKey,
-    );
+    const checked = checkoutDraft(items, address, location, confirmed);
     setErrors(checked.errors);
     if (checked.payload) onSubmit(checked.payload);
     else {
@@ -48,6 +40,19 @@ export default function CheckoutForm({
       <form className="checkout-form" noValidate onSubmit={submit}>
         <fieldset disabled={busy}>
           <h2>Địa chỉ giao hàng</h2>
+          {location?.source === "address" && address !== location.label && (
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                setAddress(location.label);
+                setConfirmedPoint(null);
+                setErrors({});
+              }}
+            >
+              Dùng địa chỉ vừa chọn
+            </button>
+          )}
           <label htmlFor="delivery-address">Địa chỉ đầy đủ</label>
           <textarea
             id="delivery-address"
@@ -56,7 +61,7 @@ export default function CheckoutForm({
             value={address}
             onChange={(event) => {
               setAddress(event.target.value);
-              setConfirm(false);
+              setConfirmedPoint(null);
             }}
             aria-invalid={Boolean(errors.address)}
             aria-describedby={
@@ -66,8 +71,8 @@ export default function CheckoutForm({
             }
           />
           <p id="delivery-address-hint">
-            Nhập số nhà, đường và khu vực. Địa chỉ chưa được tự đổi thành tọa
-            độ.
+            Kiểm tra số nhà, đường và khu vực. Sửa nội dung này sẽ giữ nguyên
+            tọa độ đã chọn.
           </p>
           {errors.address && (
             <p className="cart-error" id="delivery-address-error">
@@ -82,14 +87,16 @@ export default function CheckoutForm({
           <label className="checkout-confirm">
             <input
               type="checkbox"
-              checked={confirm && confirmedPoint === pointKey}
+              disabled={!location}
+              checked={confirmed}
               onChange={(event) => {
-                setConfirm(event.target.checked);
-                setConfirmedPoint(pointKey);
+                setConfirmedPoint(event.target.checked ? location : null);
               }}
-              aria-invalid={Boolean(errors.confirm)}
+              aria-invalid={Boolean(errors.confirm && !confirmed)}
               aria-describedby={
-                errors.confirm ? "checkout-confirm-error" : undefined
+                errors.confirm && !confirmed
+                  ? "checkout-confirm-error"
+                  : undefined
               }
             />
             <span>
@@ -97,7 +104,7 @@ export default function CheckoutForm({
               đồng ý thanh toán khi nhận hàng.
             </span>
           </label>
-          {errors.confirm && (
+          {errors.confirm && !confirmed && (
             <p className="cart-error" id="checkout-confirm-error">
               {errors.confirm}
             </p>

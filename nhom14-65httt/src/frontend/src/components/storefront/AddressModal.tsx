@@ -1,16 +1,13 @@
 import { useRef, useState, type FormEvent } from "react";
 import { LocateFixed, MapPin, X } from "lucide-react";
 import ModalDialog from "./ModalDialog";
+import PlacePicker from "../map/PlacePicker";
 import { useLocation } from "../../hooks/useLocation";
 import { parseCoordinates } from "../../utils/locationValidation";
 
 const inputClass =
   "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-ink outline-none transition focus:border-navy focus:ring-2 focus:ring-brand/60";
 
-/**
- * Chọn vị trí giao: định vị trình duyệt hoặc nhập tọa độ thủ công.
- * Dự án chưa có tra cứu địa chỉ tự động nên không giả lập ô tìm địa chỉ.
- */
 export default function AddressModal({ onClose }: { onClose: () => void }) {
   const { location, locating, error, locate, choose, clear } = useLocation();
   const [label, setLabel] = useState(location?.label ?? "");
@@ -51,8 +48,8 @@ export default function AddressModal({ onClose }: { onClose: () => void }) {
             Giao đến đâu?
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Vị trí dùng để tìm quán phục vụ được trong bán kính 5 km và chỉ giữ
-            trong trang đang mở.
+            Vị trí dùng để tìm quán gần bạn và chỉ được giữ trong lần mở trang
+            này.
           </p>
         </div>
         <button
@@ -112,6 +109,7 @@ export default function AddressModal({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
+        <PlacePicker key={JSON.stringify(location)} onChosen={onClose} />
         <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-muted">
           <span className="h-px flex-1 bg-gray-200" />
           hoặc nhập thủ công
@@ -119,10 +117,6 @@ export default function AddressModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <form onSubmit={submit} noValidate className="space-y-4">
-          <p className="text-xs text-muted">
-            Chưa có tra cứu địa chỉ tự động. Bạn có thể lấy tọa độ từ bản đồ rồi
-            nhập tại đây; tên địa điểm chỉ để bạn dễ nhận biết.
-          </p>
           <div>
             <label
               htmlFor="vv-location-label"

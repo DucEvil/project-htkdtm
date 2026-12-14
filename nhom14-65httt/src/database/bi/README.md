@@ -1,6 +1,6 @@
 # Lớp BI — Star Schema trên PostgreSQL/SQLite
 
-Lớp phân tích được hiện thực bằng **SQL view** (Alembic revision `003` và `004`), không có kho dữ liệu riêng và không có job nạp: view luôn đồng bộ với dữ liệu giao dịch. Power BI kết nối PostgreSQL và đọc trực tiếp các view này.
+Lớp phân tích dùng **SQL view** từ Alembic `003` đến `005`. Chạy `python -m alembic upgrade head` trong `src/backend` trước khi dùng ETL hoặc trang quản trị. Power BI đọc các view này trên PostgreSQL.
 
 ## Mô hình hình sao
 
@@ -35,7 +35,13 @@ Một dòng món được tính là **nhờ gợi ý** khi:
 3. cùng `user_id` và cùng `session_id` với đơn;
 4. click xảy ra trong **30 phút trước** thời điểm tạo đơn (tính cả mốc 30 phút).
 
-Quy tắc được viết hai lần: bằng SQL trong view và bằng Python trong `app/etl/attribution.py`. Kiểm tra `attribution_consistency` so sánh hai cách tính trên từng dòng và báo lỗi nếu lệch.
+Chỉ nhận nhấp từ lúc món đã hiển thị đến lúc đặt đơn. Chọn lần gần nhất theo `occurred_at`. Nếu trùng thời điểm, chọn UUID `event_id` lớn nhất. Cột `fact_order_item.attributed_impression_id` trỏ đến `fact_rec_impression.fact_id` hoặc để trống khi không có nhấp hợp lệ. Kiểm tra `attribution_consistency` đối chiếu mã này và cờ quy thuộc với kết quả Python độc lập trên từng dòng.
+
+## Cách tính KPI
+
+- Tỷ lệ phiên đặt từ gợi ý chỉ tính các phiên có hiển thị và `fact_session.is_observation_complete = 1`. Cả tử số và mẫu số chờ 30 phút sau lần hiển thị hoặc nhấp cuối trong phiên. Sự kiện đến muộn có thể thay đổi kết quả lần truy vấn sau. Không cần nhận được `session_end`.
+- Mặc định, loại lượt hiển thị có yêu cầu, món hiển thị hoặc tương tác hiển thị/nhấp/thêm giỏ mang cờ mô phỏng. Phiên có sự kiện hoặc đơn mô phỏng cũng bị loại. Nếu đơn thật đến từ nhấp mô phỏng, doanh thu đơn vẫn được giữ nhưng phần doanh thu từ gợi ý loại dòng có `is_attribution_simulated = 1`.
+- `completion_rate` dùng số đơn đã kết thúc, giống thống kê quán. `overall_completion_rate` theo mục E.7 của thiết kế dùng mọi đơn kể cả đang xử lý, loại đơn hủy chưa có lịch sử xác nhận (`is_completion_eligible = 0`). Cả hai đếm mỗi đơn một lần.
 
 ## Các file SQL
 
@@ -43,7 +49,7 @@ Quy tắc được viết hai lần: bằng SQL trong view và bằng Python tro
 |---|---|---|
 | `reconciliation.sql` | Các cặp `<chỉ tiêu>.source` / `<chỉ tiêu>.fact`: số dòng món, lượt hiển thị, doanh thu completed, số đơn hợp lệ, số phiên, số đánh giá | `run_etl`, `GET /admin/data-quality` |
 | `data_quality_checks.sql` | 13 quy tắc chất lượng, mỗi quy tắc trả số dòng vi phạm; mức `error` làm ETL thất bại, mức `warning` chỉ cảnh báo | `run_etl`, `GET /admin/data-quality` |
-| `kpi_queries.sql` | 8 KPI tổng hợp; tham số `:include_simulated` (mặc định 0) quyết định có tính dữ liệu mô phỏng hay không | `run_etl`, `GET /admin/data-quality`, đối chiếu với DAX |
+| `kpi_queries.sql` | 9 KPI tổng hợp, chỉ tính cả dữ liệu mô phỏng khi `:include_simulated = 1` | `run_etl`, `GET /admin/data-quality`, đối chiếu với DAX |
 
 Định dạng khối: `-- name:`, `-- desc:`, `-- severity:` rồi đến một câu `SELECT`. Mã nguồn đọc file qua `DATA_DIR/bi` (cục bộ là `src/database/bi`, trong Docker là `/data/bi`), nên **thêm một quy tắc mới chỉ cần thêm một khối SQL**, không phải sửa Python. SQL chỉ dùng cú pháp chung, chạy được trên cả PostgreSQL và SQLite.
 

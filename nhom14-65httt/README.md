@@ -8,21 +8,21 @@ Website đặt món trực tuyến tích hợp trí tuệ nhân tạo gợi ý �
 
 Bổ sung ảnh món theo yêu cầu: giữ 8 ảnh minh họa AI, bỏ ảnh thử lấy từ web. Chủ quán có thể chọn file JPEG/PNG/WebP từ máy, xem trước và tải lên Cloudinary trong biểu mẫu thêm/sửa món; vẫn hỗ trợ URL HTTPS. Cần migration `002` và ba biến Cloudinary phía backend; xem [hướng dẫn cấu hình](docs/HUONG_DAN_CAI_DAT.md#cấu-hình-ảnh-món-với-cloudinary) và [hướng dẫn frontend](src/frontend/README.md#ảnh-món-tại-quán).
 
-Đang triển khai theo từng phần của [thiết kế cấu trúc](docs/THIET_KE_CAU_TRUC.md) để nhóm commit riêng từng nội dung. Đã có nền tảng FastAPI, React/Vite/TypeScript, cấu hình môi trường, Docker, models F.5, migration `001`, ERD/từ điển dữ liệu, auth backend/frontend và API hồ sơ/duyệt quán, thực đơn/món chuẩn/nguyên liệu, tìm kiếm F.10.1–F.10.3. API đơn COD đã được bổ sung ở F.10.5; frontend đã có khẩu vị, tìm kiếm, giao dịch customer và hồ sơ/thực đơn vendor F.12.1–F.12.9. AI, ETL, dashboard, xử lý đơn vendor và giao diện admin triển khai sau. Xem [tiến độ](docs/TIEN_DO_TRIEN_KHAI.md).
+Ứng dụng có giao diện khách hàng, chủ quán, quản trị viên, gợi ý món, tracking, đánh giá mù, ETL và dashboard. Xem [tiến độ triển khai](docs/TIEN_DO_TRIEN_KHAI.md) và [thiết kế cấu trúc](docs/THIET_KE_CAU_TRUC.md).
 
 Thông tin thành viên được ghi tại [danhsachnhom.md](danhsachnhom.md). Cần hoàn thiện các trường đang đánh dấu trước khi xác nhận hồ sơ nộp đầy đủ.
 
 Phần đơn hàng đã có API COD, snapshot giá, chống gửi lặp và chuyển trạng thái/lịch sử cùng transaction (F.10.4–F.10.5). Customer có thể gửi đánh giá món trong đơn completed qua API F.10.6; giao diện đơn customer đã có ở F.12.6, ReviewForm đã nối ở F.12.7 cho đơn completed. Xem [README backend](src/backend/README.md#api-đơn-cod-và-idempotency).
 
-Customer có thể lưu năm câu trả lời khẩu vị qua API F.10.7 và màn hình `/onboarding/taste` ở F.12.1; mở từ tài khoản, bỏ qua không tạo hồ sơ. Trang chủ đã gọi API `/api/v1/recommendations/` và nối tracking cho hiển thị thực tế, nhấp, thêm giỏ, phản hồi và phiên. Queue tách theo tài khoản/phiên, giữ UUID khi retry; backend chỉ tính hiển thị khi nhận `impression`. Xem [danh mục sự kiện](docs/EVENT_CATALOG.md). Quy thuộc ETL/BI và đánh giá người dùng còn cần hoàn thiện.
+Customer có thể lưu năm câu trả lời khẩu vị qua API F.10.7 và màn hình `/onboarding/taste` ở F.12.1; mở từ tài khoản, bỏ qua không tạo hồ sơ. Trang chủ đã gọi API `/api/v1/recommendations/` và nối tracking cho hiển thị thực tế, nhấp, thêm giỏ, phản hồi và phiên. Queue tách theo tài khoản/phiên, giữ UUID khi retry; backend chỉ tính hiển thị khi nhận `impression`. Xem [danh mục sự kiện](docs/EVENT_CATALOG.md). Báo cáo BI đối chiếu từng dòng đơn với lượt hiển thị dẫn đến lần nhấp cuối. Đánh giá người dùng còn cần hoàn thiện.
 
-Frontend F.11.1 đã có types và tám hàm gọi API đọc quán, món, danh mục, tìm kiếm. F.12.2 có `/search`; F.12.3 có trang quán/thực đơn `/restaurants/:id` và chi tiết món `/menu-items/:id`. F.12.4 có giỏ một quán `/cart`; F.12.5 có `/checkout` customer tạo đơn COD, xác nhận giá/địa chỉ/tọa độ và retry cùng key khi mất phản hồi. F.12.6 thêm lịch sử/chi tiết và hủy đơn customer tại /orders, /orders/:id. F.12.7 bổ sung đánh giá món đã mua trong đơn completed; bản đồ/geocoding chưa tích hợp. Xem [README frontend](src/frontend/README.md#checkout-cod--f125).
+Frontend F.11.1 đã có types và tám hàm gọi API đọc quán, món, danh mục, tìm kiếm. F.12.2 có `/search`; F.12.3 có trang quán/thực đơn `/restaurants/:id` và chi tiết món `/menu-items/:id`. F.12.4 có giỏ một quán `/cart`; F.12.5 có `/checkout` customer tạo đơn COD, xác nhận giá/địa chỉ/tọa độ và retry cùng key khi mất phản hồi. F.12.6 thêm lịch sử/chi tiết và hủy đơn customer tại /orders, /orders/:id. F.12.7 bổ sung đánh giá món đã mua trong đơn completed; trang chủ, tìm kiếm và thanh toán dùng chung bộ tra cứu địa chỉ và ghim vị trí trên bản đồ. Xem [README frontend](src/frontend/README.md#checkout-cod--f125).
 
 F.11.2 bổ sung types và bảy hàm gọi API khách hàng: khẩu vị, đơn COD và đánh giá món đã mua. Dùng phiên đăng nhập hiện có, giữ key khi gửi lại đơn; các màn hình nghiệp vụ sẽ tích hợp ở F.12.
 
-F.11.3 bổ sung types quản lý và 15 hàm API chủ quán cho hồ sơ, thực đơn và xử lý đơn. Xem [API vendor frontend](src/frontend/README.md#api-chủ-quán-đã-chuẩn-bị--f113); hồ sơ vendor có ở /vendor/profile (F.12.8), thực đơn ở /vendor/menu với tạo/sửa món, chọn nguyên liệu thực tế và ngừng bán (F.12.9). Xử lý đơn vendor chưa có UI.
+F.11.3 bổ sung types quản lý và 15 hàm API chủ quán cho hồ sơ, thực đơn và xử lý đơn. Xem [API vendor frontend](src/frontend/README.md#api-chủ-quán-đã-chuẩn-bị--f113); hồ sơ vendor có ở /vendor/profile (F.12.8), thực đơn ở /vendor/menu với tạo/sửa món, chọn nguyên liệu thực tế và ngừng bán (F.12.9). Chủ quán xử lý đơn tại `/vendor/orders`.
 
-F.11.4 bổ sung 11 hàm API quản trị để duyệt/tạm ngừng quán và quản lý món chuẩn/nguyên liệu, kèm types và kiểm thử. Xem [API admin frontend](src/frontend/README.md#api-quản-trị-đã-chuẩn-bị--f114); giao diện quản trị sẽ tích hợp ở bước 12.
+F.11.4 bổ sung 11 hàm API quản trị để duyệt/tạm ngừng quán và quản lý món chuẩn/nguyên liệu, kèm types và kiểm thử. Xem [API admin frontend](src/frontend/README.md#api-quản-trị-đã-chuẩn-bị--f114) và trang tổng quan `/admin/dashboard`.
 
 ## Dữ liệu demo
 
@@ -51,15 +51,15 @@ Hệ thống dự kiến phục vụ ba vai trò:
 
 ## Dữ liệu và công nghệ dự kiến
 
-ViFoodRec là nguồn chính cho đặc trưng món ăn. Dữ liệu quán, thực đơn kinh doanh, tình trạng món và giao dịch được quản lý riêng. Dataset PTIT chỉ xem xét bổ sung khi cần. Chi tiết nguồn và kế hoạch làm sạch tại [NGUON_DU_LIEU.md](docs/NGUON_DU_LIEU.md).
+Danh mục ViFoodRec gồm 100 công thức được chọn từ 4.000 dòng gốc. Xem [cách nạp và kiểm tra nguồn](src/database/vifoodrec/README.md). Chủ quán có thể chọn món chuẩn khi tạo hoặc sửa món bán. Giá, nguyên liệu thực tế và trạng thái bán do từng quán quản lý.
 
 | Thành phần | Công nghệ dự kiến | Tình trạng |
 | :--- | :--- | :--- |
-| Giao diện web | React/Vite/TypeScript | Có đăng ký/đăng nhập, quản lý phiên, refresh, thông tin tài khoản và guard vai trò; chưa có trang giao dịch |
-| API nghiệp vụ và dịch vụ gợi ý | FastAPI/Python | Có auth, hồ sơ/duyệt quán, thực đơn vendor, catalog admin, tìm món/quán theo chữ và khoảng cách, đơn COD, khẩu vị, tracking và API gợi ý; ETL/KPI chưa có |
-| Cơ sở dữ liệu | PostgreSQL | Có migration 001 tạo 15 bảng OLTP; đã thử SQLite và sinh SQL PostgreSQL, chưa chạy PostgreSQL thực tế |
-| Xử lý đặc trưng và gợi ý | scikit-learn | Chưa triển khai |
-| Báo cáo phân tích | Power BI | Chưa triển khai |
+| Giao diện web | React/Vite/TypeScript | Có tìm món, đặt đơn, đánh giá, quản lý quán và báo cáo quản trị |
+| API nghiệp vụ và dịch vụ gợi ý | FastAPI/Python | Có auth, hồ sơ/duyệt quán, thực đơn vendor, catalog admin, tìm món/quán theo chữ và khoảng cách, đơn COD, khẩu vị, tracking và API gợi ý, ETL đối soát và 9 KPI |
+| Cơ sở dữ liệu | PostgreSQL và SQLite | Alembic `006` gồm 16 bảng và 8 view BI. Đã thử bản `006` trên PostgreSQL 16 và SQLite |
+| Xử lý đặc trưng và gợi ý | Python, NumPy | Có xếp hạng, giải thích và [đánh giá mù theo Precision@5](src/backend/README.md#đánh-giá-mù-gợi-ý) tại `/evaluation` |
+| Báo cáo phân tích | Power BI, Apache Superset | [Dashboard Superset](docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset) đọc 8 view PostgreSQL. Có [báo cáo mẫu và hướng dẫn cập nhật DAX](src/database/powerbi/README.md) cho revision `005` |
 
 Yêu cầu Python >=3.11; Node.js 20.19+, 22.12+ hoặc 24+ theo `engines` frontend. Frontend có `package-lock.json`; phụ thuộc backend nằm trong `src/backend/requirements*.txt`.
 
@@ -72,12 +72,12 @@ Yêu cầu Python >=3.11; Node.js 20.19+, 22.12+ hoặc 24+ theo `engines` front
 | [docs/NGUON_DU_LIEU.md](docs/NGUON_DU_LIEU.md) | Nguồn dữ liệu và quy tắc chuẩn bị |
 | [docs/KE_HOACH_THUC_HIEN.md](docs/KE_HOACH_THUC_HIEN.md) | Lộ trình và tiêu chí đánh giá |
 | [docs/CHECKLIST_NOP_BAI.md](docs/CHECKLIST_NOP_BAI.md) | Các mục cần kiểm tra trước nộp |
-| [docs/ERD.md](docs/ERD.md) | Sơ đồ 15 bảng OLTP, quan hệ và quy tắc xóa |
+| [docs/ERD.md](docs/ERD.md) | Sơ đồ 15 bảng OLTP và bảng phiếu đánh giá mù, quan hệ và quy tắc xóa |
 | [docs/TU_DIEN_DU_LIEU.md](docs/TU_DIEN_DU_LIEU.md) | Từng cột, kiểu, mặc định, ràng buộc và giới hạn kiểm tra |
 | [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | Hợp đồng API auth và nghiệp vụ, gồm tracking; JWT, mã lỗi và giới hạn refresh |
 | [src/backend/README.md](src/backend/README.md) | Phạm vi backend dự kiến |
 | [src/frontend/README.md](src/frontend/README.md) | Phạm vi frontend dự kiến |
-| [src/database/README.md](src/database/README.md) | Phạm vi dữ liệu giao dịch và BI dự kiến |
+| [src/database/README.md](src/database/README.md) | Phạm vi dữ liệu giao dịch và BI |
 
 ## Lấy tài liệu và chạy dự án
 
@@ -88,7 +88,14 @@ git checkout nhom14-65httt
 git pull --ff-only origin nhom14-65httt
 ```
 
-Xem [hướng dẫn cài đặt](docs/HUONG_DAN_CAI_DAT.md) để chạy local hoặc Docker. Frontend dùng cổng 5173, backend dùng cổng 8000. PostgreSQL/Docker và các chức năng ở phần sau chưa được nghiệm thu.
+Từ thư mục `nhom14-65httt`, bật Docker Desktop rồi chạy ứng dụng cùng PostgreSQL và Apache Superset.
+
+```powershell
+python scripts/setup_docker.py
+docker compose --profile bi up -d --build --wait --wait-timeout 240
+```
+
+Mặc định, [giao diện](http://127.0.0.1:5173) dùng cổng 5173, [API](http://127.0.0.1:8000/docs) dùng 8000 và [Superset](http://127.0.0.1:8088/superset/dashboard/vi-viet/) dùng 8088. Có thể đổi cổng trong `.env`. Tài khoản Superset là `admin`, mật khẩu ban đầu lưu riêng trong `.runtime/superset/admin`. Xem [hướng dẫn cấu hình và kiểm tra](docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset).
 
 ## Cập nhật và nộp bài
 

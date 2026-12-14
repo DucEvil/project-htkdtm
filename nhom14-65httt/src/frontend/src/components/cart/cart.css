@@ -1,10 +1,10 @@
 .cart-page,
 .add-to-cart,
 .cart-dialog {
-  --cart-primary: var(--md-sys-color-primary, #315f47);
-  --cart-outline: var(--md-sys-color-outline-variant, #c9d1c5);
+  --cart-primary: var(--md-sys-color-primary);
+  --cart-outline: var(--md-sys-color-outline-variant);
   font-family: var(--auth-font, "Segoe UI", sans-serif);
-  color: #243127;
+  color: var(--vv-navy);
 }
 .cart-page {
   max-width: 1180px;
@@ -17,7 +17,7 @@
   margin: 14px 0;
 }
 .cart-restaurant {
-  color: #5c695e;
+  color: var(--vv-muted);
   font-size: 14px;
   margin-bottom: 28px;
 }
@@ -36,7 +36,7 @@
   align-items: center;
   gap: 24px;
   padding: 26px;
-  background: #fffcf7;
+  background: var(--vv-white);
   border: 1px solid var(--cart-outline);
   border-radius: 24px;
   margin-bottom: 16px;
@@ -50,9 +50,36 @@
 .cart-line h2 a {
   text-decoration: none;
 }
+.cart-line-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.cart-line-title > div {
+  min-width: 0;
+}
+.cart-line-title .dish-image-block {
+  flex: 0 0 84px;
+  margin: 0;
+}
+.cart-line-title .dish-image {
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.cart-line-title .dish-image span {
+  font-size: 10px;
+  padding: 4px;
+}
+.cart-line-title .dish-image .dish-image-caption {
+  inset: auto 0 0;
+  font-size: 9px;
+  padding: 3px 0;
+  border-radius: 0;
+}
 .cart-line-title p {
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
   margin: 0;
 }
 .cart-line-total {
@@ -67,7 +94,7 @@
 .cart-line-total button {
   background: none;
   border: 0;
-  color: #a82225;
+  color: var(--vv-error);
   text-decoration: underline;
   min-height: 48px;
   padding: 8px 0;
@@ -76,7 +103,7 @@
 .quantity-control {
   display: inline-flex;
   align-items: center;
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   border-radius: 999px;
   background: #fff;
   overflow: hidden;
@@ -86,17 +113,17 @@
   min-height: 48px;
   background: transparent;
   border: 0;
-  color: #315f47;
+  color: var(--vv-navy);
   font-size: 22px;
 }
 .quantity-control button:hover:not(:disabled) {
-  background: #e7f0e1;
+  background: var(--vv-soft);
 }
 .quantity-control button:disabled {
   cursor: default;
   opacity: 0.4;
 }
-.quantity-control output {
+..quantity-control output {
   min-width: 32px;
   text-align: center;
   font-size: 14px;
@@ -106,7 +133,7 @@
   outline-offset: -4px;
 }
 .cart-summary {
-  background: #e8f0e2;
+  background: var(--vv-soft);
   border-radius: 24px;
   padding: 28px;
 }
@@ -126,7 +153,7 @@
 }
 .cart-summary p {
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
   line-height: 1.8;
 }
 .cart-continue,
@@ -135,7 +162,7 @@
   align-items: center;
   min-height: 48px;
   font-size: 13px;
-  color: #315f47;
+  color: var(--vv-navy);
 }
 .cart-page .button,
 .cart-dialog .button,
@@ -151,7 +178,7 @@
 }
 .cart-empty {
   border: 1px dashed var(--cart-outline);
-  background: #f2f5eb;
+  background: var(--vv-page);
   border-radius: 28px;
   padding: 44px;
   margin-top: 28px;
@@ -162,17 +189,17 @@
 }
 .cart-empty p {
   font-size: 14px;
-  color: #5c695e;
+  color: var(--vv-muted);
 }
 .cart-storage-note {
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
   margin-top: 32px;
 }
 .add-to-cart {
   margin-top: 28px;
   padding-top: 16px;
-  border-top: 1px solid #d5dfcd;
+  border-top: 1px solid var(--vv-line);
 }
 .add-to-cart h2 {
   font-size: 18px;
@@ -187,7 +214,7 @@
 }
 .cart-muted {
   font-size: 12px;
-  color: #5c695e;
+  color: var(--vv-muted);
   line-height: 1.8;
 }
 .cart-success {
@@ -199,7 +226,7 @@
 }
 .cart-error {
   font-size: 13px;
-  color: #a82225;
+  color: var(--vv-error);
 }
 .cart-dialog {
   width: min(520px, calc(100% - 36px));
@@ -208,7 +235,7 @@
   border: 1px solid var(--cart-outline);
   border-radius: 28px;
   padding: 32px;
-  background: #fffcf7;
+  background: var(--vv-white);
   box-shadow: 0 20px 80px rgb(25 45 30 / 16%);
 }
 .cart-dialog::backdrop {
@@ -221,7 +248,7 @@
 }
 .cart-dialog p {
   font-size: 14px;
-  color: #5c695e;
+  color: var(--vv-muted);
   line-height: 1.9;
 }
 .cart-dialog-actions {

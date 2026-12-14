@@ -1,6 +1,13 @@
 # Frontend Vị Việt
 
-Đã có frontend auth F.8 theo thiết kế cấu trúc: đăng ký/đăng nhập, AuthContext/useAuth, API client, AppShell/Navbar/Footer và RoleGuard. F.12.1 có trang khẩu vị, F.12.2 có tìm món/quán và chọn vị trí gọi API backend; đã có giỏ/checkout/đơn customer, hồ sơ/thực đơn vendor. Đơn vendor và dashboard quán/admin chưa triển khai.
+Giao diện React/Vite dùng chung nhận diện Vị Việt với trang chủ. Khách hàng có thể tìm món, xem thực đơn, lưu khẩu vị, đặt món và theo dõi đơn. Chủ quán có trang hồ sơ, thực đơn, đơn hàng và thống kê. Quản trị viên có trang tổng quan, xét duyệt quán, quản lý danh mục, tài khoản và kiểm tra chất lượng dữ liệu.
+
+## Giao diện dùng chung
+
+- Màu thương hiệu khai báo trong `tailwind.config.js`. Các trang viết CSS thuần dùng biến `--vv-*` từ `src/components/storefront/storefront.css`. Kiểu dùng chung cho trang bên trong nằm ở `src/components/layout/pages.css`.
+- `AppShell` dùng `StorefrontShell` để giữ thanh đầu trang, vị trí giao hàng và giỏ nhanh. Tìm từ thanh đầu trang sẽ mở `/search?q=...`. Trang tìm kiếm dùng biểu mẫu riêng có lựa chọn bán kính.
+- `components/cart/CartDrawer.tsx` dùng chung cho trang chủ và các trang bên trong. Ảnh món theo dòng giỏ chỉ nằm trong bộ nhớ. Dữ liệu gửi khi đặt đơn giữ nguyên.
+- Kiểm tra giao diện ở 360 px và desktop bằng Playwright theo [hướng dẫn cài đặt](../../docs/HUONG_DAN_CAI_DAT.md). Dùng cơ sở dữ liệu riêng khi chạy bộ kiểm thử đăng ký tài khoản.
 
 ## API công khai đã chuẩn bị — F.11.1
 
@@ -115,9 +122,13 @@ Toàn bộ 165 kiểm thử frontend đạt (152 trước + 13 mới). Hai kịc
 
 Route công khai `/search`, mở từ **Tìm món, quán** trên thanh điều hướng. `SearchPage` dùng hai API search hiện có, chuyển Món ăn/Quán ăn, tìm theo từ khóa (tối đa 180 ký tự), bán kính 1/3/5/10/20/50 km, phân trang 12 mục. Để trống từ khóa để khám phá gần vị trí đã chọn. Thay bộ lọc/chế độ hoặc vị trí quay về trang đầu; đang gõ chưa gọi API cho đến khi gửi form. Kết quả có khoảng cách đường thẳng, giá VNĐ, trạng thái mở/nhận đơn, địa chỉ/giờ quán hoặc nguyên liệu món. Tên món/quán liên kết tới hai trang công khai ở F.12.3; thêm vào giỏ từ chi tiết món ở F.12.4, checkout COD đã có ở F.12.5.
 
-`LocationProvider` trong AppShell giữ tọa độ/tên địa điểm trong bộ nhớ, chia sẻ qua `useLocation`. `components/map/LocationPicker.tsx` không tự xin quyền; người dùng bấm định vị mới gọi Geolocation API, chờ tối đa 10 giây. Khi bị từ chối/không hỗ trợ/quá hạn có lỗi tiếng Việt và vẫn nhập tay được. Nhập vĩ độ -90..90, kinh độ -180..180, chấp nhận 0; tên địa điểm tùy chọn chỉ là nhãn. Nút xóa xóa vị trí và ô nhập, ẩn kết quả. Không ghi tọa độ/nhãn vào storage hoặc tracking; chỉ gửi tọa độ đến API tìm kiếm. Định vị trả muộn không ghi đè lựa chọn nhập tay mới hơn.
+`LocationProvider` trong AppShell giữ tọa độ/tên địa điểm trong bộ nhớ, chia sẻ qua `useLocation`. `components/map/LocationPicker.tsx` không tự xin quyền; người dùng bấm định vị mới gọi Geolocation API, chờ tối đa 10 giây. Khi bị từ chối/không hỗ trợ/quá hạn có lỗi tiếng Việt và vẫn nhập tay được. Nhập vĩ độ -90..90, kinh độ -180..180, chấp nhận 0; tên địa điểm tùy chọn chỉ là nhãn. Nút xóa xóa vị trí và ô nhập, ẩn kết quả. Bộ chọn không ghi vị trí vào tracking hay lưu lâu dài. API tìm kiếm và gợi ý nhận tọa độ. Khi đặt hàng, trang thanh toán lưu tạm yêu cầu trong tab để có thể thử lại. Định vị trả muộn không ghi đè lựa chọn nhập tay mới hơn.
 
-**Giới hạn bản đồ:** chưa có MapView hoặc dịch vụ geocoding. Tên địa điểm/địa chỉ nhập vào không tự đổi thành tọa độ; người dùng cần định vị hoặc lấy tọa độ từ bản đồ bên ngoài rồi nhập. Chức năng nhập địa chỉ để xác định điểm theo thiết kế còn chờ tích hợp dịch vụ bản đồ. Vị trí mất khi tải lại hoặc rời AppShell (ví dụ tới trang login).
+### Tra địa chỉ và chọn điểm trên bản đồ
+
+- Trên trang chủ, `/search` hoặc `/checkout`, nhập tên đường hoặc địa điểm công cộng rồi bấm biểu tượng kính lúp hoặc Enter. Chỉ khi gửi, trình duyệt mới gọi [Photon](https://github.com/komoot/photon/blob/master/docs/api-v1.md) với từ khóa, mã quốc gia VN và giới hạn 5 kết quả. Không gửi cookie hay token Vị Việt. Bấm một kết quả để dùng tọa độ. Từ khóa có thể được nhà cung cấp ghi nhận, nên tránh nhập chi tiết cá nhân.
+- **Ghim trên bản đồ** tải Leaflet và [bản đồ OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/). Nhà cung cấp nhận yêu cầu ảnh cho vùng đang xem. Nếu chưa có vị trí, khung nhìn bắt đầu quanh Đại học Thủy Lợi. Chạm, kéo bản đồ hoặc dùng phím mũi tên rồi bấm **Dùng điểm đã ghim**. Không tự chọn tọa độ trung tâm khi mở. Khi mất mạng, vẫn có thể nhập tọa độ.
+- Máy chủ [Photon công cộng](https://github.com/komoot/photon#demo-server) dùng để thử với tần suất thấp. Khi triển khai thường xuyên, đặt `VITE_PHOTON_URL` trong `src/frontend/.env.local` thành URL đầy đủ của dịch vụ Photon riêng, gồm đường dẫn `/api/` và cho phép CORS từ frontend. Khởi động lại Vite hoặc build lại sau thay đổi. Biến Vite là công khai, tránh đặt khóa bí mật trong URL.
 
 Có trạng thái chưa chọn vị trí, tải, rỗng, lỗi/thử lại và phân trang theo total API. Đổi vị trí/truy vấn hủy yêu cầu cũ, không cho phản hồi cũ ghi đè kết quả mới. Không tự nới bán kính, không cá nhân hóa theo khẩu vị. Quán đóng cửa vẫn xuất hiện theo backend và ghi rõ trạng thái; thông tin nguyên liệu không bảo đảm an toàn dị ứng.
 
@@ -149,7 +160,7 @@ Thêm quán khác mở dialog xác nhận: giữ giỏ hiện tại hoặc thay 
 
 ## Checkout COD — F.12.5
 
-Customer mở `/checkout` từ giỏ; guest đi qua login rồi quay về checkout, vendor/admin bị RoleGuard chặn. `CheckoutForm` nhận địa chỉ 5–500 ký tự, tọa độ từ LocationPicker và xác nhận hai thông tin cùng điểm giao/COD. Tọa độ thay đổi hoặc sửa địa chỉ yêu cầu xác nhận lại. Chưa có geocoding nên client không tự kiểm tra địa chỉ dạng chữ khớp tọa độ.
+Customer mở `/checkout` từ giỏ; guest đi qua login rồi quay về checkout, vendor/admin bị RoleGuard chặn. `CheckoutForm` nhận địa chỉ 5–500 ký tự, tọa độ từ LocationPicker và xác nhận hai thông tin cùng điểm giao/COD. Tọa độ thay đổi hoặc sửa địa chỉ yêu cầu xác nhận lại. Sau khi chọn kết quả Photon, có thể bấm **Dùng địa chỉ vừa chọn** để điền địa chỉ và bổ sung số nhà. Chọn điểm mới hoặc sửa nội dung đều cần xác nhận lại. Không tự suy ra địa chỉ từ ghim.
 
 `CheckoutPage` gọi POST `/orders/` qua API client thật, gửi expected_price của từng dòng, không gửi total/snapshot/trạng thái. Khóa gửi lặp bằng ref và nút disabled. Chỉ hiện ghi nhận đơn sau response 201/200 của server, dùng mã đơn/trạng thái/snapshot/tổng tiền trả về. Chỉ xóa giỏ nếu vẫn trùng nội dung đã gửi; giỏ chỉnh sửa sau đó được giữ. Trang lịch sử và theo dõi đơn đã nối ở F.12.6.
 
@@ -294,7 +305,7 @@ Phần này thay ghi chú chưa có MapView ở mốc cũ nhưng chưa bao gồm
 - SearchResultMap gộp các món cùng quán theo ID, cho chọn quán trong trang kết quả hiện tại để xem vị trí/thực đơn/chỉ đường qua MapView chung. Không đại diện cho tất cả các trang kết quả.
 - Đổi quán đóng iframe; đổi trang, bộ lọc/truy vấn hoặc vị trí xóa lựa chọn cũ. Iframe chỉ tải khi bấm xem. Nhãn nhận đơn đọc cả can_receive_orders từ API.
 - Sáu ca Playwright search/maps/catalog đạt với API kiểm soát; responsive 360–1280px, typecheck/lint/build đạt. Vitest chưa chạy lại được do native binding bị Windows Application Control chặn (F.12.22). Chưa xác minh provider hoặc backend thật.
-- Chưa có bản đồ nhiều marker, tra cứu địa chỉ hay chọn tọa độ bằng bản đồ; toàn bộ giao diện vẫn còn các hạng mục phụ thuộc API.
+- Bản đồ quán hiện hiển thị từng quán. Cách chọn vị trí của khách được mô tả tại mục Tra địa chỉ và chọn điểm trên bản đồ.
 
 ## Ảnh món tại quán
 

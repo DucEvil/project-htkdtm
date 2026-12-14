@@ -123,7 +123,7 @@ export default function HeroCarousel() {
           className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${slide.accentBg} text-white shadow-sm lg:col-span-8`}
         >
           <div className="grid min-h-[260px] grid-cols-1 sm:min-h-[290px] sm:grid-cols-12">
-            <div className="relative z-10 flex flex-col justify-between p-6 sm:col-span-7 sm:p-8">
+            <div className="relative z-10 flex flex-col justify-between p-6 pb-16 sm:col-span-7 sm:p-8 sm:pb-16">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-navy">
                   {slide.eyebrow}

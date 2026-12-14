@@ -442,6 +442,7 @@ export default function RestaurantModal({
                                 menu_item_id: item.id,
                                 restaurant_id: restaurant.id,
                                 restaurant_name: restaurant.name,
+                                image_url: item.image_url,
                                 name: item.name,
                                 price: item.price,
                               },

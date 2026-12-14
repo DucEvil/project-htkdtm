@@ -270,7 +270,7 @@ describe("Trang chủ Vị Việt (Storefront)", () => {
     expect(within(drawer).getByText(/Tạm tính \(1 phần\)/)).toBeTruthy();
     await user.click(
       within(drawer).getByRole("button", {
-        name: "Tăng số phần Cơm tấm sườn bì chả",
+        name: "Tăng số lượng Cơm tấm sườn bì chả",
       }),
     );
     expect(within(drawer).getByText(/Tạm tính \(2 phần\)/)).toBeTruthy();

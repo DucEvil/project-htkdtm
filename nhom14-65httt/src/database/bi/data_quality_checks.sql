@@ -39,7 +39,7 @@ JOIN menu_items AS mi ON mi.id = oi.menu_item_id
 WHERE mi.restaurant_id <> o.restaurant_id;
 
 -- name: click_without_displayed_impression
--- desc: Click gợi ý nhưng món chưa được ghi nhận hiển thị (làm sai CTR)
+-- desc: Nhấp gợi ý khi món chưa được ghi nhận hiển thị
 -- severity: error
 SELECT COUNT(*) FROM interaction_events AS e
 WHERE e.event_type = 'click' AND e.request_id IS NOT NULL
@@ -47,7 +47,7 @@ WHERE e.event_type = 'click' AND e.request_id IS NOT NULL
       SELECT 1 FROM recommendation_impressions AS ri
       WHERE ri.request_id = e.request_id
         AND ri.menu_item_id = e.menu_item_id
-        AND ri.displayed_at IS NOT NULL
+        AND ri.displayed_at <= e.occurred_at
   );
 
 -- name: impression_displayed_before_request

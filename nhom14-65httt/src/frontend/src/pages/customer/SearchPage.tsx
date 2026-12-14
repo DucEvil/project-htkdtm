@@ -1,5 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import {
+  Search,
+  MapPin,
+  Store,
+  Utensils,
+  Navigation,
+  SearchX,
+} from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { searchDishes, searchRestaurants } from "../../api/search";
 import { errorMessage } from "../../api/client";
 import LocationPicker from "../../components/map/LocationPicker";
@@ -38,10 +46,11 @@ function availability(restaurant: RestaurantPublic) {
 
 export default function SearchPage() {
   const { location } = useLocation();
-  const [q, setQ] = useState("");
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(() => (params.get("q") ?? "").slice(0, 180));
   const [radius, setRadius] = useState("5");
   const [query, setQuery] = useState({
-    q: "",
+    q,
     radius: 5,
     mode: "dishes" as Mode,
     offset: 0,
@@ -110,9 +119,14 @@ export default function SearchPage() {
     setAttempt((value) => value + 1);
   }
   return (
-    <section className="search-page" aria-labelledby="search-heading">
+    <section
+      className="search-page discovery-page"
+      aria-labelledby="search-heading"
+    >
       <header className="search-heading">
-        <span className="eyebrow">KHÁM PHÁ VỊ VIỆT</span>
+        <span className="eyebrow">
+          <MapPin size={15} aria-hidden /> KHÁM PHÁ VỊ VIỆT
+        </span>
         <h1 id="search-heading">
           Một bữa ngon, <span>ngay gần bạn.</span>
         </h1>
@@ -120,6 +134,12 @@ export default function SearchPage() {
           Tìm món yêu thích hoặc một quán quen, theo vị trí và khoảng cách bạn
           chọn.
         </p>
+        <img
+          src="/images/dishes/bun-illustration.jpg"
+          alt=""
+          className="discovery-cover"
+        />
+        <span className="discovery-caption">Ảnh minh họa · AI</span>
       </header>
       <div className="search-layout">
         <LocationPicker />
@@ -154,7 +174,7 @@ export default function SearchPage() {
               </select>
             </div>
             <button className="button" type="submit">
-              Tìm kiếm
+              <Search size={18} aria-hidden /> Tìm kiếm
             </button>
           </form>
           {formError && !location && (
@@ -177,6 +197,11 @@ export default function SearchPage() {
                   setQuery((previous) => ({ ...previous, mode, offset: 0 }))
                 }
               >
+                {mode === "dishes" ? (
+                  <Utensils size={17} aria-hidden />
+                ) : (
+                  <Store size={17} aria-hidden />
+                )}{" "}
                 {label}
               </button>
             ))}
@@ -184,10 +209,11 @@ export default function SearchPage() {
           <div className="search-results" aria-busy={loading}>
             {!location ? (
               <div className="search-empty">
+                <Navigation aria-hidden size={34} />
                 <h2>Chọn vị trí để bắt đầu</h2>
                 <p>
-                  Dùng định vị hoặc nhập tọa độ. Bạn có thể xem kết quả mà chưa
-                  cần đăng nhập.
+                  Tìm địa chỉ, ghim trên bản đồ, dùng định vị hoặc nhập tọa độ.
+                  Bạn có thể xem kết quả khi chưa đăng nhập.
                 </p>
               </div>
             ) : loading ? (
@@ -215,6 +241,7 @@ export default function SearchPage() {
                   </p>
                   {!ready.page.items.length ? (
                     <div className="search-empty">
+                      <SearchX size={34} aria-hidden />
                       <h2>Chưa có kết quả phù hợp</h2>
                       <p>
                         Thử từ khóa khác hoặc chọn bán kính rộng hơn. Bạn cũng
@@ -229,18 +256,24 @@ export default function SearchPage() {
                               className="search-result-card"
                               key={item.id}
                             >
-                              {item.restaurant.data_notice && (
-                                <p>{item.restaurant.data_notice}</p>
-                              )}
-                              <DishImage
-                                src={item.image_url}
-                                name={item.name}
-                              />
+                              <Link
+                                to={`/menu-items/${item.id}`}
+                                className="dish-cover-link"
+                                aria-label={`Xem ảnh và chi tiết ${item.name}`}
+                              >
+                                <DishImage
+                                  src={item.image_url}
+                                  name={item.name}
+                                />
+                              </Link>
                               <div className="result-top">
                                 <span className="result-kind">
                                   {item.canonical_dish.region}
                                 </span>
-                                <span>{distance(item.distance_km)} km</span>
+                                <span>
+                                  <MapPin size={14} aria-hidden />{" "}
+                                  {distance(item.distance_km)} km
+                                </span>
                               </div>
                               <h2>
                                 <Link to={`/menu-items/${item.id}`}>
@@ -280,6 +313,12 @@ export default function SearchPage() {
                                   Hãy hỏi quán nếu bạn có dị ứng.
                                 </p>
                               </details>
+                              {item.restaurant.data_notice && (
+                                <details className="sample-notice">
+                                  <summary>Dữ liệu mẫu</summary>
+                                  <p>{item.restaurant.data_notice}</p>
+                                </details>
+                              )}
                             </article>
                           ))
                         : ready.page.items.map((restaurant) => (
@@ -287,9 +326,9 @@ export default function SearchPage() {
                               className="search-result-card"
                               key={restaurant.id}
                             >
-                              {restaurant.data_notice && (
-                                <p>{restaurant.data_notice}</p>
-                              )}
+                              <div className="restaurant-symbol">
+                                <Store size={30} aria-hidden />
+                              </div>
                               <div className="result-top">
                                 <span className="result-kind">QUÁN ĂN</span>
                                 <span>
@@ -316,6 +355,12 @@ export default function SearchPage() {
                                 Bán kính phục vụ {restaurant.delivery_radius_km}{" "}
                                 km
                               </p>
+                              {restaurant.data_notice && (
+                                <details className="sample-notice">
+                                  <summary>Dữ liệu mẫu</summary>
+                                  <p>{restaurant.data_notice}</p>
+                                </details>
+                              )}
                             </article>
                           ))}
                     </div>

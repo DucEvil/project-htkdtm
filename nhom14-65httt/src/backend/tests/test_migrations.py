@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from alembic import command, context
 from app import database
+from app.ai.evaluation_models import BlindEvaluation  # noqa: F401
 from app.config import settings
 from app.database import Base
 from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient
@@ -35,6 +36,7 @@ from migration_support import compare_server_default
 
 BACKEND = Path(__file__).resolve().parents[1]
 TABLES = {
+    "blind_evaluations",
     "users",
     "preferences",
     "restaurants",
@@ -139,14 +141,14 @@ def populate(session):
     session.commit()
 
 
-def test_upgrade_creates_all_fifteen_tables_and_revision(migrated_db):
+def test_upgrade_creates_all_tables_and_revision(migrated_db):
     _, engine = migrated_db
     assert set(inspect(engine).get_table_names()) == TABLES | {"alembic_version"}
     assert set(Base.metadata.tables) == TABLES
     with engine.connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "004"
+            == "006"
         )
     assert set(inspect(engine).get_view_names()) == {
         "fact_order_item",
@@ -158,6 +160,37 @@ def test_upgrade_creates_all_fifteen_tables_and_revision(migrated_db):
         "dim_restaurant",
         "dim_dish",
     }
+
+
+def test_evaluation_migration_preserves_existing_data(migrated_db):
+    cfg, engine = migrated_db
+    command.downgrade(cfg, "005")
+    assert "blind_evaluations" not in inspect(engine).get_table_names()
+    with Session(engine) as db:
+        populate(db)
+    command.upgrade(cfg, "006")
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT count(*) FROM blind_evaluations")) == 0
+        assert conn.scalar(text("SELECT count(*) FROM fact_order_item")) == 1
+    command.downgrade(cfg, "005")
+    with engine.connect() as conn:
+        assert conn.scalar(text("SELECT count(*) FROM orders")) == 1
+
+
+def test_last_click_views_round_trip_preserves_orders(migrated_db):
+    cfg, engine = migrated_db
+    with Session(engine) as db:
+        populate(db)
+    command.downgrade(cfg, "004")
+    with engine.connect() as conn:
+        row = conn.execute(text("SELECT * FROM fact_order_item")).mappings().one()
+        assert row["order_id"] == 1 and "attributed_impression_id" not in row
+        assert conn.scalar(text("SELECT order_count FROM fact_session")) == 1
+    command.upgrade(cfg, "head")
+    with engine.connect() as conn:
+        row = conn.execute(text("SELECT * FROM fact_order_item")).mappings().one()
+        assert row["order_id"] == 1 and row["attributed_impression_id"] is None
+        assert conn.scalar(text("SELECT order_count FROM fact_session")) == 1
 
 
 def test_migrated_keys_indexes_and_checks_match_models(migrated_db):
@@ -450,7 +483,7 @@ def test_postgresql_offline_sql_uses_portable_types_and_defaults(monkeypatch):
     assert "FOREIGN KEY(request_id, user_id, session_id) REFERENCES recommendation_requests" in sql
     assert "CREATE TYPE" not in sql
     output = StringIO()
-    command.downgrade(config(output), "001:base", sql=True)
+    command.downgrade(config(output), "head:base", sql=True)
     for table in TABLES:
         assert f"DROP TABLE {table};" in output.getvalue()
 

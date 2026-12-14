@@ -41,7 +41,7 @@ Với dữ liệu mẫu (`make seed-bi`), chọn *Gồm dữ liệu mô phỏng*
 Dùng một màu chính cho mọi biểu đồ một chuỗi, không dùng biểu đồ hai trục y.
 
 ### Trang 1 — Tổng quan kinh doanh (cho quản trị)
-- Hàng thẻ KPI: `Completed Revenue`, `Completed Orders`, `Average Order Value`, `Completion Rate`, `Average Rating`.
+- Hàng thẻ KPI gồm `Completed Revenue`, `Completed Orders`, `Average Order Value`, `Completion Rate`, `Overall Completion Rate` và `Average Rating`.
 - Biểu đồ cột: `Completed Revenue` theo `dim_date[full_date]`.
 - Biểu đồ thanh ngang: Top 10 quán theo `Completed Revenue`.
 - Biểu đồ thanh ngang: measure `Orders` theo `fact_order_item[status]`. Measure này dùng `DISTINCTCOUNT(order_id)`.
@@ -73,6 +73,7 @@ Dùng một màu chính cho mọi biểu đồ một chuỗi, không dùng biể
 | Completed Revenue | `completed_revenue` |
 | Average Order Value | `average_order_value` |
 | Completion Rate | `completion_rate` |
+| Overall Completion Rate | `overall_completion_rate` |
 | Recommendation CTR | `rec_ctr` |
 | Add To Cart Rate | `rec_add_to_cart_rate` |
 | Rec Session Conversion | `rec_session_conversion` |

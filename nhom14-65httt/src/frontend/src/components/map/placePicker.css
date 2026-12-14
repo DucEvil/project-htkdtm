@@ -1,0 +1,137 @@
+.place-picker,
+#vv-storefront .place-picker {
+  --place-color: var(--md-sys-color-primary);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 20px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+:is(#vv-storefront, .search-location) .place-picker {
+  label {
+    margin: 0 0 7px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  p {
+    margin: 6px 0 0;
+    color: var(--vv-muted);
+    font-size: 12px;
+  }
+  .place-query {
+    display: flex;
+    align-items: center;
+    background: white;
+    border: 1px solid var(--vv-line);
+    border-radius: 15px;
+    padding: 3px;
+  }
+  .place-query:focus-within {
+    outline: 2px solid var(--place-color);
+  }
+  input {
+    min-width: 0;
+    flex: 1;
+    margin: 0;
+    padding: 10px;
+    border: 0;
+    font-size: 14px;
+    outline: none;
+    background: transparent;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--place-color);
+    color: white;
+    border: none;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .place-query button {
+    border-radius: 12px;
+    width: 48px;
+  }
+  .place-toggle,
+  .place-results button {
+    color: var(--place-color);
+    background: white;
+    border: 1px solid var(--vv-line);
+  }
+  .place-toggle + p {
+    margin-top: -6px;
+  }
+  .place-results button {
+    width: 100%;
+    text-align: left;
+    justify-content: flex-start;
+    border-radius: 12px;
+    margin-bottom: 6px;
+  }
+  button:not(:disabled):hover {
+    filter: brightness(0.93);
+  }
+  button svg {
+    flex-shrink: 0;
+  }
+  .place-results a {
+    font-size: 11px;
+    text-decoration: underline;
+  }
+  .point-frame {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 14px;
+    margin-top: 10px;
+  }
+  .point-canvas {
+    height: 290px;
+    cursor: crosshair;
+  }
+  .point-pin {
+    pointer-events: none;
+    position: absolute;
+    z-index: 500;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -100%);
+    color: white;
+    fill: #ad3c20;
+    filter: drop-shadow(0 2px 2px #0005);
+  }
+  .point-canvas .leaflet-tile {
+    max-width: none;
+    max-height: none;
+  }
+  .point-canvas .leaflet-control-zoom a {
+    width: 48px;
+    height: 48px;
+    line-height: 48px;
+  }
+  .point-canvas .leaflet-control-attribution {
+    font-size: 10px;
+  }
+  .point-canvas .leaflet-control-attribution a {
+    text-decoration: underline;
+  }
+  .place-save {
+    width: 100%;
+    margin-top: 10px;
+  }
+  [role="status"]:empty {
+    display: none;
+  }
+}

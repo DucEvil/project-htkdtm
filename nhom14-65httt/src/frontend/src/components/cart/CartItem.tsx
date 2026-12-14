@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { CartLine } from "../../types/cart";
 import { formatPrice } from "../../utils/catalog";
 import QuantityControl from "./QuantityControl";
+import DishImage from "../menu/DishImage";
 
 export default function CartItem({
   item,
@@ -19,13 +20,16 @@ export default function CartItem({
   const Heading = compact ? "h3" : "h2";
   return (
     <article className={compact ? "cart-item-compact" : "cart-line"}>
-      <div className={compact ? undefined : "cart-line-title"}>
-        <Heading>
-          <Link to={`/menu-items/${item.menu_item_id}`} onClick={onNavigate}>
-            {item.name}
-          </Link>
-        </Heading>
-        <p>{formatPrice(item.price)} / phần</p>
+      <div className="cart-line-title">
+        {item.image_url && <DishImage src={item.image_url} name={item.name} />}
+        <div>
+          <Heading>
+            <Link to={`/menu-items/${item.menu_item_id}`} onClick={onNavigate}>
+              {item.name}
+            </Link>
+          </Heading>
+          <p>{formatPrice(item.price)} / phần</p>
+        </div>
       </div>
       <QuantityControl
         value={item.quantity}

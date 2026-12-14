@@ -1,3 +1,4 @@
+import { ReceiptText } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError, errorMessage } from "../../api/client";
@@ -45,7 +46,9 @@ function OrderDetail({ id }: { id: number }) {
       </Link>
       <header className="order-detail-heading">
         <div>
-          <span className="eyebrow">VỊ VIỆT · ĐƠN HÀNG</span>
+          <span className="eyebrow">
+            <ReceiptText size={15} aria-hidden /> VỊ VIỆT · ĐƠN HÀNG
+          </span>
           <h1>Đơn #{order.id}</h1>
           <p>Đặt lúc {orderTime(order.created_at)} · Giờ Việt Nam</p>
         </div>

@@ -6,7 +6,7 @@
   margin-top: 20px;
 }
 .admin-restaurant-confirm {
-  border-top: 1px solid #c9d1c5;
+  border-top: 1px solid var(--vv-line);
   padding-top: 16px;
 }
 .admin-restaurant-confirm h3,
@@ -19,7 +19,7 @@
   resize: vertical;
   font: inherit;
   padding: 12px;
-  border: 1px solid #69776a;
+  border: 1px solid var(--vv-muted);
   border-radius: 12px;
 }
 .admin-restaurants select {
@@ -30,14 +30,14 @@
   font-size: 40px;
   line-height: 1.2;
   font-weight: 600;
-  color: #315f47;
+  color: var(--vv-navy);
   margin: 20px 0;
 }
 .admin-restaurants {
   max-width: 1180px;
   margin: 24px auto 72px;
   padding: 0 24px;
-  color: #243127;
+  color: var(--vv-navy);
 }
 .admin-restaurants h1 {
   font-size: clamp(30px, 4vw, 44px);
@@ -61,10 +61,10 @@
 .admin-restaurant-filters select {
   min-height: 48px;
   width: 100%;
-  border: 1px solid #69776a;
+  border: 1px solid var(--vv-muted);
   border-radius: 12px;
   padding: 10px 16px;
-  background: #fffcf7;
+  background: var(--vv-white);
   font: inherit;
 }
 .admin-restaurant-grid {
@@ -73,10 +73,10 @@
   gap: 20px;
 }
 .admin-restaurant-card {
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   border-radius: 24px;
   padding: 24px;
-  background: #fffcf7;
+  background: var(--vv-white);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -98,7 +98,7 @@
   cursor: pointer;
   min-height: 48px;
   padding: 14px 0;
-  color: #315f47;
+  color: var(--vv-navy);
 }
 .admin-restaurant-status {
   display: inline-block;
@@ -109,7 +109,7 @@
 }
 .admin-restaurant-status.approved {
   background: #e5eedf;
-  color: #315f47;
+  color: var(--vv-navy);
 }
 .admin-restaurant-status.suspended {
   background: #fae6df;
@@ -125,12 +125,12 @@
 .admin-restaurant-pagination button {
   min-height: 48px;
   border-radius: 999px;
-  border: 1px solid #69776a;
-  background: #fffcf7;
+  border: 1px solid var(--vv-muted);
+  background: var(--vv-white);
   padding: 10px 16px;
 }
 .admin-restaurants :focus-visible {
-  outline: 3px solid #315f47;
+  outline: 3px solid var(--vv-navy);
   outline-offset: 3px;
 }
 .admin-restaurants button:disabled {

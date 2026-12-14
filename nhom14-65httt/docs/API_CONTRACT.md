@@ -436,7 +436,7 @@ Cả hai trả `{"items":[...],"total":3,"offset":0,"limit":20}`. Lọc đủ đ
 
 SQL lọc quán approved/món available và hộp tọa độ bao quanh bán kính; Python kiểm tra Haversine chính xác, chuẩn hóa chữ Unicode và sắp xếp/phân trang. Hộp tọa độ xử lý kinh tuyến 180° và vùng cực để không loại nhầm ứng viên hợp lệ. Nguyên liệu chỉ nạp theo lô cho trang món trả về, tránh truy vấn riêng từng món.
 
-Cách triển khai phù hợp tập dữ liệu MVP quanh trường; vẫn phải đọc toàn bộ ứng viên trong hộp tọa độ để tính đúng total/thứ tự, chưa có chỉ mục tìm kiếm không dấu hoặc chỉ mục không gian. Không cắt ngầm số ứng viên và không công bố cam kết hiệu năng cho dữ liệu lớn. Khi mở rộng cần đo tải và đưa tìm chữ/khoảng cách vào cơ chế chỉ mục thích hợp. Không cần extension DB, đổi model/migration hoặc thêm thư viện ở phần này. Frontend F.12.2 có `/search`, định vị hoặc nhập tọa độ, tìm món/quán và phân trang 12 mục; chưa tích hợp bản đồ/geocoding. Tên địa điểm nhập tay chỉ là nhãn trong bộ nhớ client, không gửi vào API search. API đặt đơn mô tả bên dưới.
+Cách triển khai phù hợp tập dữ liệu MVP quanh trường; vẫn phải đọc toàn bộ ứng viên trong hộp tọa độ để tính đúng total/thứ tự, chưa có chỉ mục tìm kiếm không dấu hoặc chỉ mục không gian. Không cắt ngầm số ứng viên và không công bố cam kết hiệu năng cho dữ liệu lớn. Khi mở rộng cần đo tải và đưa tìm chữ/khoảng cách vào cơ chế chỉ mục thích hợp. Không cần extension DB, đổi model/migration hoặc thêm thư viện ở phần này. Frontend `/search` nhận tọa độ từ định vị, nhập tay, chọn ghim hoặc tra Photon. Từ khóa tra địa chỉ chỉ gửi tới Photon khi người dùng bấm tìm. API search của Vị Việt nhận tọa độ của điểm đã chọn và từ khóa tìm món hoặc quán.
 
 ## Đơn COD và chống gửi lặp — F.10.5
 
@@ -472,7 +472,7 @@ Prefix `/api/v1`, tất cả endpoint yêu cầu access token đúng vai trò. A
 
 Tất cả trường trong ví dụ bắt buộc. Mỗi lần đặt mới client sinh UUID v4 mới; retry giữ nguyên session_id, key và payload. Items có 1–100 dòng không trùng menu_item_id; quantity nguyên JSON 1–99, expected_price nguyên JSON 1–10.000.000 VNĐ. ID body nguyên JSON 1–2147483647; không nhận Boolean/chuỗi thay số nguyên. Địa chỉ trim dài 5–500; tọa độ số JSON hữu hạn đúng phạm vi vĩ độ/kinh độ. Body tạo/từ chối và từng dòng món cấm trường thừa; không nhận user_id, total, status, snapshot hoặc is_simulated từ client.
 
-Quán phải approved, đang mở theo giờ Việt Nam và bật accepting_orders. Khoảng cách Haversine từ tọa độ giao đến quán phải ≤ delivery_radius_km; không áp bán kính tìm kiếm của khách khi đặt. Mọi món phải thuộc cùng quán, đang bán và giá hiện tại bằng expected_price. Backend lấy tên/giá từ MenuItem, lưu snapshot, tính tổng quantity × giá và ghi lịch sử pending cùng transaction. Không tự sửa giá khách đang xem hoặc ghi đơn dở dang khi một dòng không hợp lệ. Địa chỉ dạng chữ chưa được geocode/đối chiếu với tọa độ; client chịu trách nhiệm chọn đúng điểm giao. Không có phí giao/thuế riêng trong bản mẫu.
+Quán phải approved, đang mở theo giờ Việt Nam và bật accepting_orders. Khoảng cách Haversine từ tọa độ giao đến quán phải ≤ delivery_radius_km; không áp bán kính tìm kiếm của khách khi đặt. Mọi món phải thuộc cùng quán, đang bán và giá hiện tại bằng expected_price. Backend lấy tên/giá từ MenuItem, lưu snapshot, tính tổng quantity × giá và ghi lịch sử pending cùng transaction. Không tự sửa giá khách đang xem hoặc ghi đơn dở dang khi một dòng không hợp lệ. Khách có thể tra địa chỉ trên giao diện và phải xác nhận đúng điểm giao. API không tự đối chiếu nội dung địa chỉ với tọa độ. Không có phí giao/thuế riêng trong bản mẫu.
 
 ### Idempotency
 
@@ -717,8 +717,9 @@ Chạy cùng các truy vấn với `python -m app.etl.run_etl`. Query tùy chọ
 
 - Khi các truy vấn chạy thành công, API luôn trả HTTP `200` với `Cache-Control: no-store` (kể cả khi `passed=false`).
 - `passed` = mọi cặp đối soát bằng nhau **và** không quy tắc mức `error` nào có vi phạm. Quy tắc mức `warning` không làm `passed` thành `false`.
-- `quality_checks` gồm 13 quy tắc SQL và quy tắc `attribution_consistency` (tính cờ quy thuộc kỳ vọng độc lập từ dữ liệu OLTP bằng bulk projection và tìm kiếm nhị phân `bisect_right` trong tối đa 3 câu `SELECT` với tập dữ liệu hợp lệ — 2 câu `SELECT` khi rỗng hoặc chỉ có đơn hủy/từ chối — rồi đối chiếu với `fact_order_item.is_rec_attributed`; số truy vấn này đo riêng cho `attribution_consistency`, không phải toàn bộ HTTP endpoint).
+- `quality_checks` gồm 13 quy tắc SQL và `attribution_consistency`. Phép kiểm tra này đối chiếu từng dòng đơn, cờ `is_rec_attributed` và mã `attributed_impression_id` với kết quả tìm lần nhấp hợp lệ gần nhất từ OLTP. Riêng phép đối chiếu dùng tối đa 3 câu `SELECT`, hoặc 2 câu khi không có dòng đơn hợp lệ.
 - KPI loại dữ liệu mô phỏng, trừ khi `include_simulated=true`. `value` là `null` khi mẫu số bằng 0. Đối soát và quy tắc chất lượng luôn chạy trên toàn bộ dữ liệu.
+- Trong 9 KPI, `completion_rate` dùng mẫu số là các đơn đã kết thúc như `/vendor/stats`. `overall_completion_rate` tính trên tổng số đơn sau khi loại đơn hủy trước xác nhận. `rec_session_conversion` chỉ tính phiên đã qua 30 phút từ lần hiển thị hoặc nhấp cuối. Xem [quy tắc BI](../src/database/bi/README.md).
 - Nếu thiếu một trong các BI fact views bắt buộc (`fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`) hoặc kết nối CSDL không khả dụng theo tập mã lỗi nhận diện được (SQLSTATE nhóm `08`, `57P01`–`57P03`, `42P01` cho BI view, hoặc connection invalidated), service rollback giao dịch và trả HTTP `503` kèm `Cache-Control: no-store`, không trả báo cáo một phần hay chi tiết lỗi SQL thô:
 
 ```json

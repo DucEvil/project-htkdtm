@@ -1,3 +1,4 @@
+import { Users as UsersIcon } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { listAdminUsers } from "../../api/admin";
@@ -42,7 +43,9 @@ function Users() {
       <Link className="insights-back" to="/admin/dashboard">
         ← Tổng quan quản trị
       </Link>
-      <span className="eyebrow">VỊ VIỆT · NGƯỜI DÙNG</span>
+      <span className="eyebrow">
+        <UsersIcon size={15} aria-hidden /> VỊ VIỆT · NGƯỜI DÙNG
+      </span>
       <h1>Quản lý người dùng</h1>
       <p>
         Danh sách tài khoản theo vai trò, số quán đang quản lý và số đơn đã đặt.

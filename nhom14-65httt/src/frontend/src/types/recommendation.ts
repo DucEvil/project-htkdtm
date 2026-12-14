@@ -31,3 +31,17 @@ export interface RecommendationResponse {
   total_candidates_after_filter: number;
   note: string | null;
 }
+
+export interface EvaluationSheet {
+  evaluation_id: string;
+  is_preview: boolean;
+  items: Pick<
+    RecommendedItem,
+    "menu_item_id" | "dish_name" | "restaurant_name" | "price" | "distance_km"
+  >[];
+}
+
+export interface BlindRating {
+  menu_item_id: number;
+  relevant: boolean;
+}

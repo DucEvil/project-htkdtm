@@ -1,5 +1,47 @@
 # Tiến độ triển khai theo từng phần
 
+## Đồng bộ giao diện Vị Việt với trang chủ (14/12/2026)
+
+- Áp dụng màu vàng, xanh navy, phông Be Vietnam Pro và kiểu thẻ của trang chủ cho các màn hình React. Trang đăng nhập và đăng ký rút gọn phần giới thiệu trên điện thoại.
+- Khách hàng có thể tìm từ thanh đầu trang, chọn vị trí, mở ảnh để xem món, thêm món và xem ảnh trong giỏ. Trang chủ và các trang bên trong dùng chung giỏ nhanh. Đã điều chỉnh bố cục trang quán, chi tiết món, khẩu vị, đánh giá gợi ý, đặt hàng và theo dõi đơn.
+- Trang tài khoản hiển thị lối tắt theo vai trò. Các trang chủ quán và quản trị dùng chung kiểu điều hướng, biểu mẫu, bảng và thẻ số liệu. Giữ nguyên API, quyền truy cập và dữ liệu nghiệp vụ.
+- Đã kiểm tra trực tiếp giao diện trên trình duyệt từ 360 px đến desktop. 54 ca Playwright đạt trên Edge, dùng SQLite riêng cho đăng ký và đăng nhập, dùng phản hồi API kiểm soát cho các luồng nghiệp vụ. 417 ca Vitest đạt khi chạy tuần tự. TypeScript, bản dựng, ESLint và Prettier trên tệp đã sửa đều đạt.
+- Frontend Docker bật theo dõi thay đổi tệp mỗi 750 ms để nhận mã mới từ Windows. Đã thử thay đổi và khôi phục CSS, trình duyệt nhận cả hai lần mà không cần tải lại trang. Có thể đặt `CHOKIDAR_USEPOLLING=false` trong `.env` nếu hệ thống đã nhận sự kiện tệp ổn định.
+
+## Docker, PostgreSQL và Apache Superset (14/12/2026)
+
+- Đã chạy PostgreSQL 16.15, FastAPI, React/Vite trên Node 24 và Apache Superset 6.1.0 bằng Docker Compose. Backend chạy Alembic trước khi mở API. Cả bốn dịch vụ đạt `healthy`. Tác vụ `superset-init` hoàn tất với mã 0. Xem [hướng dẫn chạy và kiểm tra](HUONG_DAN_CAI_DAT.md#docker-và-apache-superset).
+- Trên máy phát triển đã chép một lần từ SQLite vào PostgreSQL trống. Đã so sánh từng dòng ở cả 16 bảng, gồm 17 tài khoản, 15 quán, 158 món chuẩn, 116 món bán và 1 đơn mô phỏng. Hai cơ sở dữ liệu hoạt động độc lập. Không đưa dữ liệu cá nhân hoặc mật khẩu vào Git.
+- Superset có database metadata riêng và tài khoản chỉ đọc 8 view BI. Dashboard có 6 thành phần và dùng thêm một tập dữ liệu ảo ghép hai view danh mục. Đã kiểm tra trên Edge, cả 6 truy vấn trả về thành công. Chỉ tiêu đơn hàng và doanh thu thực tế đều bằng 0 tại lúc kiểm tra. Chạy lại khởi tạo vẫn giữ một dashboard.
+- 73 ca kiểm thử PostgreSQL đạt, gồm 9 ca migration tạm bỏ qua ở đợt đánh giá mù. Kiểm thử tích hợp Compose, `alembic check` và đối soát ETL đạt. Đã kiểm tra tìm món trên giao diện Docker qua proxy tới PostgreSQL. Phạm vi kiểm thử là môi trường phát triển trên máy cục bộ.
+
+## Đánh giá mù gợi ý và Precision@5 (14/12/2026)
+
+- Hoàn thiện luồng khách hàng tại `/evaluation` cho mục 26–27. Hai thuật toán dùng chung bộ lọc, giữ kín thứ hạng và dùng chung câu trả lời cho món trùng. Phiếu không tạo sự kiện gợi ý hoặc tương tác.
+- Thêm [báo cáo theo đợt](../src/backend/README.md#đánh-giá-mù-gợi-ý), tách số liệu chạy thử, báo cáo riêng trường hợp thiếu 5 món, nhóm khách mới và nhóm có lịch sử. Chưa thu thập 150 tình huống thực tế hoặc đo tải API 10 người đồng thời.
+- SQLite cục bộ đã sao lưu và nâng từ `005` lên `006`. Đối chiếu toàn bộ dòng trong 15 bảng cũ không có thay đổi. Alembic check và đối soát ETL đạt.
+- Đã kiểm tra 303 ca backend liên quan, 417 ca frontend và 3 ca Playwright luồng khẩu vị, đánh giá với API giả lập. Đã kiểm tra giao diện 360px và 1280px. Build và lint đạt. Chưa chạy 9 ca migration trên PostgreSQL thật.
+
+## Nhập món chuẩn ViFoodRec (14/12/2026)
+
+- Triển khai `scripts.load_vifoodrec` theo mục C.8. [Báo cáo nguồn](../src/database/vifoodrec/README.md) có hướng dẫn tải CSV theo commit, xác minh SHA-256, chạy thử và nhập qua CLI hoặc Docker.
+- Đã chọn 100 mã số từ 4.000 dòng gốc. Mã `VFR_*` cũ được giữ ở `catalog_alias` của danh mục mẫu. Có 11 liên kết giữa hai bộ. 34 món chưa xác minh vùng được giữ ở trạng thái đó. Mức cay chỉ mang tính tham khảo.
+- Trên bản sao SQLite, lần nhập đầu thêm 100 món, lần kế tiếp thêm 0, các mã không thay đổi. Bộ mã hóa AI đọc đủ 100 món. Trên SQLite cục bộ đã sao lưu và bổ sung 100 món chuẩn, giữ nguyên 58 món chuẩn nội bộ và 116 món bán. Không đổi liên kết món của quán. Kiểm tra ETL đạt.
+- 250 ca kiểm thử backend liên quan đã đạt, gồm kiểm tra xung đột, hoàn tác khi lỗi và giữ nguyên nhãn đã chỉnh sửa. Chưa chạy lại trên PostgreSQL hoặc Docker.
+
+## Tra địa chỉ và chọn điểm giao trên bản đồ (14/12/2026)
+
+- Trang chủ, tìm kiếm và thanh toán dùng chung `PlacePicker`. Khách có thể tìm địa điểm công cộng tại Việt Nam qua Photon, đặt ghim bằng Leaflet trên OpenStreetMap, định vị bằng trình duyệt hoặc nhập tọa độ. Dịch vụ ngoài chỉ được gọi sau thao tác của khách. [Hướng dẫn cấu hình và quyền riêng tư](../src/frontend/README.md#tra-địa-chỉ-và-chọn-điểm-trên-bản-đồ).
+- Checkout giữ nội dung đã nhập cho đến khi khách chọn dùng địa chỉ tra được. Chọn điểm mới hoặc sửa địa chỉ yêu cầu xác nhận lại. Chưa có đối chiếu tự động giữa địa chỉ giao chi tiết và tọa độ.
+- Đã chạy 417 ca Vitest, kiểm tra lại 47 ca liên quan sau tinh chỉnh và 10 kịch bản Edge với phản hồi kiểm soát. TypeScript, ESLint và build đạt. Thử riêng Photon bằng tên trường và gọi API tìm kiếm FastAPI trên SQLite cục bộ bằng tọa độ trả về. Chưa kiểm thử xuyên suốt với máy chủ ảnh bản đồ thật.
+
+## Đối soát đơn hàng và KPI gợi ý (14/12/2026)
+
+- Revision `005` bổ sung mã lượt hiển thị cho từng dòng đơn. Nhấp hợp lệ cùng khách, phiên và món trong 30 phút được xếp theo thời điểm rồi theo UUID. Python đối chiếu cả cờ và mã với SQL, tối đa ba truy vấn cho phép kiểm tra này.
+- Tỷ lệ chuyển đổi chờ đủ 30 phút kể từ lần hiển thị hoặc nhấp cuối của phiên. Mặc định lọc tương tác mô phỏng. Trang quản trị hiển thị cả tỷ lệ hoàn tất trên các đơn đã kết thúc và tỷ lệ chung theo mục E.7. Xem [định nghĩa 9 KPI](../src/database/bi/README.md).
+- Kiểm thử theo phạm vi thay đổi đạt 213 ca backend và 7 ca giao diện. Sau khi siết điều kiện lọc lượt hiển thị, chạy lại 151 ca backend liên quan đều đạt. Kiểm tra kiểu, ESLint và Ruff trên mã đã sửa đều đạt. Đã thử nâng và hạ migration trên SQLite tạm, chạy đối soát cả hai chế độ dữ liệu trên SQLite cục bộ.
+- Đã kiểm tra sinh SQL PostgreSQL ngoại tuyến. Chưa chạy 9 ca migration trên PostgreSQL thật cho revision `005`. File PBIX vẫn là bản mẫu ngày 05/12. Xem [hướng dẫn cập nhật DAX](../src/database/powerbi/README.md) trước khi đối chiếu phiên bản mới.
+
 ## Sửa sau rà soát kiến trúc — đợt 2 (12/12/2026)
 
 - Nối tracking frontend cho customer qua provider dưới AuthProvider: session_start/end, impression, click, add_to_cart và feedback. Thẻ chỉ tính hiển thị khi đạt 50% trong khung nhìn và tab đang hiện; prefetch API không tự tính impression. Click/feedback bảo đảm impression xếp trước; UI chỉ xác nhận phản hồi sau biên nhận server. Danh sách cũ bị ẩn khi đổi tài khoản/vị trí.
@@ -40,19 +82,19 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.9 | Kiểm thử auth | Backend 84 ca; frontend 54 ca unit/UI và bốn kịch bản E2E đạt |
 | F.10.1 | Hồ sơ quán vendor, duyệt/tạm ngừng admin và quán công khai | Có tám thao tác API, 92 kiểm thử backend; hồ sơ vendor ở F.12.8, duyệt admin chưa có UI |
 | F.10.2 | Thực đơn vendor, catalog admin và món công khai | Có 17 thao tác API, 167 kiểm thử backend; UI thực đơn vendor ở F.12.9, catalog admin chưa có UI |
-| F.10.3 | Tìm món/quán theo chữ, Haversine và phạm vi giao | Có hai GET công khai, 99 kiểm thử backend; SearchPage ở F.12.2, bản đồ chưa tích hợp |
+| F.10.3 | Tìm món/quán theo chữ, Haversine và phạm vi giao | Có hai GET công khai, 99 kiểm thử backend; SearchPage ở F.12.2, đã tích hợp bản đồ trên giao diện |
 | F.10.4 | Quy tắc chuyển trạng thái và lịch sử đơn | Có state machine/service và 167 kiểm thử, đã nối API F.10.5 |
 | F.10.5 | Tạo đơn COD, idempotency và API đơn hàng | Có 11 thao tác API customer/vendor; UI customer ở F.12.5–F.12.6, vendor chưa có UI |
 | F.10.6 | Đánh giá món đã mua sau đơn hoàn tất | Có POST customer, 30 kiểm thử backend; ReviewForm ở F.12.7; API đọc theo đơn và công khai theo món thêm 17 kiểm thử, chưa có sửa/xóa |
 | F.10.7 | Hồ sơ khẩu vị năm câu hỏi | Có GET/PUT customer, 36 kiểm thử backend; PreferencePage ở F.12.1 |
 | F.10.8 | Tiếp nhận sự kiện tương tác | Có API batch, idempotency và kiểm tra impression; UI trang chủ/giỏ đã nối sáu sự kiện, queue retry theo tài khoản/phiên; xem đợt 2 và EVENT_CATALOG |
-| F.10.9 | Thống kê quán của vendor | Có `GET /vendor/stats` theo khoảng ngày giờ Việt Nam: đơn theo trạng thái, doanh thu completed, tỷ lệ hoàn tất, top món, đánh giá, chuỗi theo ngày; 17 kiểm thử backend; chưa có StatsPage frontend |
+| F.10.9 | Thống kê quán của vendor | Có `GET /vendor/stats` theo khoảng ngày giờ Việt Nam: đơn theo trạng thái, doanh thu completed, tỷ lệ hoàn tất, top món, đánh giá, chuỗi theo ngày; 17 kiểm thử backend; đã có StatsPage tại `/vendor/stats` |
 | F.11.1 | Kiểu dữ liệu và API client công khai frontend | Có tám hàm đọc quán/món/danh mục/tìm kiếm, SearchPage dùng API ở F.12.2 |
 | F.11.2 | API client nghiệp vụ khách hàng | Có bảy hàm khẩu vị/đơn COD/đánh giá, UI đã nối ở F.12.1 và F.12.5–F.12.7 |
 | F.11.3 | API client chủ quán | Có 15 hàm hồ sơ/thực đơn/xử lý đơn; hồ sơ và thực đơn đã nối UI F.12.8–F.12.9, đơn chưa có UI |
 | F.11.4 | API client quản trị | Có 11 hàm duyệt/tạm ngừng quán, món chuẩn/nguyên liệu và 28 kiểm thử mới; chưa có màn hình F.12 |
 | F.12.1 | Màn hình khẩu vị customer | Có route /onboarding/taste, đọc/lưu, validation, bỏ qua; 13 ca unit/UI và hai kịch bản trình duyệt mới |
-| F.12.2 | Chọn vị trí và tìm món/quán | Có /search, LocationContext/useLocation/LocationPicker, định vị hoặc tọa độ thủ công; chưa có MapView/geocoding |
+| F.12.2 | Chọn vị trí và tìm món/quán | Có tra địa chỉ Photon, chọn ghim, định vị, nhập tay và xem bản đồ từng quán có tọa độ đã xác minh |
 | F.12.3 | Chi tiết quán/thực đơn/món | Có hai route công khai, liên kết từ tìm kiếm, phân trang; thêm món vào giỏ ở F.12.4 |
 | F.12.4 | Giỏ hàng một quán | Có /cart, CartContext/useCart, thêm/gộp/sửa/xóa, đổi quán và link checkout |
 | F.12.5 | Checkout COD và chống gửi trùng | Có /checkout customer, CheckoutForm/useIdempotency, xác nhận địa chỉ/tọa độ, gửi API và link theo dõi đơn |
@@ -63,7 +105,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.10 còn lại | Các nghiệp vụ khác | Tiếp tục tách từng module để commit |
 | Phase 2 | Nghiệp vụ giao dịch, vendor/admin và giao diện | Có backend nghiệp vụ, frontend API, UI customer, hồ sơ/thực đơn vendor; đơn vendor và admin chưa có UI |
 | Phase 3 | AI, tracking và dữ liệu | Đã có API/UI gợi ý và tracking; cần tiếp tục kiểm chứng tích hợp ETL/BI |
-| Phase 4 | ETL, BI, Power BI và đánh giá | Đã có Star Schema (revision `004`: 4 fact, 4 dimension, cờ quy thuộc 30 phút), ETL đối soát 6 chỉ tiêu, 13 kiểm tra chất lượng, 8 KPI, trang `/admin/data-quality`, `/admin/users`, `/vendor/stats`, tài liệu DAX/dashboard đầy đủ, benchmark, dữ liệu mẫu BI (`seed_bi_sample`, `is_simulated = TRUE`). Đã chạy trên PostgreSQL 16 (ETL PASS). Đã có `Vi_Viet_Dashboard.pbix` 4 trang, số liệu là dữ liệu mô phỏng |
+| Phase 4 | ETL, BI, Power BI và đánh giá | Revision `005` gồm 4 fact, 4 dimension, 6 cặp đối soát, 14 kiểm tra chất lượng và 9 KPI. Có `/admin/data-quality`, `/admin/users`, `/vendor/stats`. Báo cáo Power BI mẫu 4 trang dùng dữ liệu mô phỏng ở bản `004`, cần cập nhật công thức và kiểm chứng lại trên PostgreSQL. |
 | Phase 5 | Tích hợp, kiểm thử và bàn giao | Chưa thực hiện |
 
 Phần đã soạn trước cho các phase sau được lưu cục bộ trong `.runtime/pending-implementation/`, được `.gitignore` bỏ qua. Đây là bản nháp tham khảo, chưa phải thay đổi để commit ở lượt này; mỗi phần phải được kiểm tra lại khi đưa vào dự án.

@@ -5,6 +5,7 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
+from app.ai.evaluation_models import BlindEvaluation  # noqa: F401
 from app.config import settings
 from app.database import Base, build_connect_args
 from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient  # noqa: F401

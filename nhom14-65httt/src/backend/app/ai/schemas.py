@@ -1,6 +1,8 @@
 """Pydantic schemas for AI recommendations."""
 
-from pydantic import BaseModel, Field
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from app.ai.config import DEFAULT_TOP_K, MAX_TOP_K
 
@@ -20,6 +22,41 @@ class RecommendationRequestSchema(BaseModel):
         le=MAX_TOP_K,
         description="So luong mon toi da tra ve",
     )
+
+
+class EvaluationInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    radius_km: float = Field(default=5, gt=0, le=50)
+
+
+class BlindItem(BaseModel):
+    menu_item_id: int
+    dish_name: str
+    restaurant_name: str
+    price: int
+    distance_km: float
+
+
+class EvaluationSheet(BaseModel):
+    evaluation_id: UUID
+    items: list[BlindItem]
+    is_preview: bool
+
+
+class BlindRating(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    menu_item_id: int = Field(gt=0, strict=True)
+    relevant: StrictBool
+
+
+class EvaluationSubmission(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ratings: list[BlindRating] = Field(min_length=1, max_length=10)
 
 
 class RecommendedItemSchema(BaseModel):

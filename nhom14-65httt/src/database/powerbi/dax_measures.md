@@ -39,6 +39,7 @@ Trên trang báo cáo hay ảnh chụp dùng dữ liệu mô phỏng, luôn ghi 
 | `Completed Revenue` | `completed_revenue` |
 | `Average Order Value` | `average_order_value` |
 | `Completion Rate` | `completion_rate` |
+| `Overall Completion Rate` | `overall_completion_rate` |
 
 ```DAX
 Completed Revenue =
@@ -87,7 +88,11 @@ RETURN
         fact_order_item[is_simulated] = FALSE() || IncludeSim
     )
 
-Completion Rate = DIVIDE([Completed Orders], [Closed Orders])
+Completion Rate = DIVIDE(COALESCE([Completed Orders], 0), [Closed Orders])
+
+Overall Completion Rate =
+VAR Eligible = CALCULATE([Orders], fact_order_item[is_completion_eligible] = 1)
+RETURN DIVIDE(COALESCE([Completed Orders], 0), Eligible)
 
 Units Sold =
 VAR IncludeSim = [Include Simulated]
@@ -126,9 +131,9 @@ CALCULATE([Displayed Impressions], fact_rec_impression[was_clicked] = 1)
 Carted Impressions =
 CALCULATE([Displayed Impressions], fact_rec_impression[was_added_to_cart] = 1)
 
-Recommendation CTR = DIVIDE([Clicked Impressions], [Displayed Impressions])
+Recommendation CTR = DIVIDE(COALESCE([Clicked Impressions], 0), [Displayed Impressions])
 
-Add To Cart Rate = DIVIDE([Carted Impressions], [Displayed Impressions])
+Add To Cart Rate = DIVIDE(COALESCE([Carted Impressions], 0), [Displayed Impressions])
 
 Sessions With Rec =
 VAR IncludeSim = [Include Simulated]
@@ -136,19 +141,26 @@ RETURN
     CALCULATE(
         COUNTROWS(fact_session),
         fact_session[has_rec_impression] = 1,
+        fact_session[is_observation_complete] = 1,
         fact_session[is_simulated] = 0 || IncludeSim
     )
 
 Rec Session Conversion =
 DIVIDE(
-    CALCULATE([Sessions With Rec], fact_session[has_attributed_order] = 1),
+    COALESCE(CALCULATE([Sessions With Rec], fact_session[has_attributed_order] = 1), 0),
     [Sessions With Rec]
 )
 
 Attributed Revenue =
-CALCULATE([Completed Revenue], fact_order_item[is_rec_attributed] = 1)
+VAR IncludeSim = [Include Simulated]
+RETURN
+    CALCULATE(
+        [Completed Revenue],
+        fact_order_item[is_rec_attributed] = 1,
+        fact_order_item[is_attribution_simulated] = 0 || IncludeSim
+    )
 
-Attributed Revenue Share = DIVIDE([Attributed Revenue], [Completed Revenue])
+Attributed Revenue Share = DIVIDE(COALESCE([Attributed Revenue], 0), [Completed Revenue])
 ```
 
 CTR chỉ lấy mẫu số là lượt **đã thực sự hiển thị** (`displayed_at` khác rỗng). Món được gợi ý nhưng khách chưa cuộn tới không tính vào mẫu số. `fact_session[is_simulated]` là số 0/1 nên so sánh với `0`; các fact khác là kiểu True/False nên so sánh với `FALSE()`.
