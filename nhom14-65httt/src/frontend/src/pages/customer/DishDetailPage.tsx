@@ -4,9 +4,11 @@ import { getMenuItem } from "../../api/menu";
 import { getRestaurant } from "../../api/restaurants";
 import { ApiError } from "../../api/client";
 import { usePublicData } from "../../hooks/usePublicData";
+import { useDishReviews } from "../../hooks/useDishReviews";
 import { formatPrice, routeEntityId } from "../../utils/catalog";
 import IngredientInfo from "../../components/menu/IngredientInfo";
 import DishImage from "../../components/menu/DishImage";
+import DishReviews, { DishRatingLink } from "../../components/menu/DishReviews";
 import RestaurantInfo from "../../components/menu/RestaurantInfo";
 import PublicResourceState from "../../components/common/PublicResourceState";
 import AddToCart from "../../components/cart/AddToCart";
@@ -41,6 +43,7 @@ function DishContent({ id }: { id: number }) {
     [id],
   );
   const result = usePublicData(load);
+  const reviews = useDishReviews(result.data?.item.id);
   if (result.loading) return <p role="status">Đang tải thông tin món…</p>;
   if (result.error)
     return (
@@ -70,7 +73,10 @@ function DishContent({ id }: { id: number }) {
             </span>
             <h1>{item.name}</h1>
             {item.data_notice && <p role="note">{item.data_notice}</p>}
-            <p className="catalog-price">{formatPrice(item.price)}</p>
+            <div className="dish-price-row">
+              <p className="catalog-price">{formatPrice(item.price)}</p>
+              <DishRatingLink page={reviews.page} />
+            </div>
             <div className="catalog-tags">
               {!unverifiedTaste && <span>{canonical.region}</span>}
               {!unverifiedTaste && <span>{canonical.method}</span>}
@@ -102,6 +108,7 @@ function DishContent({ id }: { id: number }) {
                 </div>
               )}
             </section>
+            <DishReviews {...reviews} />
           </div>
         </div>
         <div className="catalog-side">

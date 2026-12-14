@@ -1,5 +1,12 @@
 import type { RestaurantPublic } from "../types/restaurant";
 
+const ratingFormat = new Intl.NumberFormat("vi-VN", {
+  maximumFractionDigits: 2,
+});
+export function formatRating(value: number) {
+  return ratingFormat.format(value);
+}
+
 export const formatPrice = (amount: number) =>
   new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(
     amount,

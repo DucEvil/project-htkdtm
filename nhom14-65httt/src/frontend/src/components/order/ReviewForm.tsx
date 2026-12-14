@@ -1,24 +1,36 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { createReview } from "../../api/reviews";
+import { CheckCircle2, Star } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import { createReview, getOrderReviews } from "../../api/reviews";
 import { ApiError, errorMessage } from "../../api/client";
+import { usePublicData as useRemoteData } from "../../hooks/usePublicData";
 import type { OrderLineOut } from "../../types/order";
 import type { ReviewOut } from "../../types/review";
 import {
+  indexOrderReviews,
   isReviewReceipt,
   ratingLabels,
   validateReview,
   type ReviewRating,
 } from "../../utils/reviewValidation";
 import { orderTime } from "../../utils/orders";
+import RatingStars from "../menu/RatingStars";
 import "./review.css";
 
 export default function ReviewForm({
   orderId,
   item,
+  saved,
   disabled = false,
 }: {
   orderId: number;
   item: OrderLineOut;
+  saved?: ReviewOut;
   disabled?: boolean;
 }) {
   const [rating, setRating] = useState<ReviewRating | null>(null);
@@ -30,7 +42,8 @@ export default function ReviewForm({
   const [busy, setBusy] = useState(false);
   const [existing, setExisting] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const [receipt, setReceipt] = useState<ReviewOut | null>(null);
+  const [posted, setPosted] = useState<ReviewOut | null>(null);
+  const receipt = saved ?? posted;
   const lock = useRef(false),
     active = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -66,7 +79,7 @@ export default function ReviewForm({
       if (!active.current) return;
       if (!isReviewReceipt(result, orderId, item.menu_item_id))
         throw new Error("Chưa xác nhận được đánh giá.");
-      setReceipt(result);
+      setPosted(result);
     } catch (error) {
       if (!active.current) return;
       if (error instanceof ApiError && error.code === "REVIEW_ALREADY_EXISTS")
@@ -107,40 +120,21 @@ export default function ReviewForm({
   }
   return (
     <article className="review-card" aria-labelledby={`${prefix}-title`}>
-      <span className="eyebrow">TRẢI NGHIỆM BỮA ĂN CỦA BẠN</span>
+      <span className="eyebrow">
+        {receipt || existing ? "ĐÃ ĐÁNH GIÁ" : "CHIA SẺ CẢM NHẬN"}
+      </span>
       <h3 id={`${prefix}-title`}>{item.snapshot_name}</h3>
       {receipt ? (
-        <div className="review-receipt">
-          <p className="review-saved" role="status">
-            Đã lưu đánh giá của bạn.
-          </p>
-          <p className="review-score">
-            <span aria-hidden="true">
-              {"★".repeat(receipt.rating)}
-              {"☆".repeat(5 - receipt.rating)}
-            </span>
-            <strong>
-              {receipt.rating}/5 · {ratingLabels[receipt.rating - 1]}
-            </strong>
-          </p>
-          {receipt.comment && (
-            <p className="review-comment">{receipt.comment}</p>
+        <>
+          {posted && (
+            <p className="review-saved" role="status">
+              <CheckCircle2 size={16} aria-hidden /> Đã lưu đánh giá của bạn.
+            </p>
           )}
-          <time dateTime={receipt.created_at}>
-            {orderTime(receipt.created_at)} · Giờ Việt Nam
-          </time>
-          <p className="review-note">
-            Cảm ơn bạn đã chia sẻ cảm nhận về món ăn.
-          </p>
-        </div>
+          <ReviewReceipt receipt={receipt} />
+        </>
       ) : existing ? (
-        <div className="review-existing" role="status">
-          <strong>Món này đã được đánh giá trong đơn.</strong>
-          <p>
-            Mỗi món được gửi một lần. Điểm và nhận xét đã lưu chưa được tải ở
-            màn hình này.
-          </p>
-        </div>
+        <ExistingReview orderId={orderId} itemId={item.menu_item_id} />
       ) : (
         <form ref={formRef} onSubmit={submit} noValidate aria-busy={busy}>
           <fieldset disabled={busy || disabled || blocked}>
@@ -176,9 +170,15 @@ export default function ReviewForm({
                           : `${prefix}-rating-hint`
                       }
                     />
-                    <span aria-hidden="true">
-                      {rating !== null && value <= rating ? "★" : "☆"}
-                    </span>
+                    <Star
+                      size={22}
+                      aria-hidden
+                      fill={
+                        rating !== null && value <= rating
+                          ? "currentColor"
+                          : "none"
+                      }
+                    />
                     <small aria-hidden="true">{value}</small>
                   </label>
                 ))}
@@ -214,7 +214,9 @@ export default function ReviewForm({
               aria-describedby={`${prefix}-comment-hint${errors.comment ? ` ${prefix}-comment-error` : ""}`}
             />
             <div id={`${prefix}-comment-hint`} className="review-comment-hint">
-              <span>Mỗi món chỉ được đánh giá một lần trong đơn này.</span>
+              <span>
+                Chỉ gửi một lần. Nhận xét sẽ hiển thị công khai trên trang món.
+              </span>
               <span>{comment.length}/2000</span>
             </div>
             {errors.comment && (
@@ -245,5 +247,61 @@ export default function ReviewForm({
         </form>
       )}
     </article>
+  );
+}
+
+function ReviewReceipt({ receipt }: { receipt: ReviewOut }) {
+  return (
+    <div className="review-receipt">
+      <div className="review-score">
+        <RatingStars rating={receipt.rating} />
+        <strong>
+          {receipt.rating}/5 · {ratingLabels[receipt.rating - 1]}
+        </strong>
+      </div>
+      {receipt.comment && <p className="review-comment">{receipt.comment}</p>}
+      <time dateTime={receipt.created_at}>
+        {orderTime(receipt.created_at)} · Giờ Việt Nam
+      </time>
+    </div>
+  );
+}
+
+// Sau lỗi trùng, chỉ tải lại thẻ này để giữ nguyên bản nháp của các món khác.
+function ExistingReview({
+  orderId,
+  itemId,
+}: {
+  orderId: number;
+  itemId: number;
+}) {
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const rows = await getOrderReviews(orderId, { signal });
+      return indexOrderReviews(rows, orderId).get(itemId) ?? null;
+    },
+    [orderId, itemId],
+  );
+  const { data, loading, retry } = useRemoteData(load);
+  return (
+    <>
+      <p className="review-note" role="status">
+        Món này đã được đánh giá trong đơn.
+      </p>
+      {loading ? (
+        <p className="review-note" role="status">
+          Đang tải đánh giá đã lưu…
+        </p>
+      ) : data ? (
+        <ReviewReceipt receipt={data} />
+      ) : (
+        <div className="review-unavailable">
+          <p role="alert">Chưa tải được điểm và nhận xét đã lưu.</p>
+          <button className="order-refresh" type="button" onClick={retry}>
+            Tải lại đánh giá
+          </button>
+        </div>
+      )}
+    </>
   );
 }

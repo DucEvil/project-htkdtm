@@ -19,6 +19,7 @@ Các module `src/api/restaurants.ts`, `menu.ts`, `search.ts` dùng chung `ApiCli
 | `getRestaurant` | `/restaurants/{id}` | `RestaurantPublic` |
 | `getRestaurantMenu` | `/restaurants/{id}/menu` | `MenuItemPublic[]` |
 | `getMenuItem` | `/menu-items/{id}` | `MenuItemPublic` |
+| `getMenuItemReviews` | `/menu-items/{id}/reviews` | `PublicReviewPage` |
 | `listCanonicalDishes` | `/canonical-dishes` | `Page<CanonicalDishPublic>` |
 | `listIngredients` | `/ingredients` | `Page<IngredientPublic>` |
 | `searchDishes` | `/search/dishes` | `Page<DishSearchResult>` |
@@ -47,6 +48,7 @@ Phụ trách dự kiến xem tại [danhsachnhom.md](../../danhsachnhom.md).
 | `getOrder` | GET `/orders/{id}` | `OrderDetail` |
 | `cancelOrder` | PATCH `/orders/{id}/cancel` | `OrderDetail` |
 | `createReview` | POST `/orders/{id}/review` | `ReviewOut` |
+| `getOrderReviews` | GET `/orders/{id}/reviews` | `ReviewOut[]` |
 
 Khẩu vị PUT yêu cầu đủ năm câu, GET chưa khai báo giữ lỗi 404 cho màn hình quyết định onboarding; không tự tạo hồ sơ. `listOrders` nhận phân trang `{ offset?, limit? }`, trả mảng. Các hàm GET nhận `{ signal }` cuối cùng để hủy tải khi rời trang. Giá và tổng nguyên VNĐ; thời điểm response là chuỗi ISO có múi giờ; lịch sử có reason nullable.
 
@@ -184,15 +186,15 @@ Component chung: OrderStatusBadge, OrderTimeline, OrderError, CancelOrderDialog 
 
 ## Đánh giá món đã mua — F.12.7
 
-Trong `/orders/:id`, customer chỉ thấy phần đánh giá khi API trả trạng thái `completed`. Mỗi OrderItem có một `components/order/ReviewForm.tsx` độc lập, dùng tên snapshot của lần mua, chọn 1–5 sao và nhận xét tùy chọn tối đa 2000 ký tự. Không có form ở pending/confirmed/preparing/delivering/cancelled/rejected; backend vẫn kiểm tra quyền người mua, trạng thái và món thuộc đúng đơn.
+Trong `/orders/:id`, khách hàng chỉ thấy phần đánh giá khi đơn đã hoàn tất (`completed`). `OrderReviews` tải các đánh giá của người mua theo mã đơn, ghép theo mã món và hiển thị tên món tại thời điểm mua. Món đã đánh giá hiển thị số sao, nhận xét và giờ gửi. Mỗi món còn lại có một biểu mẫu riêng để chọn 1–5 sao và nhập tối đa 2.000 ký tự. Nếu chưa đọc được lịch sử, khách có thể tải lại trước khi gửi.
 
 Form dùng radio native với nhãn tiếng Việt, điều khiển được bằng Tab/Space/phím mũi tên, vùng chạm tối thiểu 48px và focus rõ. `reviewValidation.ts` kiểm tra mức sao nguyên/giới hạn nhận xét; nhận xét được trim trước POST `/orders/{id}/review`. Có counter, lỗi theo trường, loading/disabled và ref khóa gửi lặp. Lỗi gửi giữ sao/nhận xét; lỗi 422 ánh xạ rating/comment. Lỗi quyền/món/đơn chưa completed khóa gửi tiếp và yêu cầu tải lại trang. Không lưu nội dung nhận xét trong storage hoặc tracking.
 
-Chỉ hiện đã lưu sau response ReviewOut hợp lệ đúng order/menu item, dùng điểm/nhận xét/thời gian trả về và khóa gửi tiếp trong lần mở trang. Khi nhận `REVIEW_ALREADY_EXISTS` (kể cả thử lại sau mất phản hồi), UI chỉ thông báo món đã được đánh giá, không giả định lần gửi này thành công hoặc tự hiển thị điểm cũ. UNIQUE backend giữ một đánh giá/món/đơn.
+Chỉ báo đã lưu sau khi nhận `ReviewOut` hợp lệ cho đúng đơn và món. Nếu máy chủ trả `REVIEW_ALREADY_EXISTS`, giao diện đọc lại dữ liệu đã lưu cho món đó và giữ nguyên các nhận xét đang nhập ở món khác. Mỗi món chỉ được đánh giá một lần mỗi đơn. Chưa hỗ trợ sửa hoặc xóa.
 
-**Giới hạn đọc lại:** backend chưa có GET danh sách/chi tiết review, cũng chưa sửa/xóa review. Sau reload không biết sẵn món nào đã đánh giá nên form có thể hiện lại; POST trùng sẽ được chặn và chuyển thông báo. Không hiển thị sao/nhận xét cũ khi chưa có dữ liệu từ API. Review này là cảm nhận sau mua, tách khỏi feedback phù hợp của gợi ý.
+Tại `/menu-items/:id`, mọi người có thể xem đánh giá ẩn danh theo thứ tự mới nhất trước, 5 lượt mỗi trang. Điểm trung bình và tổng số lượt do API tính trên toàn bộ đánh giá của món, kể cả lượt chỉ chấm sao và dữ liệu mô phỏng nếu có. Nếu tải đánh giá thất bại, khách vẫn xem được thông tin món và có thể thử lại riêng. Đánh giá món sau mua tách biệt với phản hồi về độ phù hợp của gợi ý.
 
-297 kiểm thử frontend đạt (271 trước + 26 mới); hai Playwright reviews mới và hai orders đạt với Edge/API kiểm soát. Bao phủ chỉ completed, đúng payload/món, validation/focus, độc lập nhiều form, khóa gửi lặp, lỗi giữ nội dung/422/409, response không hợp lệ và bỏ phản hồi sau unmount. Đã xem ảnh desktop/mobile, không tràn ngang 360/390/768/1280px, chọn sao bằng bàn phím. TypeScript/lint/format/build đạt; chưa chạy UI review với backend/PostgreSQL thật.
+Chạy `npm test -- tests/catalogPages.test.tsx tests/reviewForm.test.tsx tests/publicApi.test.ts tests/customerApi.test.ts` để kiểm tra luồng đọc và gửi. Khi có Vite, dùng `npx playwright test e2e/catalog.spec.ts e2e/reviews.spec.ts` để kiểm tra trình duyệt với phản hồi API kiểm soát.
 
 ## Hồ sơ quán dành cho vendor — F.12.8
 

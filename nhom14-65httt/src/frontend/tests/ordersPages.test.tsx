@@ -17,6 +17,7 @@ import { safeReturnTo } from "../src/utils/auth";
 import { order } from "./fixtures/orders";
 import type { OrderDetail } from "../src/types/order";
 
+vi.mock("../src/api/reviews", () => ({ getOrderReviews: async () => [] }));
 vi.mock("../src/api/orders", () => ({
   getOrder: vi.fn(),
   cancelOrder: vi.fn(),

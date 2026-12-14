@@ -1,0 +1,23 @@
+.rating-stars {
+  display: inline-flex;
+  flex-shrink: 0;
+  vertical-align: middle;
+  gap: 2px;
+  font-size: 17px;
+}
+.rating-star {
+  display: inline-grid;
+  width: 1em;
+  height: 1em;
+}
+.rating-star svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  color: #e3e7ee;
+  stroke: #929eb2;
+}
+.rating-star svg.rating-star-fill {
+  color: var(--vv-brand);
+  stroke: #bb7700;
+}

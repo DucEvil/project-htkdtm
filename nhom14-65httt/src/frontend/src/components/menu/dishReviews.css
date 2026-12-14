@@ -1,0 +1,119 @@
+.dish-price-row,
+.dish-rating-link,
+.dish-reviews h2,
+.dish-reviews-summary,
+.dish-reviews-list li > div,
+.dish-reviews-pages {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dish-price-row {
+  justify-content: space-between;
+  margin-block: 8px 14px;
+}
+.dish-price-row .catalog-price {
+  margin: 0;
+}
+.dish-rating-link {
+  border-radius: 999px;
+  padding: 10px 14px;
+  min-height: 44px;
+  background: var(--vv-soft);
+  font-size: 13px;
+  text-decoration: none;
+}
+.dish-rating-link svg {
+  stroke: #965a00;
+}
+.dish-rating-link:hover span {
+  text-decoration: underline;
+}
+.dish-reviews {
+  margin-top: 28px;
+  border-top: 1px solid var(--vv-line);
+  padding-top: 24px;
+  scroll-margin-top: 128px;
+}
+.dish-reviews h2 {
+  margin: 0 0 16px;
+}
+.dish-reviews-summary,
+.dish-reviews-message {
+  background: var(--vv-soft);
+  border-radius: 14px;
+  padding: 18px;
+  gap: 18px;
+}
+.dish-reviews-message {
+  background: var(--vv-page);
+  font-size: 14px;
+}
+.dish-reviews-message p,
+.dish-reviews-summary p {
+  color: var(--vv-muted);
+  margin: 4px 0 0;
+}
+.dish-reviews-summary strong {
+  font-size: 34px;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.dish-reviews-summary small {
+  font-size: 16px;
+  color: var(--vv-muted);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.dish-reviews-summary .rating-stars {
+  font-size: 21px;
+}
+.dish-reviews-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.dish-reviews-list li {
+  padding: 18px 0;
+}
+.dish-reviews-list li + li,
+.dish-reviews-pages {
+  border-top: 1px solid var(--vv-line);
+}
+.dish-reviews-list li > div {
+  justify-content: space-between;
+}
+.dish-reviews-list time {
+  font-size: 12px;
+  color: var(--vv-muted);
+}
+.dish-reviews-list p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin: 10px 0 0;
+}
+.dish-reviews-pages {
+  justify-content: center;
+  padding-top: 16px;
+  gap: 16px;
+}
+.dish-reviews-pages button {
+  display: grid;
+  place-items: center;
+  color: var(--vv-navy);
+  background: white;
+  border: 1px solid var(--vv-line);
+  height: 48px;
+  width: 48px;
+  border-radius: 50%;
+}
+.dish-reviews-pages button:hover:not(:disabled) {
+  background: var(--vv-soft);
+  border-color: var(--vv-brand);
+}
+.dish-reviews-pages button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}

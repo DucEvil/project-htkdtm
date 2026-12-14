@@ -1,5 +1,12 @@
 # Tiến độ triển khai theo từng phần
 
+## Xem đánh giá món ăn và lịch sử đánh giá (15/12/2026)
+
+- **Đã hoàn thành FE-02.** Trong chi tiết đơn đã hoàn tất, khách xem lại số sao, nhận xét và thời gian gửi của từng món qua `GET /orders/{order_id}/reviews`. Khi nhận lỗi gửi trùng (`409 REVIEW_ALREADY_EXISTS`), giao diện đọc lại đánh giá đã lưu và giữ nội dung đang nhập ở các món khác.
+- Trang chi tiết món dùng `GET /menu-items/{item_id}/reviews` để hiển thị điểm trung bình, tổng số lượt và nhận xét ẩn danh, mới nhất trước, 5 lượt mỗi trang. Giao diện thông báo số liệu có thể bao gồm đánh giá mô phỏng. Nếu chuyển trang thất bại, khách vẫn đọc được trang hiện tại và có thể thử lại.
+- TypeScript, ESLint và bản dựng frontend đều đạt. Đã chạy thành công 436 kiểm thử Vitest, 56 kiểm thử Playwright và 88 kiểm thử pytest cho mô hình và API đánh giá.
+- Đã thử trên Edge với FastAPI và SQLite tạm, từ đăng nhập, gửi đánh giá, tải lại đơn đến xem nhận xét trong phiên chưa đăng nhập. Đã kiểm tra giao diện ở chiều rộng 360 px và 1280 px. Đợt này dùng API và cấu trúc cơ sở dữ liệu hiện có, chưa chạy lại trên PostgreSQL.
+
 ## Tích hợp và nghiệm thu tổng thể sau PR #35–#40 & Commit 52–57 (14/12/2026)
 
 - **Đồng bộ mã nguồn (`73f9b76`, Commit 56 `60f6925`, Commit 57 `2f17420`):** Tích hợp đầy đủ PR #35–#40 (lọc hộp tọa độ SQL `area_filters()`, quy thuộc last-click `attributed_impression_id` + 9 KPI + migration `005`, tra địa chỉ Photon/bản đồ Leaflet, nạp 100 món chuẩn ViFoodRec, Docker/PostgreSQL/Superset + đánh giá mù `BlindEvaluation` + migration `006`, đồng bộ UI Customer/Vendor/Admin) đồng thời bảo toàn Commit 52–55 (cờ mô phỏng cho gợi ý & sự kiện tương tác, chuẩn hóa `Content-Type` khi tải ảnh thực đơn, tên `snapshot_name` gần nhất cho top món bán chạy). Commit 56 hạ `vitest` về `^3.2.7` tương thích `vite@5.4.21`/`esbuild@0.21.5` giúp `npm ci` chạy sạch; Commit 57 sửa selector `..quantity-control output` trong `cart.css` loại bỏ cảnh báo CSS minify khi build production.
@@ -947,7 +954,7 @@ Mục này tổng hợp kết quả đợt review và hardening **Business API &
 *(Lưu ý: báo cáo gốc TASK 4.1 không mở lại trực tiếp trong TASK 4.13; rà soát dựa trên danh sách findings trong prompt và mã nguồn hiện hành. Các mục dưới đây không phải blocker cho scoped backend PR Commit 40–51 nhưng cần xử lý trước nghiệm thu toàn hệ thống ở Phase 5.)*
 
 - **`BIZ-04` / `FE-01` (OPEN – ưu tiên cao cho nghiệm thu toàn hệ thống):** Frontend đã gọi `POST /api/v1/recommendations/` nhưng chưa gửi đầy đủ sự kiện `impression`, `click`, `add_to_cart`, `feedback` về `/api/v1/tracking/events`, khiến `displayed_at`, CTR, attribution và feedback không cập nhật từ phiên người dùng thật.
-- **`FE-02` (OPEN):** Frontend chưa nối các API đọc đánh giá (`GET /orders/{order_id}/reviews`, `GET /menu-items/{item_id}/reviews`).
+- **`FE-02`** còn mở tại thời điểm TASK 4.13. Đã hoàn thành tích hợp cả hai API đọc đánh giá vào ngày 15/12/2026.
 - **`FE-03` đến `FE-06` (CHƯA ĐÁNH GIÁ ĐẦY ĐỦ trong TASK 4.13):** Chưa tự đánh dấu `RESOLVED`; cần kiểm tra riêng khi nghiệm thu frontend.
 - **`BIZ-08` (OPEN – thấp):** `app/vendor/router.py` chuẩn hóa `Content-Type` upload ảnh chưa `.strip()` khoảng trắng trước dấu `;`.
 - **`BIZ-12` (OPEN – thấp):** `app/vendor/stats.py` chọn tên món top bằng `func.max(OrderItem.snapshot_name)` thay vì snapshot mới nhất khi quán đổi tên món.

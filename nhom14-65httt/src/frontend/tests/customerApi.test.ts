@@ -7,7 +7,7 @@ import {
   getOrder,
   listOrders,
 } from "../src/api/orders";
-import { createReview } from "../src/api/reviews";
+import { createReview, getOrderReviews } from "../src/api/reviews";
 import type { Preference } from "../src/types/preference";
 import type { OrderCreate, OrderDetail } from "../src/types/order";
 import type { ReviewOut } from "../src/types/review";
@@ -112,6 +112,14 @@ const calls = [
     body: undefined,
   },
   {
+    name: "đọc đánh giá đã gửi của đơn",
+    call: () => getOrderReviews(7),
+    path: "/orders/7/reviews",
+    method: "GET",
+    result: [review],
+    body: undefined,
+  },
+  {
     name: "đánh giá",
     call: () =>
       createReview(7, { menu_item_id: 9, rating: 5, comment: "Ngon" }),
@@ -194,6 +202,7 @@ it("gửi lại cùng đơn nhận 200 và cùng key, không tính lại snapsho
 
 it.each([
   { call: () => getPreference(), status: 404, code: "NOT_FOUND" },
+  { call: () => getOrderReviews(7), status: 404, code: "NOT_FOUND" },
   {
     call: () => createOrder(payload),
     status: 409,
@@ -218,7 +227,10 @@ it.each([
   expect(apiClient.hasSession).toBe(true);
 });
 
-it("hủy tải danh sách khi rời trang", async () => {
+it.each([
+  ["danh sách đơn", (signal: AbortSignal) => listOrders({}, { signal })],
+  ["đánh giá của đơn", (signal: AbortSignal) => getOrderReviews(7, { signal })],
+] as const)("hủy tải %s khi rời trang", async (_, read) => {
   const controller = new AbortController();
   fetcher.mockImplementation(
     (_url, options) =>
@@ -230,7 +242,7 @@ it("hủy tải danh sách khi rời trang", async () => {
         );
       }),
   );
-  const request = listOrders({}, { signal: controller.signal });
+  const request = read(controller.signal);
   controller.abort();
   await expect(request).rejects.toMatchObject({ name: "AbortError" });
   expect(apiClient.hasSession).toBe(true);

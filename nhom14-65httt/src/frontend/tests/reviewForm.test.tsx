@@ -19,7 +19,10 @@ import type { ReviewOut } from "../src/types/review";
 import { validateReview } from "../src/utils/reviewValidation";
 import { order } from "./fixtures/orders";
 
-vi.mock("../src/api/reviews", () => ({ createReview: vi.fn() }));
+vi.mock("../src/api/reviews", () => ({
+  createReview: vi.fn(),
+  getOrderReviews: vi.fn(),
+}));
 vi.mock("../src/api/orders", () => ({
   getOrder: vi.fn(),
   listOrders: vi.fn(),
@@ -38,6 +41,7 @@ const receipt: ReviewOut = {
   created_at: "2026-11-27T03:10:00Z",
 };
 beforeEach(() => {
+  vi.mocked(reviews.getOrderReviews).mockReset().mockResolvedValue([]);
   vi.mocked(reviews.createReview).mockReset().mockResolvedValue(receipt);
   vi.mocked(orders.getOrder)
     .mockReset()
@@ -121,6 +125,16 @@ it("lỗi mạng giữ sao/nhận xét, thử lại trùng chuyển sang thông 
   ).toBeTruthy();
   expect(screen.queryByText("Đã lưu đánh giá của bạn.")).toBeNull();
   expect(screen.queryByText("5/5 · Rất hài lòng")).toBeNull();
+  vi.mocked(reviews.getOrderReviews).mockResolvedValueOnce([
+    { ...receipt, rating: 4, comment: "Đánh giá đã lưu ở phiên trước" },
+  ]);
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Tải lại đánh giá" }),
+  );
+  expect(await screen.findByText("Đánh giá đã lưu ở phiên trước")).toBeTruthy();
+  expect(screen.getByText("4/5 · Hài lòng")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Gửi đánh giá" })).toBeNull();
+  expect(reviews.createReview).toHaveBeenCalledTimes(2);
 });
 it("khóa gửi lặp và các trường trong lúc POST chờ", async () => {
   let finish!: (value: ReviewOut) => void;
@@ -290,9 +304,85 @@ it("đơn completed hiện form cho món đã mua", async () => {
     await screen.findByRole("heading", { name: "Đánh giá món đã mua" }),
   ).toBeTruthy();
   expect(
-    screen.getByRole("article", { name: item.snapshot_name }),
+    await screen.findByRole("article", { name: item.snapshot_name }),
   ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Gửi đánh giá" })).toBeTruthy();
 });
+it("chờ lịch sử trước khi cho đánh giá, hủy yêu cầu khi rời trang", async () => {
+  vi.mocked(reviews.getOrderReviews).mockImplementationOnce(
+    () => new Promise(() => {}),
+  );
+  const view = orderPage();
+  await screen.findByText("Đang tải đánh giá của bạn…");
+  expect(screen.queryByRole("radio")).toBeNull();
+  const [id, options] = vi.mocked(reviews.getOrderReviews).mock.calls[0];
+  expect(id).toBe(order.id);
+  expect(options?.signal?.aborted).toBe(false);
+  view.unmount();
+  expect(options?.signal?.aborted).toBe(true);
+});
+it("ghép đánh giá theo mã món, giữ bản nháp của món khác khi cập nhật trạng thái đơn", async () => {
+  const other = { ...item, menu_item_id: 10, snapshot_name: "Cơm gà" };
+  vi.mocked(orders.getOrder).mockImplementation(async () => ({
+    ...order,
+    status: "completed",
+    items: [item, other],
+  }));
+  vi.mocked(reviews.getOrderReviews).mockResolvedValue([
+    { ...receipt, menu_item_id: 10, snapshot_name: "Cơm gà" },
+  ]);
+  orderPage();
+  const previous = within(
+    await screen.findByRole("article", { name: "Cơm gà" }),
+  );
+  expect(previous.getByText("Rất ngon")).toBeTruthy();
+  expect(previous.getByText("5/5 · Rất hài lòng")).toBeTruthy();
+  expect(previous.queryByRole("radio")).toBeNull();
+  expect(screen.queryByText("Đã lưu đánh giá của bạn.")).toBeNull();
+  const draft = within(
+    screen.getByRole("article", { name: item.snapshot_name }),
+  );
+  await userEvent.type(draft.getByRole("textbox"), "Đang viết");
+  await userEvent.click(
+    screen.getByRole("button", { name: "Cập nhật trạng thái" }),
+  );
+  await waitFor(() => expect(orders.getOrder).toHaveBeenCalledTimes(2));
+  expect((draft.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
+    "Đang viết",
+  );
+  expect(reviews.getOrderReviews).toHaveBeenCalledTimes(1);
+});
+it("lỗi tải lịch sử vẫn xem được đơn và thử lại mà không gửi đánh giá", async () => {
+  vi.mocked(reviews.getOrderReviews)
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce([{ ...receipt, comment: "" }]);
+  orderPage();
+  const retry = await screen.findByRole("button", { name: "Tải lại đánh giá" });
+  expect(screen.getByRole("heading", { name: "Đơn #77" })).toBeTruthy();
+  expect(screen.queryByRole("radio")).toBeNull();
+  await userEvent.click(retry);
+  expect(await screen.findByText("5/5 · Rất hài lòng")).toBeTruthy();
+  expect(reviews.createReview).not.toHaveBeenCalled();
+  expect(orders.getOrder).toHaveBeenCalledTimes(1);
+});
+it.each([
+  { problem: "sai đơn", rows: [{ ...receipt, order_id: 78 }] },
+  { problem: "trùng món", rows: [receipt, receipt] },
+  { problem: "sai số sao", rows: [{ ...receipt, rating: 0 }] },
+  { problem: "sai ngày", rows: [{ ...receipt, created_at: "" }] },
+  { problem: "thiếu danh sách", rows: null },
+])(
+  "không hiển thị nội dung hoặc form nếu lịch sử $problem",
+  async ({ rows }) => {
+    vi.mocked(reviews.getOrderReviews).mockResolvedValueOnce(
+      rows as ReviewOut[],
+    );
+    orderPage();
+    await screen.findByRole("button", { name: "Tải lại đánh giá" });
+    expect(screen.queryByText(receipt.comment)).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+  },
+);
 it.each([
   "pending",
   "confirmed",
@@ -305,6 +395,7 @@ it.each([
   orderPage();
   await screen.findByRole("heading", { name: "Đơn #77", level: 1 });
   expect(screen.queryByRole("button", { name: "Gửi đánh giá" })).toBeNull();
+  expect(reviews.getOrderReviews).not.toHaveBeenCalled();
   expect(reviews.createReview).not.toHaveBeenCalled();
 });
 it.each([0, 6, 1.5, NaN, null])("validation không nhận điểm %s", (rating) => {
