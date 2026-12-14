@@ -1,3 +1,4 @@
+import { ClipboardList } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { listVendorOrders as listOrders } from "../../api/vendor";
@@ -22,7 +23,9 @@ function OrderList() {
   return (
     <section className="orders-page">
       <header className="orders-heading">
-        <span className="eyebrow">ĐƠN HÀNG TẠI QUÁN</span>
+        <span className="eyebrow">
+          <ClipboardList size={15} aria-hidden /> ĐƠN HÀNG TẠI QUÁN
+        </span>
         <h1>Đơn hàng của quán</h1>
         <p>Xem món khách đặt, địa chỉ giao và trạng thái xử lý.</p>
         <button

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { CircleCheck, MapPin, Shuffle } from "lucide-react";
+import { Star, CircleCheck, MapPin, Shuffle } from "lucide-react";
 import { errorMessage } from "../../api/client";
 import { startEvaluation } from "../../api/recommendations";
 import BlindEvalForm from "../../components/evaluation/BlindEvalForm";
@@ -59,7 +59,9 @@ function Evaluation() {
       aria-labelledby="evaluation-title"
     >
       <header className="search-heading">
-        <span className="eyebrow">VỊ VIỆT · ĐÁNH GIÁ GỢI Ý</span>
+        <span className="eyebrow">
+          <Star size={15} aria-hidden /> VỊ VIỆT · ĐÁNH GIÁ GỢI Ý
+        </span>
         <h1 id="evaluation-title" ref={heading} tabIndex={-1}>
           {done ? "Cảm ơn bạn đã góp ý!" : "Món nào hợp với bạn?"}
         </h1>

@@ -1,3 +1,4 @@
+import { Utensils } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -137,7 +138,9 @@ function Catalog() {
       <Link className="admin-restaurants-back" to="/admin">
         ← Tài khoản quản trị
       </Link>
-      <span className="eyebrow">VỊ VIỆT · DANH MỤC</span>
+      <span className="eyebrow">
+        <Utensils size={15} aria-hidden /> VỊ VIỆT · DANH MỤC
+      </span>
       <h1>Danh mục món chuẩn</h1>
       <p>
         Quản lý đặc trưng tham khảo dùng chung. Thành phần thực tế tại quán được

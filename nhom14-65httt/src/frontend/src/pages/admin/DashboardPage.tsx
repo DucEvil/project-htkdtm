@@ -1,3 +1,11 @@
+import {
+  LayoutDashboard,
+  ClipboardCheck,
+  Store,
+  Utensils,
+  Carrot,
+  Users,
+} from "lucide-react";
 import { useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -13,6 +21,7 @@ import "./restaurants.css";
 
 const sections = [
   {
+    icon: Store,
     title: "Quán trong hệ thống",
     description: "Tất cả trạng thái duyệt, gồm cả quán tạm ngừng.",
     path: "/admin/restaurants",
@@ -21,6 +30,7 @@ const sections = [
       listAdminRestaurants({ offset: 0, limit: 1 }, { signal }),
   },
   {
+    icon: ClipboardCheck,
     title: "Quán chờ duyệt",
     description: "Mở danh sách quán và chọn bộ lọc Chờ duyệt để xử lý.",
     path: "/admin/restaurants",
@@ -32,6 +42,7 @@ const sections = [
       ),
   },
   {
+    icon: Utensils,
     title: "Món chuẩn",
     description: "Đặc trưng món dùng chung cho thực đơn và gợi ý.",
     path: "/admin/dishes",
@@ -40,6 +51,7 @@ const sections = [
       listAdminCanonicalDishes({ offset: 0, limit: 1 }, { signal }),
   },
   {
+    icon: Carrot,
     title: "Nguyên liệu",
     description: "Danh mục thành phần để chủ quán khai báo món bán.",
     path: "/admin/ingredients",
@@ -48,6 +60,7 @@ const sections = [
       listAdminIngredients({ offset: 0, limit: 1 }, { signal }),
   },
   {
+    icon: Users,
     title: "Người dùng",
     description: "Tài khoản khách, chủ quán và quản trị viên.",
     path: "/admin/users",
@@ -64,7 +77,9 @@ export default function DashboardPage() {
       <Link className="admin-restaurants-back" to="/admin">
         ← Tài khoản quản trị
       </Link>
-      <span className="eyebrow">VỊ VIỆT · TỔNG QUAN QUẢN TRỊ</span>
+      <span className="eyebrow">
+        <LayoutDashboard size={15} aria-hidden /> VỊ VIỆT · TỔNG QUAN QUẢN TRỊ
+      </span>
       <h1>Công việc quản trị</h1>
       <p>Theo dõi quán và các danh mục đang được quản lý.</p>
       <p>
@@ -76,7 +91,7 @@ export default function DashboardPage() {
           Kiểm tra chất lượng dữ liệu và KPI BI →
         </Link>
       </p>
-      <div className="admin-restaurant-grid">
+      <div className="admin-restaurant-grid dashboard-grid">
         {sections.map((section) => (
           <Summary key={section.title} section={section} />
         ))}
@@ -97,6 +112,7 @@ function Summary({ section }: { section: (typeof sections)[number] }) {
   const result = usePublicData(load);
   return (
     <article className="admin-restaurant-card" aria-label={section.title}>
+      <section.icon size={44} className="shortcut-icon" aria-hidden />
       <h2>{section.title}</h2>
       {result.loading ? (
         <p role="status">Đang tải số lượng…</p>

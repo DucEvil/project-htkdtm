@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
+import { ClipboardList, RefreshCw, ReceiptText } from "lucide-react";
 import { listOrders } from "../../api/orders";
 import { usePublicData as useRemoteData } from "../../hooks/usePublicData";
 import { useAuth } from "../../hooks/useAuth";
@@ -22,7 +23,9 @@ function OrderList() {
   return (
     <section className="orders-page">
       <header className="orders-heading">
-        <span className="eyebrow">NHỮNG BỮA NGON CỦA BẠN</span>
+        <span className="eyebrow">
+          <ClipboardList size={15} aria-hidden /> NHỮNG BỮA NGON CỦA BẠN
+        </span>
         <h1>Đơn hàng của tôi</h1>
         <p>Xem lại món đã đặt và theo dõi từng đơn từ quán.</p>
         <button
@@ -30,7 +33,7 @@ function OrderList() {
           disabled={result.loading}
           onClick={result.retry}
         >
-          Làm mới danh sách
+          <RefreshCw size={16} aria-hidden /> Làm mới danh sách
         </button>
       </header>
       {result.loading ? (
@@ -42,6 +45,7 @@ function OrderList() {
           <>
             {!result.data.length ? (
               <div className="order-empty">
+                <ReceiptText size={70} aria-hidden className="empty-icon" />
                 <h2>
                   {offset ? "Trang này chưa có đơn" : "Bạn chưa có đơn hàng"}
                 </h2>

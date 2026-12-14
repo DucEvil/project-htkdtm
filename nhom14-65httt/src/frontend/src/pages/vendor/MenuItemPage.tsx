@@ -1,3 +1,4 @@
+import { CookingPot } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -75,7 +76,9 @@ function MenuItemLoader({ id }: { id: number | null }) {
       <Link className="vendor-menu-back" to="/vendor/menu">
         ← Thực đơn của quán
       </Link>
-      <span className="eyebrow">CHUẨN BỊ MÓN NGON MỖI NGÀY</span>
+      <span className="eyebrow">
+        <CookingPot size={15} aria-hidden /> CHUẨN BỊ MÓN NGON MỖI NGÀY
+      </span>
       <h1>{id === null ? "Thêm món vào thực đơn" : "Chỉnh sửa món"}</h1>
       {result.loading ? (
         <p role="status">Đang tải thông tin món và quán…</p>

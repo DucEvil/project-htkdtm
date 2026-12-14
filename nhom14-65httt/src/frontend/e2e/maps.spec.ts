@@ -46,7 +46,12 @@ test("chọn ghim trên màn hình nhỏ, chỉ tìm món sau khi xác nhận", 
     ),
   ).toBe(true);
   await use.click();
-  await expect(page.getByText("Điểm đã ghim")).toBeVisible();
+  await expect(
+    page.getByRole("status").getByText("Điểm đã ghim"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Giao đến Điểm đã ghim/ }),
+  ).toBeVisible();
   await expect.poll(() => searches.length).toBe(1);
   expect(Number(searches[0].searchParams.get("lat"))).toBeGreaterThan(21.01);
   expect(Number(searches[0].searchParams.get("lng"))).toBeGreaterThan(105.8255);

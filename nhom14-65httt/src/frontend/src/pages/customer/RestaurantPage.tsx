@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { Store } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { getRestaurant } from "../../api/restaurants";
 import { getRestaurantMenu } from "../../api/menu";
@@ -51,11 +52,15 @@ function RestaurantContent({ id }: { id: number }) {
           <>
             <header className="catalog-hero">
               <div>
-                <span className="eyebrow">MỘT GÓC VỊ VIỆT</span>
+                <span className="eyebrow">
+                  <Store size={16} aria-hidden /> QUÁN ĂN VỊ VIỆT
+                </span>
                 <h1>{profile.data.name}</h1>
                 <p>Khám phá thực đơn và những hương vị từ quán.</p>
               </div>
-              <RestaurantInfo restaurant={profile.data} />
+              <div className="catalog-profile">
+                <RestaurantInfo restaurant={profile.data} />
+              </div>
             </header>
             <RestaurantMenu id={id} />
           </>

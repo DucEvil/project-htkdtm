@@ -1,3 +1,15 @@
+import {
+  Carrot,
+  ChartColumn,
+  ClipboardList,
+  LayoutDashboard,
+  Sparkles,
+  Star,
+  Store,
+  UserRound,
+  Users,
+  Utensils,
+} from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import { roleLabels } from "../utils/auth";
 import { Link } from "react-router-dom";
@@ -7,7 +19,9 @@ export default function AccountPage() {
   if (!user) return null;
   return (
     <section className="account-page">
-      <span className="eyebrow">TÀI KHOẢN CỦA BẠN</span>
+      <span className="eyebrow">
+        <UserRound size={15} aria-hidden /> TÀI KHOẢN CỦA BẠN
+      </span>
       <h1>Chào {user.full_name}.</h1>
       <p>Rất vui được gặp bạn tại Vị Việt.</p>
       {!persisted && (
@@ -31,55 +45,69 @@ export default function AccountPage() {
         </div>
       </dl>
       {user.role === "customer" && (
-        <div className="button-row">
-          <Link className="button" to="/onboarding/taste">
+        <div className="account-links">
+          <Link to="/onboarding/taste">
+            <Sparkles className="shortcut-icon" size={40} aria-hidden />
             Khai báo khẩu vị
           </Link>
-          <Link className="button secondary" to="/orders">
+          <Link to="/orders">
+            <ClipboardList className="shortcut-icon" size={40} aria-hidden />
             Đơn hàng của tôi
           </Link>
-          <Link className="button secondary" to="/evaluation">
+          <Link to="/evaluation">
+            <Star className="shortcut-icon" size={40} aria-hidden />
             Đánh giá gợi ý
           </Link>
         </div>
       )}
       {user.role === "admin" && (
-        <div className="button-row">
-          <Link className="button" to="/admin/dashboard">
+        <div className="account-links">
+          <Link to="/admin/dashboard">
+            <LayoutDashboard className="shortcut-icon" size={40} aria-hidden />
             Tổng quan quản trị
           </Link>
-          <Link className="button secondary" to="/admin/dishes">
+          <Link to="/admin/dishes">
+            <Utensils className="shortcut-icon" size={40} aria-hidden />
             Danh mục món chuẩn
           </Link>
-          <Link className="button" to="/admin/restaurants">
+          <Link to="/admin/restaurants">
+            <Store className="shortcut-icon" size={40} aria-hidden />
             Danh sách quán
           </Link>
-          <Link className="button secondary" to="/admin/ingredients">
+          <Link to="/admin/ingredients">
+            <Carrot className="shortcut-icon" size={40} aria-hidden />
             Danh mục nguyên liệu
           </Link>
-          <Link className="button" to="/admin/users">
+          <Link to="/admin/users">
+            <Users className="shortcut-icon" size={40} aria-hidden />
             Người dùng
           </Link>
-          <Link className="button secondary" to="/admin/data-quality">
+          <Link to="/admin/data-quality">
+            <ChartColumn className="shortcut-icon" size={40} aria-hidden />
             Chất lượng dữ liệu
           </Link>
         </div>
       )}
       {user.role === "vendor" && (
-        <div className="button-row">
-          <Link className="button" to="/vendor/dashboard">
+        <div className="account-links">
+          <Link to="/vendor/dashboard">
+            <LayoutDashboard className="shortcut-icon" size={40} aria-hidden />
             Tổng quan quán
           </Link>
-          <Link className="button" to="/vendor/profile">
+          <Link to="/vendor/profile">
+            <Store className="shortcut-icon" size={40} aria-hidden />
             Quản lý hồ sơ quán
           </Link>
-          <Link className="button secondary" to="/vendor/orders">
+          <Link to="/vendor/orders">
+            <ClipboardList className="shortcut-icon" size={40} aria-hidden />
             Đơn hàng của quán
           </Link>
-          <Link className="button secondary" to="/vendor/menu">
+          <Link to="/vendor/menu">
+            <Utensils className="shortcut-icon" size={40} aria-hidden />
             Quản lý thực đơn
           </Link>
-          <Link className="button secondary" to="/vendor/stats">
+          <Link to="/vendor/stats">
+            <ChartColumn className="shortcut-icon" size={40} aria-hidden />
             Thống kê quán
           </Link>
         </div>

@@ -9,6 +9,20 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Dùng chính bảng màu trang chủ cho cả các trang sử dụng CSS thuần. */
+:root {
+  --vv-brand: theme("colors.brand.DEFAULT");
+  --vv-brand-dark: theme("colors.brand.dark");
+  --vv-soft: theme("colors.brand.soft");
+  --vv-navy: theme("colors.navy.DEFAULT");
+  --vv-page: theme("colors.page");
+  --vv-line: theme("colors.gray.200");
+  --vv-white: #fff;
+  --vv-muted: #536179;
+  --vv-error: #ae242d;
+  --vv-shadow: 0 2px 8px rgb(15 29 58 / 5%);
+}
+
 /*
  * Reset cục bộ cho storefront. Dùng :where() để độ ưu tiên chỉ là (1,0,0):
  * thắng quy tắc phần tử toàn cục trong styles.css (input, label, nav, h1…)
@@ -23,36 +37,37 @@
   font-family: "Be Vietnam Pro", Inter, system-ui, sans-serif;
   line-height: 1.5;
 }
-#vv-storefront :where(h1, h2, h3, h4, p, ul, ol, figure, dl, dd) {
+#vv-storefront
+  :where(h1, h2, h3, h4, p, ul, ol, figure, dl, dd):not(:where(.vv-page *)) {
   margin: 0;
 }
-#vv-storefront :where(h1, h2, h3, h4) {
+#vv-storefront :where(h1, h2, h3, h4):not(:where(.vv-page *)) {
   font-size: inherit;
   font-weight: inherit;
   line-height: inherit;
   letter-spacing: normal;
 }
-#vv-storefront :where(ul, ol) {
+#vv-storefront :where(ul, ol):not(:where(.vv-page *)) {
   list-style: none;
   padding: 0;
 }
-#vv-storefront :where(a) {
+#vv-storefront :where(a):not(:where(.vv-page *)) {
   color: inherit;
   text-decoration: none;
 }
-#vv-storefront :where(nav) {
+#vv-storefront :where(nav):not(:where(.vv-page *)) {
   display: block;
   gap: normal;
   font-size: inherit;
   font-weight: inherit;
 }
-#vv-storefront :where(label) {
+#vv-storefront :where(label):not(:where(.vv-page *)) {
   display: block;
   margin: 0;
   font-size: inherit;
   font-weight: inherit;
 }
-#vv-storefront :where(input) {
+#vv-storefront :where(input):not(:where(.vv-page *)) {
   width: auto;
   min-height: 0;
   margin: 0;
@@ -63,11 +78,11 @@
   color: inherit;
   font: inherit;
 }
-#vv-storefront :where(input)::placeholder {
+#vv-storefront :where(input):not(:where(.vv-page *))::placeholder {
   color: #9ca3af;
   font-size: inherit;
 }
-#vv-storefront :where(button) {
+#vv-storefront :where(button):not(:where(.vv-page *)) {
   margin: 0;
   padding: 0;
   border: 0;
@@ -76,23 +91,23 @@
   font: inherit;
   cursor: pointer;
 }
-#vv-storefront :where(button:disabled) {
+#vv-storefront :where(button:disabled):not(:where(.vv-page *)) {
   cursor: not-allowed;
   opacity: 1;
 }
-#vv-storefront :where(img) {
+#vv-storefront :where(img):not(:where(.vv-page *)) {
   display: block;
   max-width: 100%;
 }
-#vv-storefront :where(em) {
+#vv-storefront :where(em):not(:where(.vv-page *)) {
   font-family: inherit;
   color: inherit;
 }
-#vv-storefront :where(:focus-visible) {
+#vv-storefront :where(:focus-visible):not(:where(.vv-page *)) {
   outline: 3px solid #0f1d3a;
   outline-offset: 2px;
 }
-#vv-storefront :where(dialog) {
+#vv-storefront :where(dialog):not(:where(.vv-page *)) {
   margin: 0;
   padding: 0;
   border: 0;
@@ -103,6 +118,20 @@
 }
 #vv-storefront dialog::backdrop {
   background: rgb(15 29 58 / 0.55);
+}
+/* Chỉ cho phép trình duyệt chuyển focus khi showModal() thực sự mở hộp thoại. */
+#vv-storefront dialog:not([open]) {
+  display: none;
+}
+/* Preflight đã tắt nên cần kiểu đường viền cho các utility chỉ đặt độ rộng. */
+#vv-storefront :where(.border):not(:where(.vv-page *)) {
+  border-style: solid;
+}
+#vv-storefront :where(.border-b) {
+  border-bottom-style: solid;
+}
+#vv-storefront :where(.border-t, .divide-y > * + *) {
+  border-top-style: solid;
 }
 
 .vv-no-scrollbar {

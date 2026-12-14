@@ -1,87 +1,152 @@
-import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { useCart } from "../../hooks/useCart";
-import { formatPrice } from "../../utils/catalog";
+import { ShoppingBag, X } from "lucide-react";
+import ModalDialog from "../storefront/ModalDialog";
 import CartItem from "./CartItem";
 import "./drawer.css";
+import { useCart } from "../../hooks/useCart";
+import { formatPrice } from "../../utils/catalog";
 
-export default function CartDrawer({ onClose }: { onClose: () => void }) {
+/** Ngăn kéo giỏ trượt từ phải; mỗi giỏ chỉ chứa món của một quán. */
+export default function CartDrawer({
+  onClose,
+  innerPage,
+}: {
+  onClose: () => void;
+  innerPage: boolean;
+}) {
   const cart = useCart();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const trigger =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    const overflow = document.body.style.overflow;
-    dialog.showModal();
-    document.body.style.overflow = "hidden";
-    return () => {
-      if (dialog.open) dialog.close();
-      document.body.style.overflow = overflow;
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-    };
-  }, []);
+  const empty = cart.items.length === 0;
   return (
-    <dialog
-      ref={dialogRef}
-      className="cart-drawer"
-      aria-labelledby="cart-drawer-title"
-      onCancel={onClose}
+    <ModalDialog
+      onClose={onClose}
+      labelledBy="vv-cart-title"
+      className="vv-drawer fixed inset-y-0 left-auto right-0 m-0 h-full max-h-none w-full max-w-md bg-white p-0 shadow-2xl"
     >
-      <header>
-        <h2 id="cart-drawer-title">Giỏ hàng nhanh</h2>
-        <button
-          type="button"
-          autoFocus
-          onClick={onClose}
-          aria-label="Đóng giỏ hàng"
-        >
-          ×
-        </button>
-      </header>
-      {cart.error && <p role="alert">{cart.error}</p>}
-      {!cart.items.length ? (
-        <>
-          <p>Giỏ hàng đang trống.</p>
-          <Link className="button" to="/search" onClick={onClose}>
-            Tìm món gần bạn
-          </Link>
-        </>
-      ) : (
-        <>
-          <p>Món từ {cart.items[0].restaurant_name}</p>
-          <ul>
-            {cart.items.map((item) => (
-              <li key={item.menu_item_id}>
-                <CartItem
-                  compact
-                  item={item}
-                  onNavigate={onClose}
-                  onQuantityChange={(quantity) =>
-                    cart.setQuantity(item.menu_item_id, quantity)
-                  }
-                  onRemove={() => cart.remove(item.menu_item_id)}
-                />
-              </li>
-            ))}
-          </ul>
-          <p className="cart-drawer-total">
-            Tạm tính ({cart.count} phần):{" "}
-            <strong>{formatPrice(cart.total)}</strong>
+      <div className="flex h-full flex-col overflow-y-auto break-words">
+        <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+          <div>
+            <h2 id="vv-cart-title" className="text-lg font-bold text-navy">
+              {innerPage ? "Giỏ hàng nhanh" : "Giỏ hàng của bạn"}
+            </h2>
+            {!empty && (
+              <p className="text-sm text-muted">
+                Món từ{" "}
+                <span className="font-semibold text-ink">
+                  {cart.items[0].restaurant_name}
+                </span>
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            autoFocus
+            aria-label="Đóng giỏ hàng"
+            className="rounded-full p-2 text-muted transition hover:bg-gray-100 hover:text-ink"
+          >
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+
+        {cart.error && (
+          <p
+            role="alert"
+            className="mx-5 mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {cart.error}
           </p>
-          <p>Giá và khả năng phục vụ sẽ được kiểm tra lại khi đặt đơn.</p>
-          <Link className="button" to="/cart" onClick={onClose}>
-            Xem giỏ và đặt hàng
-          </Link>
-        </>
-      )}
-      <p>
-        Giỏ chỉ được giữ trong lần mở trang này; tải lại hoặc đóng trang sẽ làm
-        trống giỏ.
-      </p>
-    </dialog>
+        )}
+
+        {empty ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
+            <span className="grid h-20 w-20 place-items-center rounded-full bg-brand-soft">
+              <ShoppingBag className="h-9 w-9 text-navy" aria-hidden />
+            </span>
+            <p className="font-semibold text-ink">Giỏ hàng đang trống.</p>
+            <p className="text-sm text-muted">
+              Chọn một quán và bấm “+” để thêm món bạn thích.
+            </p>
+            {innerPage ? (
+              <Link
+                className="rounded-full bg-brand px-6 py-2.5 text-sm font-bold text-navy transition hover:bg-brand-dark"
+                to="/search"
+                onClick={onClose}
+              >
+                Tìm món gần bạn
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-full bg-brand px-6 py-2.5 text-sm font-bold text-navy transition hover:bg-brand-dark"
+              >
+                Tiếp tục chọn món
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <ul className="vv-page m-0 min-h-40 flex-1 list-none divide-y divide-gray-100 overflow-y-auto px-5">
+              {cart.items.map((item) => (
+                <li key={item.menu_item_id} className="py-4">
+                  <CartItem
+                    compact
+                    item={item}
+                    onNavigate={onClose}
+                    onQuantityChange={(quantity) =>
+                      cart.setQuantity(item.menu_item_id, quantity)
+                    }
+                    onRemove={() => cart.remove(item.menu_item_id)}
+                  />
+                </li>
+              ))}
+            </ul>
+
+            <div className="space-y-3 border-t border-gray-100 bg-page/60 px-5 py-5">
+              <dl className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-muted">Tạm tính ({cart.count} phần)</dt>
+                  <dd className="font-semibold text-ink">
+                    {formatPrice(cart.total)}
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-muted">Phí giao hàng</dt>
+                  <dd className="text-muted">Chưa áp dụng</dd>
+                </div>
+                <div className="flex justify-between border-t border-dashed border-gray-200 pt-2 text-base">
+                  <dt className="font-bold text-navy">Tổng thanh toán</dt>
+                  <dd className="font-extrabold text-navy">
+                    {formatPrice(cart.total)}
+                  </dd>
+                </div>
+              </dl>
+              <p className="text-xs text-muted">
+                Thanh toán khi nhận món, quán tự giao. Giá và khả năng phục vụ
+                được kiểm tra lại khi đặt đơn.
+              </p>
+              <Link
+                to="/checkout"
+                onClick={onClose}
+                className="flex w-full items-center justify-center rounded-full bg-brand px-5 py-3 text-base font-bold text-navy shadow-sm transition hover:bg-brand-dark hover:shadow-md"
+              >
+                Đặt hàng
+              </Link>
+              <Link
+                to="/cart"
+                onClick={onClose}
+                className="block text-center text-sm font-semibold text-navy hover:underline"
+              >
+                {innerPage ? "Xem giỏ và đặt hàng" : "Xem giỏ chi tiết"}
+              </Link>
+              <p className="text-xs text-muted">
+                Giỏ chỉ được giữ trong lần mở trang này. Tải lại hoặc đóng trang
+                sẽ làm trống giỏ.
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+    </ModalDialog>
   );
 }

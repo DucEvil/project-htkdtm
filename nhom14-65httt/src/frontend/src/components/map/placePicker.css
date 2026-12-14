@@ -1,6 +1,6 @@
 .place-picker,
 #vv-storefront .place-picker {
-  --place-color: var(--md-sys-color-primary, #315f47);
+  --place-color: var(--md-sys-color-primary);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
@@ -10,9 +10,6 @@
   overflow-wrap: anywhere;
   min-width: 0;
 }
-#vv-storefront .place-picker {
-  --place-color: #0f1d3a;
-}
 :is(#vv-storefront, .search-location) .place-picker {
   label {
     margin: 0 0 7px;
@@ -21,14 +18,14 @@
   }
   p {
     margin: 6px 0 0;
-    color: #526457;
+    color: var(--vv-muted);
     font-size: 12px;
   }
   .place-query {
     display: flex;
     align-items: center;
     background: white;
-    border: 1px solid #a3b6a4;
+    border: 1px solid var(--vv-line);
     border-radius: 15px;
     padding: 3px;
   }
@@ -71,7 +68,7 @@
   .place-results button {
     color: var(--place-color);
     background: white;
-    border: 1px solid #b8c9b9;
+    border: 1px solid var(--vv-line);
   }
   .place-toggle + p {
     margin-top: -6px;

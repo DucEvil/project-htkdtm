@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ShoppingBag } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useCart } from "../../hooks/useCart";
 import { useAuth } from "../../hooks/useAuth";
@@ -37,6 +38,7 @@ export default function AddToCart({
               menu_item_id: item.id,
               restaurant_id: item.restaurant_id,
               restaurant_name: restaurant.name,
+              image_url: item.image_url,
               name: item.name,
               price: item.price,
             },
@@ -44,7 +46,7 @@ export default function AddToCart({
           )
         }
       >
-        Thêm vào giỏ
+        <ShoppingBag size={18} aria-hidden /> Thêm vào giỏ
       </button>
       {!available && (
         <p className="cart-muted">

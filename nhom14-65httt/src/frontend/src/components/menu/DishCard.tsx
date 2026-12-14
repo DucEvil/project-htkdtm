@@ -6,8 +6,13 @@ import DishImage from "./DishImage";
 export default function DishCard({ item }: { item: MenuItemPublic }) {
   return (
     <article className="catalog-dish-card">
-      <DishImage src={item.image_url} name={item.name} />
-      {item.data_notice && <p>{item.data_notice}</p>}
+      <Link
+        className="dish-cover-link"
+        to={`/menu-items/${item.id}`}
+        aria-label={`Xem ảnh và chi tiết ${item.name}`}
+      >
+        <DishImage src={item.image_url} name={item.name} />
+      </Link>
       <span className="catalog-tag">{item.canonical_dish.region}</span>
       <h3>
         <Link to={`/menu-items/${item.id}`}>{item.name}</Link>
@@ -19,6 +24,12 @@ export default function DishCard({ item }: { item: MenuItemPublic }) {
           ? "Quán đã xác nhận nguyên liệu"
           : "Chưa xác nhận nguyên liệu"}
       </p>
+      {item.data_notice && (
+        <details className="sample-notice">
+          <summary>Dữ liệu mẫu</summary>
+          <p>{item.data_notice}</p>
+        </details>
+      )}
       <Link
         className="catalog-detail-link"
         to={`/menu-items/${item.id}`}

@@ -3,7 +3,7 @@
   max-width: 1180px;
   margin: 24px auto 72px;
   padding: 0 24px;
-  color: #243127;
+  color: var(--vv-navy);
 }
 .insights-page h1 {
   font-size: clamp(30px, 4vw, 44px);
@@ -18,7 +18,7 @@
   margin-bottom: 20px;
 }
 .insights-page :focus-visible {
-  outline: 3px solid #315f47;
+  outline: 3px solid var(--vv-navy);
   outline-offset: 3px;
 }
 .insights-filters {
@@ -45,15 +45,15 @@
   min-height: 0;
   width: 20px;
   height: 20px;
-  accent-color: #315f47;
+  accent-color: var(--vv-navy);
 }
 .insights-filters input,
 .insights-filters select {
   min-height: 48px;
-  border: 1px solid #69776a;
+  border: 1px solid var(--vv-muted);
   border-radius: 12px;
   padding: 10px 16px;
-  background: #fffcf7;
+  background: var(--vv-white);
   font: inherit;
 }
 .insights-filters button,
@@ -61,25 +61,25 @@
 .insights-chip {
   min-height: 48px;
   border-radius: 999px;
-  border: 1px solid #69776a;
-  background: #fffcf7;
+  border: 1px solid var(--vv-muted);
+  background: var(--vv-white);
   padding: 10px 18px;
   font: inherit;
   cursor: pointer;
 }
 .insights-filters button[type="submit"] {
-  background: #315f47;
-  border-color: #315f47;
-  color: #fffcf7;
+  background: var(--vv-navy);
+  border-color: var(--vv-navy);
+  color: var(--vv-white);
 }
 .insights-page button:disabled {
   opacity: 0.5;
   cursor: default;
 }
 .insights-chip[aria-pressed="true"] {
-  background: #e5eedf;
-  border-color: #315f47;
-  color: #315f47;
+  background: var(--vv-soft);
+  border-color: var(--vv-brand);
+  color: var(--vv-navy);
   font-weight: 600;
 }
 .insights-tiles {
@@ -90,17 +90,17 @@
 }
 .insights-tile,
 .insights-panel {
-  border: 1px solid #c9d1c5;
+  border: 1px solid var(--vv-line);
   border-radius: 24px;
   padding: 20px 24px;
-  background: #fffcf7;
+  background: var(--vv-white);
   min-width: 0;
 }
 .insights-tile h2 {
   font-size: 14px;
   font-weight: 600;
   margin: 0;
-  color: #4d5b50;
+  color: var(--vv-muted);
 }
 .insights-tile .insights-value {
   font-size: 32px;
@@ -112,7 +112,7 @@
 .insights-tile p {
   margin: 0;
   font-size: 13px;
-  color: #4d5b50;
+  color: var(--vv-muted);
 }
 .insights-panel {
   margin: 20px 0;
@@ -124,7 +124,7 @@
 .insights-panel > p {
   margin: 0 0 16px;
   font-size: 14px;
-  color: #4d5b50;
+  color: var(--vv-muted);
 }
 .insights-columns {
   display: grid;
@@ -146,12 +146,12 @@
 .insights-table td {
   text-align: left;
   padding: 10px 12px;
-  border-bottom: 1px solid #e4e8df;
+  border-bottom: 1px solid var(--vv-line);
   vertical-align: top;
 }
 .insights-table th {
   font-weight: 600;
-  color: #4d5b50;
+  color: var(--vv-muted);
 }
 .insights-table .num {
   text-align: right;
@@ -160,7 +160,7 @@
 }
 .insights-table code {
   font-size: 12px;
-  color: #4d5b50;
+  color: var(--vv-muted);
 }
 .insights-badge {
   display: inline-flex;
@@ -172,11 +172,11 @@
   font-weight: 600;
   white-space: nowrap;
   background: #eee9d5;
-  color: #243127;
+  color: var(--vv-navy);
 }
 .insights-badge.good {
   background: #e5eedf;
-  color: #2c5a41;
+  color: var(--vv-navy);
 }
 .insights-badge.warning {
   background: #fbefd2;
@@ -197,7 +197,7 @@
 }
 .insights-banner.good {
   background: #e5eedf;
-  color: #2c5a41;
+  color: var(--vv-navy);
 }
 .insights-banner.critical {
   background: #fae6df;
@@ -222,23 +222,23 @@
   overflow: visible;
 }
 .insights-chart .grid {
-  stroke: #e4e8df;
+  stroke: var(--vv-line);
   stroke-width: 1;
 }
 .insights-chart .baseline {
-  stroke: #9aa597;
+  stroke: #a3acbe;
   stroke-width: 1;
 }
 .insights-chart .axis-label {
-  fill: #4d5b50;
+  fill: var(--vv-muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 .insights-chart .bar {
-  fill: #2e8a5c;
+  fill: var(--vv-navy);
 }
 .insights-chart .bar.dim {
-  fill: #9fcbb3;
+  fill: var(--vv-brand);
 }
 .insights-chart .hit {
   fill: transparent;
@@ -249,8 +249,8 @@
   top: 0;
   transform: translateX(-50%);
   pointer-events: none;
-  background: #243127;
-  color: #fffcf7;
+  background: var(--vv-navy);
+  color: var(--vv-white);
   border-radius: 10px;
   padding: 8px 12px;
   font-size: 13px;
@@ -265,7 +265,7 @@
   cursor: pointer;
   min-height: 48px;
   padding: 14px 0;
-  color: #315f47;
+  color: var(--vv-navy);
 }
 @media (max-width: 800px) {
   .insights-columns {
@@ -274,6 +274,6 @@
 }
 .insights-note {
   margin: 0 0 16px;
-  color: #4f5b50;
+  color: var(--vv-muted);
   font-size: 14px;
 }

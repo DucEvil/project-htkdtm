@@ -1,3 +1,4 @@
+import { Store } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -91,7 +92,9 @@ function RestaurantList() {
       <Link className="admin-restaurants-back" to="/admin">
         ← Tài khoản quản trị
       </Link>
-      <span className="eyebrow">VỊ VIỆT · QUẢN TRỊ</span>
+      <span className="eyebrow">
+        <Store size={15} aria-hidden /> VỊ VIỆT · QUẢN TRỊ
+      </span>
       <h1>Danh sách quán</h1>
       <p>Xem hồ sơ, trạng thái duyệt và khả năng nhận đơn của các quán.</p>
       <div className="admin-restaurant-filters">

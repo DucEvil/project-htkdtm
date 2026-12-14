@@ -9,11 +9,11 @@
   min-height: 120px;
   resize: vertical;
   padding: 14px;
-  border: 1px solid #69776a;
+  border: 1px solid var(--vv-muted);
   border-radius: 12px;
   font: inherit;
 }
 .order-cancel textarea:focus-visible {
-  outline: 3px solid #315f47;
+  outline: 3px solid var(--vv-navy);
   outline-offset: 3px;
 }

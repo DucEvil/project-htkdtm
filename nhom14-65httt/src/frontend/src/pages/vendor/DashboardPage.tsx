@@ -1,3 +1,4 @@
+import { ChartColumn, ClipboardList, Store, Utensils } from "lucide-react";
 import { useCallback } from "react";
 import { Link } from "react-router-dom";
 import { getVendorRestaurant } from "../../api/vendor";
@@ -36,7 +37,9 @@ function Dashboard() {
       <Link className="vendor-menu-back" to="/vendor">
         ← Tài khoản chủ quán
       </Link>
-      <span className="eyebrow">VỊ VIỆT · QUÁN CỦA BẠN</span>
+      <span className="eyebrow">
+        <Store size={15} aria-hidden /> VỊ VIỆT · QUÁN CỦA BẠN
+      </span>
       <h1>Tổng quan quán</h1>
       <p>Theo dõi tình trạng phục vụ và mở công việc cần xử lý.</p>
       <button
@@ -98,8 +101,9 @@ function Dashboard() {
           </div>
         )
       )}
-      <div className="vendor-menu-grid">
+      <div className="vendor-menu-grid dashboard-grid">
         <article className="vendor-menu-card">
+          <Store className="shortcut-icon" size={44} aria-hidden />
           <h2>Hồ sơ và giờ phục vụ</h2>
           <p>Cập nhật địa chỉ, phạm vi giao và trạng thái nhận đơn.</p>
           <Link className="vendor-menu-back" to="/vendor/profile">
@@ -107,6 +111,7 @@ function Dashboard() {
           </Link>
         </article>
         <article className="vendor-menu-card">
+          <Utensils className="shortcut-icon" size={44} aria-hidden />
           <h2>Thực đơn và nguyên liệu</h2>
           <p>Chuẩn bị món, giá bán và thành phần thực tế tại quán.</p>
           <Link className="vendor-menu-back" to="/vendor/menu">
@@ -114,6 +119,7 @@ function Dashboard() {
           </Link>
         </article>
         <article className="vendor-menu-card">
+          <ClipboardList className="shortcut-icon" size={44} aria-hidden />
           <h2>Đơn hàng cần xử lý</h2>
           <p>Xem danh sách đơn để nhận, chuẩn bị, giao và hoàn tất.</p>
           <Link className="vendor-menu-back" to="/vendor/orders">
@@ -121,6 +127,7 @@ function Dashboard() {
           </Link>
         </article>
         <article className="vendor-menu-card">
+          <ChartColumn className="shortcut-icon" size={44} aria-hidden />
           <h2>Thống kê kinh doanh</h2>
           <p>Doanh thu, tỷ lệ hoàn tất, món bán chạy và đánh giá theo ngày.</p>
           <Link className="vendor-menu-back" to="/vendor/stats">

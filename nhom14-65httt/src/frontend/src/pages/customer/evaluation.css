@@ -74,7 +74,7 @@
   width: 100%;
 }
 .eval-item p {
-  color: #526256;
+  color: var(--vv-muted);
   margin: 4px 0;
 }
 .eval-item strong {
@@ -111,7 +111,7 @@
   gap: 4px;
 }
 .eval-choices label:hover span {
-  background: #edf3e8;
+  background: var(--vv-soft);
 }
 .eval-choices input:checked + span {
   color: #fff;
