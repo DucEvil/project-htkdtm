@@ -2,6 +2,7 @@ export interface SearchLocation {
   latitude: number;
   longitude: number;
   label: string;
+  source?: "address" | "map";
 }
 
 export function parseCoordinates(latitude: string, longitude: string) {

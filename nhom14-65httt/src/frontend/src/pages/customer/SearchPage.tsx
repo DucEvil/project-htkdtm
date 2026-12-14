@@ -186,8 +186,8 @@ export default function SearchPage() {
               <div className="search-empty">
                 <h2>Chọn vị trí để bắt đầu</h2>
                 <p>
-                  Dùng định vị hoặc nhập tọa độ. Bạn có thể xem kết quả mà chưa
-                  cần đăng nhập.
+                  Tìm địa chỉ, ghim trên bản đồ, dùng định vị hoặc nhập tọa độ.
+                  Bạn có thể xem kết quả khi chưa đăng nhập.
                 </p>
               </div>
             ) : loading ? (
