@@ -1,3 +1,4 @@
+import { Notice } from "../../components/common/Feedback";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { getMenuImageConfig, uploadMenuImage } from "../../api/vendor";
 import { errorMessage } from "../../api/client";
@@ -185,12 +186,10 @@ export default function MenuImageUpload({
         <p>Hãy tải ảnh đã chọn lên hoặc bỏ lựa chọn trước khi lưu món.</p>
       )}
       {checking && <p role="status">Đang kiểm tra chức năng tải ảnh…</p>}
-      {message && <p role="status">{message}</p>}
-      {error && (
-        <p role="alert" className="vendor-menu-error">
-          {error}
-        </p>
+      {message && (
+        <Notice tone={configured ? "success" : "info"}>{message}</Notice>
       )}
+      {error && <Notice tone="error">{error}</Notice>}
       {!checking && !configured && (
         <button
           type="button"

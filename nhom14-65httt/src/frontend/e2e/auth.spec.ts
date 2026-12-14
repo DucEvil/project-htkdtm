@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 for (const role of ["customer", "vendor"] as const) {
   test(`đăng ký, đăng nhập, tải lại và đăng xuất ${role} với backend thật`, async ({
     page,
-  }) => {
+  }, info) => {
     const failures: string[] = [];
     page.on("pageerror", (error) => failures.push(error.message));
     const email = `auth-${role}-${Date.now()}@example.vn`;
@@ -25,12 +25,15 @@ for (const role of ["customer", "vendor"] as const) {
     await expect(page.getByRole("alert")).toHaveText(
       "Email hoặc mật khẩu không đúng.",
     );
+    await expect(page.locator('.vv-snackbar[data-tone="error"]')).toBeVisible();
+    await page.screenshot({ path: info.outputPath("login-warning.png") });
     await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
     if (role === "vendor")
       await page.getByRole("checkbox", { name: "Ghi nhớ đăng nhập" }).uncheck();
     await page.getByLabel("Mật khẩu", { exact: true }).press("Enter");
     const destination = role === "vendor" ? "/vendor" : "/account";
     await expect(page).toHaveURL(new RegExp(destination + "$"));
+    await expect(page.getByText("Đăng nhập thành công.")).toBeVisible();
     expect(
       await page.evaluate(() => ({
         local: Boolean(localStorage.getItem("viviet.auth.v1")),
@@ -50,6 +53,7 @@ for (const role of ["customer", "vendor"] as const) {
     await expect(page.getByText(email, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Đăng xuất" }).click();
     await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByText("Bạn đã đăng xuất.")).toBeVisible();
     await page.goto(destination);
     await expect(page).toHaveURL(/\/login$/);
     expect(failures).toEqual([]);

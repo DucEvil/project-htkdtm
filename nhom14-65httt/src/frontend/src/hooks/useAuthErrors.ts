@@ -1,3 +1,4 @@
+import { useNotify } from "./useNotify";
 import { useEffect, useState } from "react";
 import { ApiError, errorMessage } from "../api/client";
 import {
@@ -13,7 +14,7 @@ export function useAuthErrors(validation: AuthErrors) {
   >({});
   const [submitted, setSubmitted] = useState(false);
   const [server, setServer] = useState<AuthErrors>({});
-  const [formError, setFormError] = useState("");
+  const notify = useNotify();
   const [focusTarget, setFocusTarget] = useState<{
     form: HTMLFormElement;
     fields: AuthErrors;
@@ -27,31 +28,36 @@ export function useAuthErrors(validation: AuthErrors) {
   }
   function clear(field: AuthFieldName) {
     setServer((previous) => ({ ...previous, [field]: undefined }));
-    setFormError("");
   }
   function check(form: HTMLFormElement) {
     setSubmitted(true);
     setServer({});
-    setFormError("");
     if (!Object.keys(validation).length) return true;
     focusFirstError(form, validation);
     return false;
   }
   function fail(error: unknown, form: HTMLFormElement) {
     const fields = authServerErrors(error);
+    // Sai thông tin đăng nhập có thể do email hoặc mật khẩu.
+    if (error instanceof ApiError && error.code === "INVALID_CREDENTIALS") {
+      const message = "Email hoặc mật khẩu không đúng.";
+      notify(message, "error");
+      setFocusTarget({ form, fields: { password: message } });
+      return;
+    }
     setServer(fields);
-    setFormError(
-      Object.keys(fields).length
-        ? ""
-        : error instanceof ApiError && error.code === "AUTH_NOT_CONFIGURED"
+    if (!Object.keys(fields).length) {
+      notify(
+        error instanceof ApiError && error.code === "AUTH_NOT_CONFIGURED"
           ? "Dịch vụ đăng nhập chưa sẵn sàng. Vui lòng thử lại sau."
           : errorMessage(error),
-    );
+        "error",
+      );
+    }
     setFocusTarget({ form, fields });
   }
   return {
     errors,
-    formError,
     clear,
     check,
     fail,

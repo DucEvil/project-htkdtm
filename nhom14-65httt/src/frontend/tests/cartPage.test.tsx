@@ -81,7 +81,12 @@ it("thêm món, đổi số lượng và xóa món cuối qua trang giỏ", asyn
     screen.getByRole("button", { name: `Tăng số lượng ${dish.name}` }),
   );
   expect(screen.getByRole("link", { name: "Giỏ hàng (2)" })).toBeTruthy();
-  expect(screen.getAllByText(/70.000/)).toHaveLength(2);
+  expect(screen.getByRole("article").textContent).toContain("70.000");
+  const checkout = screen.getByRole("link", { name: "Tiếp tục đặt hàng" });
+  expect(checkout.closest("aside")?.querySelector("dl")?.textContent).toContain(
+    "70.000",
+  );
+  expect(checkout.textContent).toContain("70.000");
   await userEvent.click(
     screen.getByRole("button", { name: `Xóa món ${dish.name}` }),
   );

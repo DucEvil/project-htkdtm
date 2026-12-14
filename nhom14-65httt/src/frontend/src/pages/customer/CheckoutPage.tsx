@@ -1,4 +1,12 @@
-import { CircleCheck, ReceiptText, ShoppingBag } from "lucide-react";
+import { Notice } from "../../components/common/Feedback";
+import { useNotify } from "../../hooks/useNotify";
+import {
+  Check,
+  ChevronRight,
+  MapPin,
+  ReceiptText,
+  ShoppingBag,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { createOrder, listOrders } from "../../api/orders";
@@ -11,6 +19,7 @@ import type { CheckoutDraft } from "../../utils/checkout";
 import type { OrderCreate, OrderDetail } from "../../types/order";
 import { formatPrice } from "../../utils/catalog";
 import { orderStatusLabels, orderTime } from "../../utils/orders";
+import OrderConfirmDialog from "../../components/order/OrderConfirmDialog";
 import CheckoutForm from "../../components/cart/CheckoutForm";
 import "./checkout.css";
 import "./search.css";
@@ -22,12 +31,14 @@ export default function CheckoutPage() {
 
 function CheckoutContent({ userId }: { userId: number }) {
   const cart = useCart();
+  const notify = useNotify();
   const retry = useIdempotency(userId);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [code, setCode] = useState("");
   const [receipt, setReceipt] = useState<OrderDetail | null>(null);
   const [recent, setRecent] = useState<OrderDetail[] | null>(null);
+  const [confirmRelease, setConfirmRelease] = useState(false);
   const [checking, setChecking] = useState(false);
   const [priceChange, setPriceChange] = useState<{
     id: number;
@@ -146,8 +157,9 @@ function CheckoutContent({ userId }: { userId: number }) {
       cart.updatePrice(item.id, item.price);
       setPriceChange(null);
       setCode("");
-      setMessage(
-        "Đã cập nhật giá trong giỏ. Hãy kiểm tra lại tổng và bấm đặt đơn khi bạn đồng ý.",
+      setMessage("");
+      notify(
+        "Đã cập nhật giá trong giỏ. Hãy kiểm tra tổng tiền trước khi đặt.",
       );
     } catch (error) {
       if (active.current) setMessage(errorMessage(error));
@@ -172,17 +184,23 @@ function CheckoutContent({ userId }: { userId: number }) {
     return (
       <section className="checkout-page">
         <div className="checkout-receipt">
-          <span className="eyebrow">
-            <CircleCheck size={16} aria-hidden /> VỊ VIỆT · ĐƠN HÀNG
-          </span>
-          <h1>Đã ghi nhận đơn #{receipt.id}</h1>
-          <p role="status">
-            Đơn đã được máy chủ ghi nhận. Thanh toán khi nhận hàng.
-          </p>
-          <p>
-            Trạng thái từ máy chủ:{" "}
-            <strong>{orderStatusLabels[receipt.status]}</strong>
-          </p>
+          <div className="receipt-heading">
+            <span className="receipt-check">
+              <Check size={36} strokeWidth={3} aria-hidden />
+            </span>
+            <h1>Đã ghi nhận đơn #{receipt.id}</h1>
+            <p role="status">Thanh toán bằng tiền mặt khi nhận món.</p>
+            <span className="receipt-status">
+              {orderStatusLabels[receipt.status]}
+            </span>
+          </div>
+          <div className="receipt-address">
+            <MapPin size={20} aria-hidden />
+            <div>
+              <strong>Giao đến</strong>
+              <div>{receipt.delivery_address}</div>
+            </div>
+          </div>
           <ul>
             {receipt.items.map((item) => (
               <li key={item.menu_item_id}>
@@ -193,19 +211,20 @@ function CheckoutContent({ userId }: { userId: number }) {
               </li>
             ))}
           </ul>
-          <p>Giao đến: {receipt.delivery_address}</p>
           <p className="checkout-total">
-            Tổng tiền: {formatPrice(receipt.total)}
+            <span>Tổng tiền</span> <strong>{formatPrice(receipt.total)}</strong>
           </p>
-          <Link className="button" to="/search">
-            Tiếp tục tìm món
+          <Link className="button" to={`/orders/${receipt.id}`}>
+            Theo dõi đơn hàng <ChevronRight size={18} aria-hidden />
           </Link>
-          <Link className="cart-inline-link" to={`/orders/${receipt.id}`}>
-            Theo dõi đơn hàng
-          </Link>
-          <Link className="cart-inline-link" to="/cart">
-            Về giỏ hàng
-          </Link>
+          <div className="receipt-links">
+            <Link className="cart-inline-link" to="/search">
+              Tiếp tục tìm món
+            </Link>
+            <Link className="cart-inline-link" to="/cart">
+              Về giỏ hàng
+            </Link>
+          </div>
         </div>
       </section>
     );
@@ -237,18 +256,15 @@ function CheckoutContent({ userId }: { userId: number }) {
       <h1 id="checkout-heading">Đặt hàng, thanh toán khi nhận</h1>
       <p>Kiểm tra món, địa chỉ và điểm giao trước khi gửi đơn tới quán.</p>
       {message && (
-        <p
-          role="alert"
-          className={priceChange || code ? "checkout-error" : "cart-success"}
-        >
+        <Notice tone="error" reveal>
           {message}
-        </p>
+        </Notice>
       )}
       {!retry.durable && (
-        <p role="alert" className="checkout-error">
+        <Notice tone="error">
           Trình duyệt không cho lưu yêu cầu chờ. Hãy giữ trang này mở và thử lại
           cùng đơn để tránh tạo trùng.
-        </p>
+        </Notice>
       )}
       <div className="checkout-layout">
         <div>
@@ -344,18 +360,8 @@ function CheckoutContent({ userId }: { userId: number }) {
                   <button
                     type="button"
                     className="checkout-review-button"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          "Bạn đã kiểm tra các đơn gần đây? Bỏ yêu cầu chờ và đặt lại có thể tạo thêm đơn nếu lần trước đã thành công.",
-                        )
-                      ) {
-                        retry.release();
-                        setCode("");
-                        setMessage("");
-                        setRecent(null);
-                      }
-                    }}
+                    disabled={busy || checking}
+                    onClick={() => setConfirmRelease(true)}
                   >
                     Tôi đã kiểm tra, bỏ yêu cầu chờ
                   </button>
@@ -400,6 +406,28 @@ function CheckoutContent({ userId }: { userId: number }) {
           <p>Máy chủ kiểm tra giá, giờ mở và phạm vi giao trước khi tạo đơn.</p>
         </aside>
       </div>
+      {pending && recent && confirmRelease && (
+        <OrderConfirmDialog
+          title="Bỏ yêu cầu đang chờ?"
+          keepLabel="Giữ yêu cầu"
+          confirmLabel="Bỏ yêu cầu chờ"
+          onCancel={() => setConfirmRelease(false)}
+          onConfirm={() => {
+            setConfirmRelease(false);
+            retry.release();
+            setCode("");
+            setMessage("");
+            setRecent(null);
+            notify(
+              "Đã bỏ yêu cầu chờ trên thiết bị này. Chưa gửi đơn mới.",
+              "info",
+            );
+          }}
+        >
+          Thao tác này chỉ xóa yêu cầu trên thiết bị. Nếu quán đã nhận đơn
+          trước, đặt lại có thể tạo đơn trùng.
+        </OrderConfirmDialog>
+      )}
     </section>
   );
 }

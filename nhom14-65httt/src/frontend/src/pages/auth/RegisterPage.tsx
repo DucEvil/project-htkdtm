@@ -1,3 +1,4 @@
+import { useNotify } from "../../hooks/useNotify";
 import { useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import * as auth from "../../api/auth";
@@ -17,6 +18,7 @@ import AuthLayout from "./AuthLayout";
 export default function RegisterPage() {
   const { user, status } = useAuth();
   const navigate = useNavigate();
+  const notify = useNotify();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,9 +55,14 @@ export default function RegisterPage() {
       });
       setPassword("");
       setConfirm("");
+      notify(
+        "Đã tạo tài khoản. Bạn có thể đăng nhập ngay.",
+        "success",
+        "/login",
+      );
       navigate("/login", {
         replace: true,
-        state: { email: created.email, registered: true },
+        state: { email: created.email },
       });
     } catch (error) {
       feedback.fail(error, form);
@@ -71,12 +78,6 @@ export default function RegisterPage() {
       intro="Một bước nhỏ để bắt đầu những trải nghiệm ngon lành."
       onOpenDialog={setDialog}
     >
-      {feedback.formError && (
-        <p className="auth-notice auth-notice--error" role="alert">
-          <MaterialIcon name="info" />
-          {feedback.formError}
-        </p>
-      )}
       <form
         className="auth-form"
         onSubmit={submit}

@@ -1,3 +1,4 @@
+import { Notice } from "../../components/common/Feedback";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Star, CircleCheck, MapPin, Shuffle } from "lucide-react";
@@ -132,11 +133,7 @@ function Evaluation() {
               <MapPin size={19} aria-hidden />
               {location?.label || "Chọn vị trí để bắt đầu."}
             </p>
-            {error && (
-              <p role="alert" className="search-error">
-                {error}
-              </p>
-            )}
+            {error && <Notice tone="error">{error}</Notice>}
             <button
               className="button"
               disabled={!location || loading || locating}

@@ -26,6 +26,19 @@ for (const width of [360, 1280]) {
   });
 }
 
+test("thanh điều hướng nhanh đúng trang trên điện thoại", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/cart");
+  const nav = page.getByRole("navigation", { name: "Truy cập nhanh" });
+  await nav.getByRole("link", { name: "Tìm món" }).click();
+  await expect(nav.getByRole("link", { name: "Tìm món" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(nav).not.toBeVisible();
+});
+
 test("Biểu mẫu xác thực hiển thị ngay trên màn hình nhỏ", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   for (const path of ["/login", "/register"]) {

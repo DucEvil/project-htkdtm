@@ -1,3 +1,5 @@
+import { Notice } from "../../components/common/Feedback";
+import { useNotify } from "../../hooks/useNotify";
 import { Store } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -35,7 +37,7 @@ function ProfileEditor() {
     [checking, setChecking] = useState(false);
   const [message, setMessage] = useState("");
   const [info, setInfo] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const notify = useNotify();
   const [uncertain, setUncertain] = useState(false);
   const [statusOutdated, setStatusOutdated] = useState(false);
   const active = useRef(false),
@@ -80,13 +82,11 @@ function ProfileEditor() {
   ) {
     setForm((previous) => ({ ...previous, [key]: value }));
     setErrors((previous) => ({ ...previous, [key]: undefined }));
-    setSaved(false);
   }
   async function checkStatus() {
     if (lock.current) return;
     lock.current = true;
     setChecking(true);
-    setSaved(false);
     setMessage("");
     setInfo(false);
     try {
@@ -135,7 +135,6 @@ function ProfileEditor() {
     const checked = validateVendorProfile(form);
     setErrors(checked.errors);
     setMessage("");
-    setSaved(false);
     setInfo(false);
     if (!checked.payload) {
       requestAnimationFrame(() =>
@@ -163,7 +162,11 @@ function ProfileEditor() {
       setProfile(value);
       setForm(profileFromRestaurant(value));
       setStatusOutdated(false);
-      setSaved(true);
+      notify(
+        value.status === "pending"
+          ? "Đã lưu hồ sơ. Quán đang chờ duyệt."
+          : "Đã lưu hồ sơ quán.",
+      );
     } catch (error) {
       if (!active.current) return;
       setMessage(errorMessage(error));
@@ -306,22 +309,10 @@ function ProfileEditor() {
           </aside>
           <div className="vendor-profile-card">
             <h2>{profile ? "Chỉnh sửa thông tin quán" : "Tạo hồ sơ quán"}</h2>
-            {saved && (
-              <p className="vendor-profile-success" role="status">
-                {profile?.status === "pending"
-                  ? "Đã lưu hồ sơ. Quán đang chờ duyệt."
-                  : "Đã lưu hồ sơ quán."}
-              </p>
-            )}
             {message && (
-              <p
-                className={
-                  info ? "vendor-profile-success" : "vendor-profile-error"
-                }
-                role={info ? "status" : "alert"}
-              >
+              <Notice tone={info ? "info" : "error"} reveal>
                 {message}
-              </p>
+              </Notice>
             )}
             {uncertain && (
               <div className="vendor-profile-recovery">

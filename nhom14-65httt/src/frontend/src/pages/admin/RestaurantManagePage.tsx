@@ -1,3 +1,4 @@
+import { useNotify } from "../../hooks/useNotify";
 import { Store } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -39,7 +40,7 @@ function RestaurantList() {
     target: "approved" | "suspended";
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState("");
+  const notify = useNotify();
   const active = useRef(false),
     lock = useRef(false);
   useEffect(() => {
@@ -56,7 +57,6 @@ function RestaurantList() {
     if (!selected || lock.current) return;
     lock.current = true;
     setBusy(true);
-    setNotice("");
     try {
       const updated = await (
         selected.target === "approved"
@@ -70,14 +70,11 @@ function RestaurantList() {
         updated.status !== selected.target
       )
         throw new Error("Chưa xác nhận được trạng thái quán đã lưu.");
-      setNotice(
+      notify(
         `Đã ${selected.target === "approved" ? "duyệt" : "tạm ngừng"} quán ${updated.name}.`,
       );
     } catch (error) {
-      if (active.current)
-        setNotice(
-          `${errorMessage(error)} Danh sách sẽ được đọc lại để kiểm tra trạng thái hiện tại.`,
-        );
+      if (active.current) notify(errorMessage(error), "error");
     } finally {
       lock.current = false;
       if (active.current) {
@@ -126,7 +123,6 @@ function RestaurantList() {
           Làm mới danh sách
         </button>
       </div>
-      {notice && <p role="status">{notice}</p>}
       {result.loading ? (
         <p role="status">Đang tải danh sách quán…</p>
       ) : result.error ? (

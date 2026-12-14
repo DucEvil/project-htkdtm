@@ -143,6 +143,11 @@ test("mất phản hồi, reload rồi thử lại giữ nguyên payload/key; ch
   await expect(
     page.getByRole("heading", { name: "Đã ghi nhận đơn #77" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Theo dõi đơn hàng" }),
+  ).toHaveAttribute("href", "/orders/77");
+  await page.setViewportSize({ width: 360, height: 830 });
+  await page.screenshot({ path: info.outputPath("receipt-mobile.png") });
   expect(requests).toHaveLength(2);
   expect(requests[1]).toEqual(requests[0]);
   expect(
@@ -152,6 +157,49 @@ test("mất phản hồi, reload rồi thử lại giữ nguyên payload/key; ch
       ),
     ),
   ).toBe(false);
+});
+
+test("bỏ yêu cầu chờ cần xác nhận, không tự gửi thêm đơn", async ({
+  page,
+}, info) => {
+  let sent = 0;
+  await page.route("**/api/v1/orders/", (route) => {
+    sent++;
+    return route.abort("failed");
+  });
+  await page.route("**/api/v1/orders/?*", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await openCheckout(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.getByRole("button", { name: "Đặt đơn COD" }).click();
+  await page.getByRole("button", { name: "Kiểm tra các đơn gần đây" }).click();
+  const trigger = page.getByRole("button", {
+    name: "Tôi đã kiểm tra, bỏ yêu cầu chờ",
+  });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Bỏ yêu cầu đang chờ?" });
+  await expect(
+    dialog.getByRole("button", { name: "Giữ yêu cầu" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Thử lại cùng đơn" }),
+  ).toBeVisible();
+  await trigger.click();
+  await expect(dialog).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("checkout-confirm.png"),
+    animations: "disabled",
+  });
+  await dialog.getByRole("button", { name: "Bỏ yêu cầu chờ" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Chưa gửi đơn mới." }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Đặt đơn COD" })).toBeVisible();
+  expect(sent).toBe(1);
 });
 
 test("backend báo đổi giá phải đồng ý và bấm gửi lại, không tự tạo đơn", async ({

@@ -1,3 +1,5 @@
+import { Notice } from "../../components/common/Feedback";
+import { useNotify } from "../../hooks/useNotify";
 import { Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -31,7 +33,7 @@ function TasteEditor() {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   const [message, setMessage] = useState("");
-  const [saved, setSaved] = useState(false);
+  const notify = useNotify();
   const [existing, setExisting] = useState(false);
   const [saving, setSaving] = useState(false);
   const lock = useRef(false);
@@ -75,14 +77,12 @@ function TasteEditor() {
     setForm((previous) => ({ ...previous, [field]: value }));
     setErrors((previous) => ({ ...previous, [field]: undefined }));
     setMessage("");
-    setSaved(false);
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (lock.current) return;
     const checked = validateTaste(form);
     setErrors(checked.errors);
-    setSaved(false);
     setMessage("");
     if (!checked.payload) {
       requestAnimationFrame(() =>
@@ -99,7 +99,7 @@ function TasteEditor() {
       if (!active.current) return;
       setForm({ ...tasteFromPreference(profile), consent: true });
       setExisting(true);
-      setSaved(true);
+      notify("Đã lưu khẩu vị của bạn.");
     } catch (error) {
       if (!active.current) return;
       setMessage(errorMessage(error));
@@ -337,16 +337,7 @@ function TasteEditor() {
                   </label>
                   {fieldError("consent")}
                 </div>
-                {message && (
-                  <p className="taste-error" role="alert">
-                    {message}
-                  </p>
-                )}
-                {saved && (
-                  <p className="taste-success" role="status">
-                    Đã lưu khẩu vị của bạn.
-                  </p>
-                )}
+                {message && <Notice tone="error">{message}</Notice>}
                 <div className="taste-actions">
                   <button type="submit" className="button">
                     {saving ? "Đang lưu…" : "Lưu khẩu vị"}

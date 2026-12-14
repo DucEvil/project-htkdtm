@@ -47,6 +47,36 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test("thanh mua món hiển thị tổng giá và thông báo không che nút đặt trên điện thoại", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/menu-items/9");
+  const add = page.getByRole("button", { name: "Thêm vào giỏ" });
+  await page
+    .getByRole("button", { name: `Tăng số lượng ${dish.name}` })
+    .click();
+  await expect(add).toContainText("70.000");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(add).toBeInViewport();
+  await add.click();
+  const toast = page.locator(".vv-snackbar");
+  await expect(toast.getByRole("status")).toHaveText(
+    `Đã thêm 2 phần ${dish.name} vào giỏ.`,
+  );
+  const rect = await toast.boundingBox();
+  expect(rect!.y + rect!.height).toBeLessThan((await add.boundingBox())!.y);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath("added-mobile.png") });
+  await toast.getByRole("button", { name: "Đóng thông báo" }).click();
+  await expect(toast).toHaveCount(0);
+  await page.getByRole("link", { name: "Giỏ hàng (2)", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Tiếp tục đặt hàng" }),
+  ).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("cart-mobile.png") });
+});
+
 test("giỏ nhanh đồng bộ số lượng, Escape trả focus và responsive", async ({
   page,
 }, info) => {
@@ -89,6 +119,7 @@ test("giỏ nhanh đồng bộ số lượng, Escape trả focus và responsive"
   ).toBeVisible();
   await trigger.click();
   await drawer.getByRole("button", { name: `Xóa món ${dish.name}` }).click();
+  await expect(drawer.getByText("Đã xóa món khỏi giỏ.")).toBeVisible();
   await expect(
     drawer.getByText("Giỏ hàng đang trống.", { exact: true }),
   ).toBeVisible();

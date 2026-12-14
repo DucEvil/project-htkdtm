@@ -7,6 +7,9 @@ Giao diện React/Vite dùng chung nhận diện Vị Việt với trang chủ. 
 - Màu thương hiệu khai báo trong `tailwind.config.js`. Các trang viết CSS thuần dùng biến `--vv-*` từ `src/components/storefront/storefront.css`. Kiểu dùng chung cho trang bên trong nằm ở `src/components/layout/pages.css`.
 - `AppShell` dùng `StorefrontShell` để giữ thanh đầu trang, vị trí giao hàng và giỏ nhanh. Tìm từ thanh đầu trang sẽ mở `/search?q=...`. Trang tìm kiếm dùng biểu mẫu riêng có lựa chọn bán kính.
 - `components/cart/CartDrawer.tsx` dùng chung cho trang chủ và các trang bên trong. Ảnh món theo dòng giỏ chỉ nằm trong bộ nhớ. Dữ liệu gửi khi đặt đơn giữ nguyên.
+- Ở chiều rộng tối đa 700 px, `MobileNav` hiển thị các lối tắt theo vai trò. Trang món có thể đặt và giỏ có món dành vùng dưới cùng cho số lượng, tổng tiền và nút thao tác. Trang thanh toán ẩn thanh điều hướng này.
+- Dùng `useNotify()` cho kết quả ngắn của một thao tác. Chọn `success`, `error` hoặc `info`. Nếu chuyển trang ngay sau khi thao tác thành công, truyền đường dẫn đích ở đối số thứ ba. Thông báo mới thay thông báo cũ, tự đóng sau 4 giây hoặc 7,5 giây với lỗi. Bộ đếm dừng khi rê chuột lên thông báo, khi nút đóng được chọn bằng bàn phím hoặc khi ẩn thẻ trình duyệt.
+- Dùng `Notice` cho nội dung cần đọc lại, như kết quả đánh giá từng món hoặc lỗi đặt đơn cần xử lý. Giữ lỗi nhập liệu cạnh trường cần sửa và chỉ hiển thị kết quả mỗi thao tác một lần. Hộp `OrderConfirmDialog` cho phép quay lại bằng phím Esc.
 - Kiểm tra giao diện ở 360 px và desktop bằng Playwright theo [hướng dẫn cài đặt](../../docs/HUONG_DAN_CAI_DAT.md). Dùng cơ sở dữ liệu riêng khi chạy bộ kiểm thử đăng ký tài khoản.
 
 ## API công khai đã chuẩn bị — F.11.1
@@ -182,7 +185,7 @@ Customer mở `/orders` từ Navbar/tài khoản, hoặc `/orders/:id` từ rece
 
 Chỉ pending có nút hủy. Dialog yêu cầu xác nhận, Escape giữ đơn và trả focus. PATCH hủy khóa gửi lặp, không cập nhật lạc quan; dùng response máy chủ. Nếu hủy lỗi/409, tự GET trạng thái mới và không tự PATCH lại. GET cũ đang chờ bị hủy/bỏ qua để không ghi đè kết quả hủy. Khi quán vừa xác nhận, UI giữ trạng thái confirmed do server trả và bỏ nút hủy. Đánh giá món đã nối ở F.12.7 cho completed.
 
-Component chung: OrderStatusBadge, OrderTimeline, OrderError, CancelOrderDialog ở `components/order/`. `orders.css` đồng bộ font/màu và focus, card 24–28px, bố cục một/hai cột thích ứng. 271 kiểm thử frontend đạt (247 trước + 24 mới), gồm quyền/chủ đơn, ID sai/404, snapshot, phân trang, polling/tab ẩn/trạng thái cuối, thay tài khoản/ID, hủy xác nhận/lỗi/409/gửi lặp và GET không ghi đè PATCH. Hai Playwright orders mới và hai checkout đạt với Edge/API kiểm soát; đã xem ảnh desktop/mobile, không tràn ngang 360/390/768/1280px. TypeScript/lint/format/build đạt; chưa chạy UI đơn với backend/PostgreSQL thật.
+Component chung: OrderStatusBadge, OrderTimeline, OrderError, OrderConfirmDialog ở `components/order/`. `orders.css` đồng bộ font/màu và focus, card 24–28px, bố cục một/hai cột thích ứng. 271 kiểm thử frontend đạt (247 trước + 24 mới), gồm quyền/chủ đơn, ID sai/404, snapshot, phân trang, polling/tab ẩn/trạng thái cuối, thay tài khoản/ID, hủy xác nhận/lỗi/409/gửi lặp và GET không ghi đè PATCH. Hai Playwright orders mới và hai checkout đạt với Edge/API kiểm soát; đã xem ảnh desktop/mobile, không tràn ngang 360/390/768/1280px. TypeScript/lint/format/build đạt; chưa chạy UI đơn với backend/PostgreSQL thật.
 
 ## Đánh giá món đã mua — F.12.7
 

@@ -13,6 +13,7 @@ import { useAuth } from "../../hooks/useAuth";
 import StorefrontHeader from "./StorefrontHeader";
 import CartDrawer from "../cart/CartDrawer";
 import Footer from "../layout/Footer";
+import MobileNav from "../layout/MobileNav";
 import StorefrontFooter from "./StorefrontFooter";
 import AddressModal from "./AddressModal";
 import { StorefrontContext } from "./storefrontState";
@@ -81,6 +82,7 @@ export default function StorefrontShell({
           {children}
         </main>
         {innerPage ? <Footer /> : <StorefrontFooter />}
+        <MobileNav />
         {addressOpen && <AddressModal onClose={() => setAddressOpen(false)} />}
         {cartOpen && (
           <CartDrawer

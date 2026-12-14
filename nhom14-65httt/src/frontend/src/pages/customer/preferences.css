@@ -177,13 +177,6 @@ fieldset.taste-question {
   border-radius: 12px;
   background: var(--vv-page);
 }
-.taste-success {
-  padding: 14px;
-  background: #e7f1e3;
-  color: #254e30;
-  border-radius: 12px;
-  font-size: 13px;
-}
 .taste-actions {
   display: flex;
   align-items: center;

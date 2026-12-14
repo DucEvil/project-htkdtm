@@ -1,3 +1,4 @@
+import { useNotify } from "../../hooks/useNotify";
 import { useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import AuthSessionState from "./AuthSessionState";
@@ -16,10 +17,10 @@ import AuthLayout from "./AuthLayout";
 export default function LoginPage() {
   const { user, status, signIn } = useAuth();
   const navigate = useNavigate();
+  const notify = useNotify();
   const location = useLocation();
   const state = location.state as {
     email?: string;
-    registered?: boolean;
     returnTo?: string;
   } | null;
   const [email, setEmail] = useState(state?.email || "");
@@ -47,7 +48,9 @@ export default function LoginPage() {
     try {
       const current = await signIn({ email: email.trim(), password }, remember);
       setPassword("");
-      navigate(safeReturnTo(state?.returnTo, roleHome(current.role)), {
+      const destination = safeReturnTo(state?.returnTo, roleHome(current.role));
+      notify("Đăng nhập thành công.", "success", destination);
+      navigate(destination, {
         replace: true,
       });
     } catch (error) {
@@ -63,18 +66,6 @@ export default function LoginPage() {
       intro="Đăng nhập để tiếp tục hành trình khám phá hương vị Việt."
       onOpenDialog={setDialog}
     >
-      {state?.registered && (
-        <p className="auth-notice auth-notice--success" role="status">
-          <MaterialIcon name="check_circle" />
-          Đã tạo tài khoản. Bạn có thể đăng nhập ngay.
-        </p>
-      )}
-      {feedback.formError && (
-        <p className="auth-notice auth-notice--error" role="alert">
-          <MaterialIcon name="info" />
-          {feedback.formError}
-        </p>
-      )}
       <form
         className="auth-form"
         onSubmit={submit}

@@ -1,3 +1,4 @@
+import { useNotify } from "./useNotify";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelOrder, getOrder } from "../api/orders";
 import { ApiError, errorMessage } from "../api/client";
@@ -10,7 +11,7 @@ export function useCustomerOrder(id: number) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [cancelling, setCancelling] = useState(false);
-  const [cancelMessage, setCancelMessage] = useState("");
+  const notify = useNotify();
   const active = useRef(false),
     sequence = useRef(0),
     mutation = useRef(false);
@@ -48,6 +49,7 @@ export function useCustomerOrder(id: number) {
       ) {
         setOrder(value);
         setError(null);
+        return value;
       }
     } catch (failure) {
       if (
@@ -105,25 +107,26 @@ export function useCustomerOrder(id: number) {
     sequence.current++;
     setCancelling(true);
     setRefreshing(false);
-    setCancelMessage("");
     try {
       const value = validate(await cancelOrder(id));
       if (active.current) {
         setOrder(value);
         setError(null);
-        setCancelMessage(
+        notify(
           value.status === "cancelled"
             ? "Đã hủy đơn hàng."
             : "Đã nhận trạng thái mới từ máy chủ.",
+          value.status === "cancelled" ? "success" : "info",
         );
       }
     } catch (failure) {
       if (active.current) {
-        setCancelMessage(
-          `${errorMessage(failure)} Đang kiểm tra lại trạng thái đơn; không tự gửi lại yêu cầu hủy.`,
-        );
         mutation.current = false;
-        await refresh();
+        const latest = await refresh();
+        // Nếu đọc lại cũng thất bại, trang đã có cảnh báo và nút thử lại.
+        if (!latest || !active.current) return;
+        if (latest.status === "cancelled") notify("Đã hủy đơn hàng.");
+        else notify(errorMessage(failure), "error");
       }
     } finally {
       mutation.current = false;
@@ -138,6 +141,5 @@ export function useCustomerOrder(id: number) {
     refresh,
     cancelling,
     cancel,
-    cancelMessage,
   };
 }

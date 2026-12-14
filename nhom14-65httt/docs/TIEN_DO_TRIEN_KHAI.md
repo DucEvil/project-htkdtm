@@ -1,5 +1,12 @@
 # Tiến độ triển khai theo từng phần
 
+## Giao diện và thông báo thao tác cho ba vai trò (15/12/2026)
+
+- Dùng chung màu vàng, xanh navy và kiểu nút của trang chủ Vị Việt. Thanh điều hướng trên điện thoại có lối tắt riêng cho khách hàng, chủ quán và quản trị viên. Khi mua món, khách thấy số phần và tổng tiền ngay trên thanh dưới cùng.
+- Thông báo nổi cho biết kết quả thao tác với tài khoản, giỏ hàng, đơn hàng, thực đơn và danh mục. Lỗi cần sửa hiển thị cạnh trường nhập. Xem ảnh [thêm món thành công trên điện thoại](images/them-mon.jpg) và [đăng nhập sai trên máy tính](images/loi-dang-nhap.jpg) chụp bằng dữ liệu kiểm thử.
+- Khi mất phản hồi hủy đơn, giao diện đọc lại trạng thái trước khi báo kết quả. Hộp xác nhận bỏ yêu cầu đặt đơn đang chờ giải thích nguy cơ đặt trùng. Thao tác này chỉ xóa yêu cầu chờ trên thiết bị và không tự gửi đơn mới.
+- Bản dựng frontend, TypeScript, ESLint và định dạng các tệp mã đã sửa đều đạt. Đã chạy thành công 441 kiểm thử Vitest và 59 kịch bản Playwright trên Edge. Luồng xác thực dùng FastAPI với SQLite tạm. Các tình huống nghiệp vụ dùng phản hồi API được kiểm soát để kiểm tra cả lỗi mạng và kết quả thành công.
+
 ## Nghiệm thu ba vai trò trên PostgreSQL và Superset (15/12/2026)
 
 - Chạy Docker Compose với tên dự án, cổng, tài khoản, khóa và volume PostgreSQL riêng. Dùng các image sẵn có trên máy, gắn mã nguồn hiện tại của ứng dụng và cấu hình Superset. Không thử dựng lại image từ đầu trong đợt này. Bốn dịch vụ đều báo `healthy`, `superset-init` kết thúc với mã 0. Alembic ở `006`, có 16 bảng nghiệp vụ và 8 view BI.

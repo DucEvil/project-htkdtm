@@ -333,6 +333,13 @@
     align-items: center;
     gap: 12px;
   }
+  .catalog-side .cart-buy-bar {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+  }
   .catalog-side .add-to-cart :is(p, h2, a) {
     grid-column: 1/-1;
     margin: 0;

@@ -21,8 +21,6 @@
   --md-sys-color-error: var(--vv-error);
   --md-sys-color-on-error-container: #7e1619;
   --md-sys-color-error-container: #fff0ee;
-  --md-sys-color-success-container: #e7f1e3;
-  --md-sys-color-on-success-container: #254e30;
   --auth-font: "Be Vietnam Pro", "Segoe UI", sans-serif;
   --auth-radius-card: 22px;
   --auth-radius-field: 12px;
@@ -559,10 +557,6 @@
 .auth-notice--error {
   background: var(--md-sys-color-error-container);
   color: var(--md-sys-color-on-error-container);
-}
-.auth-notice--success {
-  background: var(--md-sys-color-success-container);
-  color: var(--md-sys-color-on-success-container);
 }
 .auth-session-loading {
   display: flex;
