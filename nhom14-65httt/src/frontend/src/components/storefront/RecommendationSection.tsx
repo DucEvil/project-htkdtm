@@ -127,6 +127,14 @@ export default function RecommendationSection({
             Chỉnh khẩu vị 5 câu
           </Link>
         )}
+        {isCustomer && (
+          <Link
+            to="/evaluation"
+            className="inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-navy underline underline-offset-4"
+          >
+            Đánh giá gợi ý <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        )}
         {isCustomer && location && data && (
           <button
             type="button"

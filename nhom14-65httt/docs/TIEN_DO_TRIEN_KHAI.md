@@ -1,5 +1,19 @@
 # Tiến độ triển khai theo từng phần
 
+## Docker, PostgreSQL và Apache Superset (14/12/2026)
+
+- Đã chạy PostgreSQL 16.15, FastAPI, React/Vite trên Node 24 và Apache Superset 6.1.0 bằng Docker Compose. Backend chạy Alembic trước khi mở API. Cả bốn dịch vụ đạt `healthy`. Tác vụ `superset-init` hoàn tất với mã 0. Xem [hướng dẫn chạy và kiểm tra](HUONG_DAN_CAI_DAT.md#docker-và-apache-superset).
+- Trên máy phát triển đã chép một lần từ SQLite vào PostgreSQL trống. Đã so sánh từng dòng ở cả 16 bảng, gồm 17 tài khoản, 15 quán, 158 món chuẩn, 116 món bán và 1 đơn mô phỏng. Hai cơ sở dữ liệu hoạt động độc lập. Không đưa dữ liệu cá nhân hoặc mật khẩu vào Git.
+- Superset có database metadata riêng và tài khoản chỉ đọc 8 view BI. Dashboard có 6 thành phần và dùng thêm một tập dữ liệu ảo ghép hai view danh mục. Đã kiểm tra trên Edge, cả 6 truy vấn trả về thành công. Chỉ tiêu đơn hàng và doanh thu thực tế đều bằng 0 tại lúc kiểm tra. Chạy lại khởi tạo vẫn giữ một dashboard.
+- 73 ca kiểm thử PostgreSQL đạt, gồm 9 ca migration tạm bỏ qua ở đợt đánh giá mù. Kiểm thử tích hợp Compose, `alembic check` và đối soát ETL đạt. Đã kiểm tra tìm món trên giao diện Docker qua proxy tới PostgreSQL. Phạm vi kiểm thử là môi trường phát triển trên máy cục bộ.
+
+## Đánh giá mù gợi ý và Precision@5 (14/12/2026)
+
+- Hoàn thiện luồng khách hàng tại `/evaluation` cho mục 26–27. Hai thuật toán dùng chung bộ lọc, giữ kín thứ hạng và dùng chung câu trả lời cho món trùng. Phiếu không tạo sự kiện gợi ý hoặc tương tác.
+- Thêm [báo cáo theo đợt](../src/backend/README.md#đánh-giá-mù-gợi-ý), tách số liệu chạy thử, báo cáo riêng trường hợp thiếu 5 món, nhóm khách mới và nhóm có lịch sử. Chưa thu thập 150 tình huống thực tế hoặc đo tải API 10 người đồng thời.
+- SQLite cục bộ đã sao lưu và nâng từ `005` lên `006`. Đối chiếu toàn bộ dòng trong 15 bảng cũ không có thay đổi. Alembic check và đối soát ETL đạt.
+- Đã kiểm tra 303 ca backend liên quan, 417 ca frontend và 3 ca Playwright luồng khẩu vị, đánh giá với API giả lập. Đã kiểm tra giao diện 360px và 1280px. Build và lint đạt. Chưa chạy 9 ca migration trên PostgreSQL thật.
+
 ## Nhập món chuẩn ViFoodRec (14/12/2026)
 
 - Triển khai `scripts.load_vifoodrec` theo mục C.8. [Báo cáo nguồn](../src/database/vifoodrec/README.md) có hướng dẫn tải CSV theo commit, xác minh SHA-256, chạy thử và nhập qua CLI hoặc Docker.

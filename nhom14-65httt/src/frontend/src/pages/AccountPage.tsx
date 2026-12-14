@@ -38,6 +38,9 @@ export default function AccountPage() {
           <Link className="button secondary" to="/orders">
             Đơn hàng của tôi
           </Link>
+          <Link className="button secondary" to="/evaluation">
+            Đánh giá gợi ý
+          </Link>
         </div>
       )}
       {user.role === "admin" && (

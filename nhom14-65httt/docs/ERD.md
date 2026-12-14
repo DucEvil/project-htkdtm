@@ -6,7 +6,24 @@ Tài liệu thực hiện bước F.7 của [thiết kế cấu trúc](THIET_KE_
 
 Sơ đồ dùng tên bảng thật. `||` là đúng một, `o|` là không hoặc một, `o{` là không hoặc nhiều. Đường liền biểu diễn quan hệ định danh (FK thuộc PK của bảng con); đường đứt biểu diễn các FK còn lại. `PK`, `FK`, `UK` lần lượt là khóa chính, khóa ngoại, khóa duy nhất. Các khóa ghép được giải thích riêng dưới sơ đồ; ký hiệu `UK` trên nhiều cột không có nghĩa từng cột duy nhất độc lập.
 
-Mức tối thiểu của quan hệ phản ánh ràng buộc DB hiện có: một đơn có thể chưa có dòng món/lịch sử ở cấp schema. Service đặt đơn sau này phải tạo đủ dữ liệu trong một transaction. Không thêm thực thể Session, bảng fact, BI view hoặc đánh giá mù vì chúng chưa có trong revision `001`.
+Các sơ đồ của revision `001` mô tả 15 bảng gốc. Các view BI được mô tả trong [hướng dẫn BI](../src/database/bi/README.md).
+
+## Phiếu đánh giá mù bổ sung ở revision `006`
+
+```mermaid
+erDiagram
+    users ||..o{ blind_evaluations : "chấm"
+    blind_evaluations {
+        uuid id PK
+        int user_id FK
+        json content_ids
+        json baseline_ids
+        json ratings
+        timestamp submitted_at
+    }
+```
+
+Khóa ngoại thứ 25 là `blind_evaluations.user_id → users.id` với `ON DELETE CASCADE`. Hai danh sách JSON lưu mã món lúc tạo phiếu. Một món cùng xuất hiện ở cả hai danh sách chỉ nhận một câu trả lời. Không có liên kết tới bảng hiển thị hoặc tương tác.
 
 ## Tài khoản, quán và thực đơn
 

@@ -1,4 +1,4 @@
-.PHONY: help dev dev-db stop smoke-backend smoke-compose migrate migrate-new migrate-check migrate-status \
+.PHONY: help dev dev-db dev-bi stop smoke-backend smoke-compose migrate migrate-new migrate-check migrate-status \
         seed seed-bi seed-bi-reset etl-all load-vifoodrec test test-infra test-readiness test-postgres \
         test-postgres-schema test-postgres-orders test-postgres-reviews test-postgres-preferences \
         test-postgres-tracking test-postgres-auth test-postgres-core test-postgres-all \
@@ -29,8 +29,12 @@ dev: ## Khởi động toàn bộ (DB + backend + frontend)
 dev-db: ## Chỉ khởi động PostgreSQL
 	docker compose up db -d
 
-stop: ## Dừng tất cả container
-	docker compose down
+dev-bi: ## Chạy cả ứng dụng và dashboard Superset
+	$(PYTHON) scripts/setup_docker.py
+	docker compose --profile bi up -d --build --wait --wait-timeout 240
+
+stop: ## Dừng các container Vị Việt, giữ volume PostgreSQL
+	docker compose --profile bi down
 
 smoke-backend: ## Chạy smoke test cho backend Docker image (IMAGE=tên_image)
 	$(BASH) scripts/smoke_backend_image.sh "$(IMAGE)"

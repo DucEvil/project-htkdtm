@@ -40,6 +40,7 @@ export function safeReturnTo(value: unknown, fallback: string): string {
       "/admin/ingredients",
       "/admin/dishes",
       "/onboarding/taste",
+      "/evaluation",
       "/checkout",
       "/orders",
     ].includes(path) &&

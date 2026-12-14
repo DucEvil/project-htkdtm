@@ -1,6 +1,8 @@
 import { apiClient } from "./client";
 import type { ReadOptions } from "./query";
 import type {
+  BlindRating,
+  EvaluationSheet,
   RecommendationRequest,
   RecommendationResponse,
 } from "../types/recommendation";
@@ -19,4 +21,26 @@ export function getRecommendations(
     body: JSON.stringify(payload),
     signal,
   });
+}
+
+export function startEvaluation(
+  point: Pick<RecommendationRequest, "latitude" | "longitude" | "radius_km">,
+): Promise<EvaluationSheet> {
+  return apiClient.request("/recommendations/evaluations/", {
+    method: "POST",
+    body: JSON.stringify(point),
+  });
+}
+
+export function submitEvaluation(
+  id: string,
+  ratings: BlindRating[],
+): Promise<void> {
+  return apiClient.request(
+    `/recommendations/evaluations/${encodeURIComponent(id)}/ratings`,
+    {
+      method: "POST",
+      body: JSON.stringify({ ratings }),
+    },
+  );
 }
