@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.etl.attribution import bulk_attribution_flags
+from app.etl.attribution import bulk_attributed_impressions
 from app.etl.fact_builders import ReconciliationResult, scalar
 from app.etl.sql_files import load_queries
 
@@ -25,15 +25,19 @@ class QualityCheck:
 
 
 def attribution_consistency(db: Session) -> QualityCheck:
-    """Python attribution rule and the SQL view flag must agree on every order line."""
-    flags = dict(db.execute(text("SELECT fact_id, is_rec_attributed FROM fact_order_item")).all())
-    expected_flags = bulk_attribution_flags(db)
-    mismatches = sum(
-        1 for item_id, expected in expected_flags.items() if bool(flags.get(item_id)) != expected
+    """Compare both the flag and the winning impression, once per order line."""
+    rows = db.execute(
+        text("SELECT fact_id, is_rec_attributed, attributed_impression_id FROM fact_order_item")
+    )
+    actual = {item: (flag, imp) for item, flag, imp in rows}
+    expected = bulk_attributed_impressions(db)
+    mismatches = len(actual.keys() ^ expected.keys()) + sum(
+        actual[item] != (int(expected[item] is not None), expected[item])
+        for item in actual.keys() & expected.keys()
     )
     return QualityCheck(
         name="attribution_consistency",
-        description="Quy thuộc Python (etl/attribution.py) khác cờ is_rec_attributed của view",
+        description="Dòng món thiếu hoặc sai cờ quy thuộc hay mã lượt hiển thị so với nguồn",
         severity="error",
         violations=mismatches,
     )

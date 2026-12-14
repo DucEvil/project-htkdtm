@@ -2,7 +2,7 @@
 
 Usage: ``python -m app.etl.run_etl [--include-simulated]`` (or ``make etl``).
 Exits 1 when a reconciliation pair differs or an error-level quality check has
-violations. The BI layer is made of views (revisions 003/004), so there is nothing
+violations. The BI layer is made of views (revisions 003–005), so there is nothing
 to load and the command is idempotent. KPIs exclude simulated data unless
 ``--include-simulated`` is given.
 """

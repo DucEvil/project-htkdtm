@@ -1,5 +1,12 @@
 # Tiến độ triển khai theo từng phần
 
+## Đối soát đơn hàng và KPI gợi ý (14/12/2026)
+
+- Revision `005` bổ sung mã lượt hiển thị cho từng dòng đơn. Nhấp hợp lệ cùng khách, phiên và món trong 30 phút được xếp theo thời điểm rồi theo UUID. Python đối chiếu cả cờ và mã với SQL, tối đa ba truy vấn cho phép kiểm tra này.
+- Tỷ lệ chuyển đổi chờ đủ 30 phút kể từ lần hiển thị hoặc nhấp cuối của phiên. Mặc định lọc tương tác mô phỏng. Trang quản trị hiển thị cả tỷ lệ hoàn tất trên các đơn đã kết thúc và tỷ lệ chung theo mục E.7. Xem [định nghĩa 9 KPI](../src/database/bi/README.md).
+- Kiểm thử theo phạm vi thay đổi đạt 213 ca backend và 7 ca giao diện. Sau khi siết điều kiện lọc lượt hiển thị, chạy lại 151 ca backend liên quan đều đạt. Kiểm tra kiểu, ESLint và Ruff trên mã đã sửa đều đạt. Đã thử nâng và hạ migration trên SQLite tạm, chạy đối soát cả hai chế độ dữ liệu trên SQLite cục bộ.
+- Đã kiểm tra sinh SQL PostgreSQL ngoại tuyến. Chưa chạy 9 ca migration trên PostgreSQL thật cho revision `005`. File PBIX vẫn là bản mẫu ngày 05/12. Xem [hướng dẫn cập nhật DAX](../src/database/powerbi/README.md) trước khi đối chiếu phiên bản mới.
+
 ## Sửa sau rà soát kiến trúc — đợt 2 (12/12/2026)
 
 - Nối tracking frontend cho customer qua provider dưới AuthProvider: session_start/end, impression, click, add_to_cart và feedback. Thẻ chỉ tính hiển thị khi đạt 50% trong khung nhìn và tab đang hiện; prefetch API không tự tính impression. Click/feedback bảo đảm impression xếp trước; UI chỉ xác nhận phản hồi sau biên nhận server. Danh sách cũ bị ẩn khi đổi tài khoản/vị trí.
@@ -46,7 +53,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.10.6 | Đánh giá món đã mua sau đơn hoàn tất | Có POST customer, 30 kiểm thử backend; ReviewForm ở F.12.7; API đọc theo đơn và công khai theo món thêm 17 kiểm thử, chưa có sửa/xóa |
 | F.10.7 | Hồ sơ khẩu vị năm câu hỏi | Có GET/PUT customer, 36 kiểm thử backend; PreferencePage ở F.12.1 |
 | F.10.8 | Tiếp nhận sự kiện tương tác | Có API batch, idempotency và kiểm tra impression; UI trang chủ/giỏ đã nối sáu sự kiện, queue retry theo tài khoản/phiên; xem đợt 2 và EVENT_CATALOG |
-| F.10.9 | Thống kê quán của vendor | Có `GET /vendor/stats` theo khoảng ngày giờ Việt Nam: đơn theo trạng thái, doanh thu completed, tỷ lệ hoàn tất, top món, đánh giá, chuỗi theo ngày; 17 kiểm thử backend; chưa có StatsPage frontend |
+| F.10.9 | Thống kê quán của vendor | Có `GET /vendor/stats` theo khoảng ngày giờ Việt Nam: đơn theo trạng thái, doanh thu completed, tỷ lệ hoàn tất, top món, đánh giá, chuỗi theo ngày; 17 kiểm thử backend; đã có StatsPage tại `/vendor/stats` |
 | F.11.1 | Kiểu dữ liệu và API client công khai frontend | Có tám hàm đọc quán/món/danh mục/tìm kiếm, SearchPage dùng API ở F.12.2 |
 | F.11.2 | API client nghiệp vụ khách hàng | Có bảy hàm khẩu vị/đơn COD/đánh giá, UI đã nối ở F.12.1 và F.12.5–F.12.7 |
 | F.11.3 | API client chủ quán | Có 15 hàm hồ sơ/thực đơn/xử lý đơn; hồ sơ và thực đơn đã nối UI F.12.8–F.12.9, đơn chưa có UI |
@@ -63,7 +70,7 @@ Các nhãn Phase 1.1–1.7 dưới đây là cách chia nhỏ **bước 5 của 
 | F.10 còn lại | Các nghiệp vụ khác | Tiếp tục tách từng module để commit |
 | Phase 2 | Nghiệp vụ giao dịch, vendor/admin và giao diện | Có backend nghiệp vụ, frontend API, UI customer, hồ sơ/thực đơn vendor; đơn vendor và admin chưa có UI |
 | Phase 3 | AI, tracking và dữ liệu | Đã có API/UI gợi ý và tracking; cần tiếp tục kiểm chứng tích hợp ETL/BI |
-| Phase 4 | ETL, BI, Power BI và đánh giá | Đã có Star Schema (revision `004`: 4 fact, 4 dimension, cờ quy thuộc 30 phút), ETL đối soát 6 chỉ tiêu, 13 kiểm tra chất lượng, 8 KPI, trang `/admin/data-quality`, `/admin/users`, `/vendor/stats`, tài liệu DAX/dashboard đầy đủ, benchmark, dữ liệu mẫu BI (`seed_bi_sample`, `is_simulated = TRUE`). Đã chạy trên PostgreSQL 16 (ETL PASS). Đã có `Vi_Viet_Dashboard.pbix` 4 trang, số liệu là dữ liệu mô phỏng |
+| Phase 4 | ETL, BI, Power BI và đánh giá | Revision `005` gồm 4 fact, 4 dimension, 6 cặp đối soát, 14 kiểm tra chất lượng và 9 KPI. Có `/admin/data-quality`, `/admin/users`, `/vendor/stats`. Báo cáo Power BI mẫu 4 trang dùng dữ liệu mô phỏng ở bản `004`, cần cập nhật công thức và kiểm chứng lại trên PostgreSQL. |
 | Phase 5 | Tích hợp, kiểm thử và bàn giao | Chưa thực hiện |
 
 Phần đã soạn trước cho các phase sau được lưu cục bộ trong `.runtime/pending-implementation/`, được `.gitignore` bỏ qua. Đây là bản nháp tham khảo, chưa phải thay đổi để commit ở lượt này; mỗi phần phải được kiểm tra lại khi đưa vào dự án.

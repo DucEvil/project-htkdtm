@@ -227,6 +227,8 @@ const report: DataQualityReport = {
   ],
   kpis: [
     { name: "rec_ctr", description: "CTR", value: 0.25 },
+    { name: "completion_rate", description: "Đơn đã kết thúc", value: 0.8 },
+    { name: "overall_completion_rate", description: "Tổng đơn", value: 0.6 },
     { name: "completed_revenue", description: "Doanh thu", value: 80000 },
     { name: "average_rating", description: "Điểm", value: null },
   ],
@@ -240,6 +242,10 @@ it("admin data quality shows failures with icon labels and KPIs", async () => {
   ).toBeTruthy();
   expect(screen.getByText(/1 cảnh báo/)).toBeTruthy();
   expect(screen.getByText("25%")).toBeTruthy();
+  expect(screen.getByText("Hoàn tất trong số đơn đã kết thúc")).toBeTruthy();
+  expect(screen.getByText("Tỷ lệ hoàn tất chung")).toBeTruthy();
+  expect(screen.getByText("80%")).toBeTruthy();
+  expect(screen.getByText("60%")).toBeTruthy();
   expect(screen.getByText("80.000 đ")).toBeTruthy();
   expect(screen.getByText("—")).toBeTruthy();
   const mismatch = screen.getByText("order_total_mismatch").closest("tr")!;

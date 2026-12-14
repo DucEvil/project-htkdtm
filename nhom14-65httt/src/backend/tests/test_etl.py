@@ -10,8 +10,9 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.etl import run_etl
 from app.etl.attribution import (
-    _has_qualifying_click,
+    _last_click_index,
     _normalize_utc,
+    bulk_attributed_impressions,
     bulk_attribution_flags,
     is_attributed,
 )
@@ -211,6 +212,54 @@ def test_python_attribution_matches_view_including_boundary(menu_api):
         assert next(c for c in run_quality_checks(db) if c.name == "attribution_consistency").passed
 
 
+def test_last_click_selects_one_impression_per_order_even_on_ties(menu_api):
+    _, engine = menu_api
+    sid = uuid4()
+    with Session(engine) as db:
+        a, b, c = [_recommendation(db, sid) for _ in range(3)]
+        _event(db, sid, EventType.CLICK, ORDER_AT - timedelta(minutes=12), a, 1)
+        _event(db, sid, EventType.CLICK, ORDER_AT - timedelta(minutes=5), b, 1)
+        _event(db, sid, EventType.CLICK, ORDER_AT - timedelta(minutes=5), c, 1)
+        _event(db, sid, EventType.CLICK, ORDER_AT + timedelta(seconds=1), a, 1)
+        _order(db, 1, sid, at=ORDER_AT - timedelta(minutes=10))
+        _order(db, 2, sid)
+        _order(db, 3, sid, status=OrderStatus.REJECTED)
+        db.commit()
+        tied = list(
+            db.scalars(
+                select(InteractionEvent).where(InteractionEvent.request_id.in_([b.id, c.id]))
+            )
+        )
+        winner = max(tied, key=lambda event: event.event_id).impression.id
+        expected = [a.impressions[0].id, winner, None]
+        ids = db.scalars(select(OrderItem.id).order_by(OrderItem.order_id)).all()
+        assert bulk_attributed_impressions(db) == dict(zip(ids, expected, strict=True))
+        assert (
+            db.scalars(
+                text("SELECT attributed_impression_id FROM fact_order_item ORDER BY order_id")
+            ).all()
+            == expected
+        )
+        assert attribution_consistency(db).passed
+
+
+@pytest.mark.parametrize("displayed", [False, True])
+def test_click_with_missing_or_late_display_cannot_claim_revenue(menu_api, displayed):
+    _, engine = menu_api
+    sid = uuid4()
+    with Session(engine) as db:
+        req = _recommendation(db, sid, displayed=displayed, at=ORDER_AT)
+        _event(db, sid, EventType.CLICK, ORDER_AT - timedelta(minutes=1), req, 1)
+        _order(db, 1, sid)
+        db.commit()
+        assert not is_attributed(db, db.get(Order, 1), 1)
+        assert db.scalar(text("SELECT attributed_impression_id FROM fact_order_item")) is None
+        assert db.scalar(text("SELECT was_clicked FROM fact_rec_impression")) == 0
+        checks = {c.name: c for c in run_quality_checks(db)}
+        assert checks["click_without_displayed_impression"].violations == 1
+        assert checks["attribution_consistency"].passed
+
+
 def test_attribution_requires_same_session(menu_api):
     _, engine = menu_api
     with Session(engine) as db:
@@ -278,9 +327,66 @@ def test_kpis(bi_db):
     assert kpis["rec_session_conversion"] == 0.5
     assert kpis["attributed_revenue_share"] == pytest.approx(80000 / 190000)
     assert kpis["completion_rate"] == pytest.approx(2 / 3)
+    assert kpis["overall_completion_rate"] == 1.0
     assert kpis["completed_revenue"] == 190000
     assert kpis["average_order_value"] == 95000
     assert kpis["average_rating"] == 4.0
+
+
+def test_conversion_waits_for_last_impression_or_click_even_after_order(menu_api):
+    _, engine = menu_api
+    now = datetime.now(UTC)
+    old = now - timedelta(hours=1)
+    with Session(engine) as db:
+        # One converted and one unconverted recent session, both still under observation.
+        for converted in (True, False):
+            sid = uuid4()
+            req = _recommendation(db, sid, at=old)
+            _event(db, sid, EventType.IMPRESSION, old if converted else now, req, 1)
+            if converted:
+                _event(db, sid, EventType.CLICK, now - timedelta(minutes=2), req, 1)
+                _order(db, 1, sid, at=now)
+        db.commit()
+        assert db.scalar(text("SELECT SUM(has_rec_impression) FROM fact_session")) == 2
+        assert db.scalar(text("SELECT SUM(is_observation_complete) FROM fact_session")) == 0
+        assert {k.name: k.value for k in compute_kpis(db)}["rec_session_conversion"] is None
+        mature = uuid4()
+        req = _recommendation(db, mature, at=old)
+        _event(db, mature, EventType.IMPRESSION, old, req, 1)
+        _event(db, mature, EventType.CLICK, old + timedelta(minutes=1), req, 1)
+        _order(db, 2, mature, at=old + timedelta(minutes=3))
+        db.commit()
+        assert {k.name: k.value for k in compute_kpis(db)}["rec_session_conversion"] == 1
+
+
+def test_completion_kpis_include_different_order_populations(bi_db):
+    with Session(bi_db) as db:
+        _order(db, 4, uuid4(), status=OrderStatus.PENDING)
+        _order(db, 5, uuid4(), status=OrderStatus.REJECTED)
+        db.commit()
+        kpis = {k.name: k.value for k in compute_kpis(db)}
+        assert kpis["overall_completion_rate"] == 2 / 4
+        assert kpis["completion_rate"] == 2 / 4
+        db.add(OrderStatusHistory(order_id=3, status=OrderStatus.CONFIRMED, actor_id=1))
+        db.commit()
+        kpis = {k.name: k.value for k in compute_kpis(db)}
+        assert kpis["overall_completion_rate"] == 2 / 5
+        assert kpis["completion_rate"] == 2 / 4
+
+
+def test_simulated_click_on_real_order_excluded_from_attributed_revenue(bi_db):
+    with Session(bi_db) as db:
+        db.execute(
+            text("UPDATE interaction_events SET is_simulated = TRUE WHERE event_type='click'")
+        )
+        db.commit()
+        default = {k.name: k.value for k in compute_kpis(db)}
+        all_data = {k.name: k.value for k in compute_kpis(db, include_simulated=True)}
+        assert default["attributed_revenue_share"] == 0
+        assert default["rec_ctr"] is None
+        assert all_data["rec_ctr"] == 1.0
+        assert default["completed_revenue"] == 190000
+        assert all_data["attributed_revenue_share"] == pytest.approx(80000 / 190000)
 
 
 def test_kpis_exclude_simulated_unless_asked(bi_db):
@@ -396,6 +502,7 @@ def test_bulk_attribution_time_window_boundaries(menu_api, click_offset, expecte
         bulk_flags = bulk_attribution_flags(db)
         assert scalar_flag is expected
         assert bulk_flags == {item.id: expected}
+        assert attribution_consistency(db).passed
 
 
 def test_bulk_attribution_matching_key_isolation(menu_api):
@@ -651,16 +758,14 @@ def test_normalize_utc_and_binary_search_precision():
 
     order_at = aware_utc
     # Exact 30m lower bound -> True; 1us outside -> False
-    assert _has_qualifying_click([order_at - timedelta(minutes=30)], order_at) is True
-    assert (
-        _has_qualifying_click([order_at - timedelta(minutes=30, microseconds=1)], order_at) is False
-    )
+    assert _last_click_index([order_at - timedelta(minutes=30)], order_at) == 0
+    assert _last_click_index([order_at - timedelta(minutes=30, microseconds=1)], order_at) is None
     # Exact upper bound -> True; 1us after -> False
-    assert _has_qualifying_click([order_at], order_at) is True
-    assert _has_qualifying_click([order_at + timedelta(microseconds=1)], order_at) is False
+    assert _last_click_index([order_at], order_at) == 0
+    assert _last_click_index([order_at + timedelta(microseconds=1)], order_at) is None
     # Future click must not hide earlier valid click
     clicks = sorted([order_at + timedelta(minutes=2), order_at - timedelta(minutes=5)])
-    assert _has_qualifying_click(clicks, order_at) is True
+    assert _last_click_index(clicks, order_at) == 0
 
 
 def test_attribution_consistency_detects_false_positive_and_false_negative_mismatches(bi_db):
@@ -680,6 +785,7 @@ def test_attribution_consistency_detects_false_positive_and_false_negative_misma
         items = db.scalars(select(OrderItem).order_by(OrderItem.id)).all()
         # In bi_db: item 0 (order 1, menu 1) is True; item 1 (order 1, menu 2) is False
         true_id, false_id = items[0].id, items[1].id
+        impression_id = bulk_attributed_impressions(db)[true_id]
 
         try:
             # 1. False positive only (BI says 1 where Python expects False)
@@ -688,7 +794,10 @@ def test_attribution_consistency_detects_false_positive_and_false_negative_misma
                 text(
                     "CREATE VIEW fact_order_item AS "
                     f"SELECT id AS fact_id, CASE WHEN id IN ({true_id}, {false_id}) "
-                    "THEN 1 ELSE 0 END AS is_rec_attributed FROM order_items"
+                    "THEN 1 ELSE 0 END AS is_rec_attributed, "
+                    f"CASE WHEN id = {true_id} THEN {impression_id} END "
+                    "AS attributed_impression_id "
+                    "FROM order_items"
                 )
             )
             db.commit()
@@ -700,7 +809,8 @@ def test_attribution_consistency_detects_false_positive_and_false_negative_misma
             db.execute(
                 text(
                     "CREATE VIEW fact_order_item AS "
-                    "SELECT id AS fact_id, 0 AS is_rec_attributed FROM order_items"
+                    "SELECT id AS fact_id, 0 AS is_rec_attributed, "
+                    "NULL AS attributed_impression_id FROM order_items"
                 )
             )
             db.commit()
@@ -713,26 +823,39 @@ def test_attribution_consistency_detects_false_positive_and_false_negative_misma
                 text(
                     "CREATE VIEW fact_order_item AS "
                     f"SELECT id AS fact_id, CASE WHEN id = {false_id} THEN 1 ELSE 0 END "
-                    "AS is_rec_attributed FROM order_items"
+                    "AS is_rec_attributed, NULL AS attributed_impression_id FROM order_items"
                 )
             )
             db.commit()
             both = attribution_consistency(db)
             assert both.violations == 2 and both.passed is False
 
-            # 4. Missing expected-True -> 1 violation; missing expected-False / extra row -> 0
+            # 4. Missing lines and spurious lines are all detected.
             db.execute(text("DROP VIEW fact_order_item"))
             db.execute(
                 text(
                     "CREATE VIEW fact_order_item AS "
-                    f"SELECT id AS fact_id, 0 AS is_rec_attributed FROM order_items "
+                    "SELECT id AS fact_id, 0 AS is_rec_attributed, "
+                    "NULL AS attributed_impression_id FROM order_items "
                     f"WHERE id <> {true_id} AND id <> {false_id} "
-                    "UNION ALL SELECT 999999 AS fact_id, 1 AS is_rec_attributed"
+                    "UNION ALL SELECT 999999 AS fact_id, 1 AS is_rec_attributed, NULL"
                 )
             )
             db.commit()
             missing_true = attribution_consistency(db)
-            assert missing_true.violations == 1 and missing_true.passed is False
+            assert missing_true.violations == 3 and missing_true.passed is False
+
+            # 5. The flag is correct but the attributed impression is wrong.
+            db.execute(text("DROP VIEW fact_order_item"))
+            db.execute(
+                text(
+                    "CREATE VIEW fact_order_item AS SELECT id AS fact_id, "
+                    f"CASE WHEN id = {true_id} THEN 1 ELSE 0 END AS is_rec_attributed, "
+                    f"CASE WHEN id = {true_id} THEN 999999 END AS attributed_impression_id "
+                    "FROM order_items"
+                )
+            )
+            assert attribution_consistency(db).violations == 1
         finally:
             db.execute(text("DROP VIEW IF EXISTS fact_order_item"))
             db.execute(text(original_sql))

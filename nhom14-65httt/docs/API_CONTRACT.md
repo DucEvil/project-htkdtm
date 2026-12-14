@@ -717,8 +717,9 @@ Chạy cùng các truy vấn với `python -m app.etl.run_etl`. Query tùy chọ
 
 - Khi các truy vấn chạy thành công, API luôn trả HTTP `200` với `Cache-Control: no-store` (kể cả khi `passed=false`).
 - `passed` = mọi cặp đối soát bằng nhau **và** không quy tắc mức `error` nào có vi phạm. Quy tắc mức `warning` không làm `passed` thành `false`.
-- `quality_checks` gồm 13 quy tắc SQL và quy tắc `attribution_consistency` (tính cờ quy thuộc kỳ vọng độc lập từ dữ liệu OLTP bằng bulk projection và tìm kiếm nhị phân `bisect_right` trong tối đa 3 câu `SELECT` với tập dữ liệu hợp lệ — 2 câu `SELECT` khi rỗng hoặc chỉ có đơn hủy/từ chối — rồi đối chiếu với `fact_order_item.is_rec_attributed`; số truy vấn này đo riêng cho `attribution_consistency`, không phải toàn bộ HTTP endpoint).
+- `quality_checks` gồm 13 quy tắc SQL và `attribution_consistency`. Phép kiểm tra này đối chiếu từng dòng đơn, cờ `is_rec_attributed` và mã `attributed_impression_id` với kết quả tìm lần nhấp hợp lệ gần nhất từ OLTP. Riêng phép đối chiếu dùng tối đa 3 câu `SELECT`, hoặc 2 câu khi không có dòng đơn hợp lệ.
 - KPI loại dữ liệu mô phỏng, trừ khi `include_simulated=true`. `value` là `null` khi mẫu số bằng 0. Đối soát và quy tắc chất lượng luôn chạy trên toàn bộ dữ liệu.
+- Trong 9 KPI, `completion_rate` dùng mẫu số là các đơn đã kết thúc như `/vendor/stats`. `overall_completion_rate` tính trên tổng số đơn sau khi loại đơn hủy trước xác nhận. `rec_session_conversion` chỉ tính phiên đã qua 30 phút từ lần hiển thị hoặc nhấp cuối. Xem [quy tắc BI](../src/database/bi/README.md).
 - Nếu thiếu một trong các BI fact views bắt buộc (`fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`) hoặc kết nối CSDL không khả dụng theo tập mã lỗi nhận diện được (SQLSTATE nhóm `08`, `57P01`–`57P03`, `42P01` cho BI view, hoặc connection invalidated), service rollback giao dịch và trả HTTP `503` kèm `Cache-Control: no-store`, không trả báo cáo một phần hay chi tiết lỗi SQL thô:
 
 ```json

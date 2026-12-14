@@ -65,7 +65,7 @@ EXPECTED_OLTP_TABLES = frozenset(
         "interaction_events",
     }
 )
-EXPECTED_HEAD_REVISION = "004"
+EXPECTED_HEAD_REVISION = "005"
 EXPECTED_REVISION_003_VIEWS = frozenset(
     {
         "fact_order_item",
@@ -137,6 +137,9 @@ EXPECTED_BI_VIEW_REQUIRED_COLUMNS: dict[str, frozenset[str]] = {
             "is_valid_order",
             "is_completed",
             "is_rec_attributed",
+            "attributed_impression_id",
+            "is_attribution_simulated",
+            "is_completion_eligible",
             "is_simulated",
         }
     ),
@@ -163,6 +166,7 @@ EXPECTED_BI_VIEW_REQUIRED_COLUMNS: dict[str, frozenset[str]] = {
             "has_add_to_cart",
             "has_valid_order",
             "has_attributed_order",
+            "is_observation_complete",
             "order_count",
             "is_simulated",
         }
@@ -564,7 +568,7 @@ def test_downgrade_base_and_reupgrade_round_trip_on_postgresql(
     with Session(postgres_migrated_db.engine) as session:
         _insert_representative_records(session)
 
-    # Step 1: Downgrade 004 -> 003 removes the 5 Star Schema views and restores the 3 views of 003.
+    # Step 1: Downgrade 005 -> 003 restores the three original views.
     run_alembic_on_postgres_test_db(
         postgres_migrated_db,
         lambda cfg: command.downgrade(cfg, "003"),

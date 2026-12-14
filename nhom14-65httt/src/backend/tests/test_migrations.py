@@ -146,7 +146,7 @@ def test_upgrade_creates_all_fifteen_tables_and_revision(migrated_db):
     with engine.connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "004"
+            == "005"
         )
     assert set(inspect(engine).get_view_names()) == {
         "fact_order_item",
@@ -158,6 +158,22 @@ def test_upgrade_creates_all_fifteen_tables_and_revision(migrated_db):
         "dim_restaurant",
         "dim_dish",
     }
+
+
+def test_last_click_views_round_trip_preserves_orders(migrated_db):
+    cfg, engine = migrated_db
+    with Session(engine) as db:
+        populate(db)
+    command.downgrade(cfg, "004")
+    with engine.connect() as conn:
+        row = conn.execute(text("SELECT * FROM fact_order_item")).mappings().one()
+        assert row["order_id"] == 1 and "attributed_impression_id" not in row
+        assert conn.scalar(text("SELECT order_count FROM fact_session")) == 1
+    command.upgrade(cfg, "head")
+    with engine.connect() as conn:
+        row = conn.execute(text("SELECT * FROM fact_order_item")).mappings().one()
+        assert row["order_id"] == 1 and row["attributed_impression_id"] is None
+        assert conn.scalar(text("SELECT order_count FROM fact_session")) == 1
 
 
 def test_migrated_keys_indexes_and_checks_match_models(migrated_db):

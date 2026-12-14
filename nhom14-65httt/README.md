@@ -14,7 +14,7 @@ Thông tin thành viên được ghi tại [danhsachnhom.md](danhsachnhom.md). C
 
 Phần đơn hàng đã có API COD, snapshot giá, chống gửi lặp và chuyển trạng thái/lịch sử cùng transaction (F.10.4–F.10.5). Customer có thể gửi đánh giá món trong đơn completed qua API F.10.6; giao diện đơn customer đã có ở F.12.6, ReviewForm đã nối ở F.12.7 cho đơn completed. Xem [README backend](src/backend/README.md#api-đơn-cod-và-idempotency).
 
-Customer có thể lưu năm câu trả lời khẩu vị qua API F.10.7 và màn hình `/onboarding/taste` ở F.12.1; mở từ tài khoản, bỏ qua không tạo hồ sơ. Trang chủ đã gọi API `/api/v1/recommendations/` và nối tracking cho hiển thị thực tế, nhấp, thêm giỏ, phản hồi và phiên. Queue tách theo tài khoản/phiên, giữ UUID khi retry; backend chỉ tính hiển thị khi nhận `impression`. Xem [danh mục sự kiện](docs/EVENT_CATALOG.md). Quy thuộc ETL/BI và đánh giá người dùng còn cần hoàn thiện.
+Customer có thể lưu năm câu trả lời khẩu vị qua API F.10.7 và màn hình `/onboarding/taste` ở F.12.1; mở từ tài khoản, bỏ qua không tạo hồ sơ. Trang chủ đã gọi API `/api/v1/recommendations/` và nối tracking cho hiển thị thực tế, nhấp, thêm giỏ, phản hồi và phiên. Queue tách theo tài khoản/phiên, giữ UUID khi retry; backend chỉ tính hiển thị khi nhận `impression`. Xem [danh mục sự kiện](docs/EVENT_CATALOG.md). Báo cáo BI đối chiếu từng dòng đơn với lượt hiển thị dẫn đến lần nhấp cuối. Đánh giá người dùng còn cần hoàn thiện.
 
 Frontend F.11.1 đã có types và tám hàm gọi API đọc quán, món, danh mục, tìm kiếm. F.12.2 có `/search`; F.12.3 có trang quán/thực đơn `/restaurants/:id` và chi tiết món `/menu-items/:id`. F.12.4 có giỏ một quán `/cart`; F.12.5 có `/checkout` customer tạo đơn COD, xác nhận giá/địa chỉ/tọa độ và retry cùng key khi mất phản hồi. F.12.6 thêm lịch sử/chi tiết và hủy đơn customer tại /orders, /orders/:id. F.12.7 bổ sung đánh giá món đã mua trong đơn completed; bản đồ/geocoding chưa tích hợp. Xem [README frontend](src/frontend/README.md#checkout-cod--f125).
 
@@ -55,11 +55,11 @@ ViFoodRec là nguồn chính cho đặc trưng món ăn. Dữ liệu quán, th�
 
 | Thành phần | Công nghệ dự kiến | Tình trạng |
 | :--- | :--- | :--- |
-| Giao diện web | React/Vite/TypeScript | Có đăng ký/đăng nhập, quản lý phiên, refresh, thông tin tài khoản và guard vai trò; chưa có trang giao dịch |
-| API nghiệp vụ và dịch vụ gợi ý | FastAPI/Python | Có auth, hồ sơ/duyệt quán, thực đơn vendor, catalog admin, tìm món/quán theo chữ và khoảng cách, đơn COD, khẩu vị, tracking và API gợi ý; ETL/KPI chưa có |
-| Cơ sở dữ liệu | PostgreSQL | Có migration 001 tạo 15 bảng OLTP; đã thử SQLite và sinh SQL PostgreSQL, chưa chạy PostgreSQL thực tế |
-| Xử lý đặc trưng và gợi ý | scikit-learn | Chưa triển khai |
-| Báo cáo phân tích | Power BI | Chưa triển khai |
+| Giao diện web | React/Vite/TypeScript | Có tìm món, đặt đơn, đánh giá, quản lý quán và báo cáo quản trị |
+| API nghiệp vụ và dịch vụ gợi ý | FastAPI/Python | Có auth, hồ sơ/duyệt quán, thực đơn vendor, catalog admin, tìm món/quán theo chữ và khoảng cách, đơn COD, khẩu vị, tracking và API gợi ý, ETL đối soát và 9 KPI |
+| Cơ sở dữ liệu | PostgreSQL và SQLite | Alembic `005` gồm 15 bảng nghiệp vụ và 8 view BI. Đã thử bản `005` trên SQLite |
+| Xử lý đặc trưng và gợi ý | scikit-learn | Có dịch vụ xếp hạng và giải thích gợi ý trong `app/ai/` |
+| Báo cáo phân tích | Power BI | Có [báo cáo mẫu và hướng dẫn cập nhật DAX](src/database/powerbi/README.md) cho revision `005` |
 
 Yêu cầu Python >=3.11; Node.js 20.19+, 22.12+ hoặc 24+ theo `engines` frontend. Frontend có `package-lock.json`; phụ thuộc backend nằm trong `src/backend/requirements*.txt`.
 
@@ -77,7 +77,7 @@ Yêu cầu Python >=3.11; Node.js 20.19+, 22.12+ hoặc 24+ theo `engines` front
 | [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | Hợp đồng API auth và nghiệp vụ, gồm tracking; JWT, mã lỗi và giới hạn refresh |
 | [src/backend/README.md](src/backend/README.md) | Phạm vi backend dự kiến |
 | [src/frontend/README.md](src/frontend/README.md) | Phạm vi frontend dự kiến |
-| [src/database/README.md](src/database/README.md) | Phạm vi dữ liệu giao dịch và BI dự kiến |
+| [src/database/README.md](src/database/README.md) | Phạm vi dữ liệu giao dịch và BI |
 
 ## Lấy tài liệu và chạy dự án
 
