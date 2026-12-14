@@ -46,16 +46,17 @@ def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     return 2 * EARTH_RADIUS_KM * atan2(sqrt(a), sqrt(1 - a))
 
 
-def _area_filters(params: SearchParams):
-    angular = params.radius / EARTH_RADIUS_KM
+def area_filters(lat: float, lng: float, radius_km: float):
+    """Tạo điều kiện lọc hộp tọa độ SQL theo bán kính km, xử lý cực/kinh tuyến 180°."""
+    angular = radius_km / EARTH_RADIUS_KM
     # Nới hộp vài phần tỷ độ để sai số lượng giác không loại nhầm điểm sát biên.
     delta_lat = degrees(angular) + 1e-9
-    lower_lat, upper_lat = max(-90, params.lat - delta_lat), min(90, params.lat + delta_lat)
+    lower_lat, upper_lat = max(-90, lat - delta_lat), min(90, lat + delta_lat)
     filters = [Restaurant.latitude.between(lower_lat, upper_lat)]
     if lower_lat <= -90 or upper_lat >= 90:
         return filters
-    delta_lng = degrees(asin(min(1, sin(angular) / cos(radians(params.lat))))) + 1e-9
-    lower_lng, upper_lng = params.lng - delta_lng, params.lng + delta_lng
+    delta_lng = degrees(asin(min(1, sin(angular) / cos(radians(lat))))) + 1e-9
+    lower_lng, upper_lng = lng - delta_lng, lng + delta_lng
     if lower_lng < -180:
         filters.append(
             or_(Restaurant.longitude >= lower_lng + 360, Restaurant.longitude <= upper_lng)
@@ -67,6 +68,10 @@ def _area_filters(params: SearchParams):
     else:
         filters.append(Restaurant.longitude.between(lower_lng, upper_lng))
     return filters
+
+
+def _area_filters(params: SearchParams):
+    return area_filters(params.lat, params.lng, params.radius)
 
 
 def _distance(restaurant: Restaurant, params: SearchParams) -> float | None:
