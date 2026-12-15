@@ -19,6 +19,12 @@ export interface RegisterRequest extends LoginRequest {
   role: "customer" | "vendor";
 }
 
+export interface ProfileUpdate {
+  full_name?: string;
+  email?: string;
+  current_password?: string;
+}
+
 export interface SessionTokens {
   access_token: string;
   refresh_token: string;

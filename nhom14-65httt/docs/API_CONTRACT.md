@@ -8,7 +8,7 @@ F.11.2 bổ sung bảy hàm API frontend khẩu vị, đơn COD và đánh giá 
 
 F.11.3 bổ sung 15 hàm API frontend cho hồ sơ quán, thực đơn và xử lý đơn vendor; xem [API chủ quán frontend](../src/frontend/README.md#api-chủ-quán-đã-chuẩn-bị--f113). Quán được backend xác định từ membership; DELETE món chỉ ngừng bán và trả 204. F.12.8–F.12.9 có giao diện hồ sơ/thực đơn vendor; xử lý đơn vendor chưa có UI.
 
-F.11.4 bổ sung 11 hàm API frontend admin cho duyệt/tạm ngừng quán và CRUD món chuẩn/nguyên liệu; xem [API quản trị frontend](../src/frontend/README.md#api-quản-trị-đã-chuẩn-bị--f114). Các hàm yêu cầu phiên đăng nhập, backend kiểm tra role admin; danh sách quán hỗ trợ bộ lọc status. Chưa có giao diện quản trị.
+Giao diện quản trị có duyệt và tạm ngừng quán, quản lý danh mục, tài khoản và kiểm tra chất lượng dữ liệu. Backend kiểm tra quyền quản trị cho các API này.
 
 ## Quy ước chung
 
@@ -135,6 +135,20 @@ Yêu cầu access token hợp lệ. Thành công **200** trả UserOut giống r
 
 Không tin vai trò nằm trong token: `get_current_user()` đọc lại `User` từ DB với `populate_existing=True` để làm mới trạng thái ORM trong session hiện tại. Thay đổi `User.role` hoặc xóa tài khoản đã commit (và nhìn thấy được trong mức cô lập transaction hiện tại) có hiệu lực ở lần gọi tiếp theo mà không phải chờ token hết hạn. Lưu ý: `populate_existing=True` xử lý làm mới ORM identity map trong session, không vượt qua snapshot của transaction isolation, không loại bỏ hoàn toàn race condition check-then-use, và hiện chưa áp dụng cho `require_vendor_owner()` hay `login()`. Model User hiện chưa có trạng thái khóa tài khoản.
 
+## Hồ sơ cá nhân · `GET /users/me` và `PATCH /users/me`
+
+Cả ba vai trò đều dùng access token của chính mình. GET trả cùng `UserOut` với `GET /auth/me`. PATCH chỉ nhận các trường cần thay đổi. Hai API trả **200** kèm `Cache-Control: no-store` và hồ sơ hiện tại khi thành công.
+
+| Trường | Quy tắc |
+|---|---|
+| `full_name` | Họ tên từ 1 đến 120 ký tự sau khi bỏ khoảng trắng hai đầu |
+| `email` | Email đăng nhập được chuẩn hóa như khi đăng ký, tối đa 254 ký tự và duy nhất |
+| `current_password` | Bắt buộc khi đổi email, tối đa 128 ký tự. Chỉ dùng để kiểm tra mật khẩu hiện tại |
+
+Phải gửi ít nhất một trong hai trường `full_name` và `email`. Chỉ đổi tên có thể gửi `{"full_name":"Lê Thu Hà"}`. Đổi email thành công thì lần đăng nhập sau dùng email mới. Hệ thống chưa xác minh quyền sở hữu hộp thư mới.
+
+Nếu mật khẩu sai hoặc thiếu khi đổi email, API trả **403** `INVALID_PASSWORD`. Email trùng trả **409** `EMAIL_EXISTS`. Dữ liệu sai, trường hồ sơ có giá trị null hoặc tự gửi `id`, `role`, `is_simulated` trả **422**. Khi đổi đồng thời họ tên và email, cả hai thay đổi được lưu cùng giao dịch.
+
 ## JWT và cấu hình
 
 | Biến | Mặc định | Quy tắc |
@@ -162,7 +176,7 @@ Khi SECRET_KEY chưa cấu hình hợp lệ, thao tác cần ký/kiểm tra toke
 | `require_role(*roles)` | User có một trong các vai trò cho phép | Trả User, lỗi 403 khi không đủ quyền |
 | `require_vendor_owner` | Vai trò vendor và membership trùng `restaurant_id` trên route | Trả ID quán, lỗi 403 nếu sai vai trò/chưa có membership/khác quán |
 
-Admin không tự vượt qua guard sở hữu của vendor; router admin dùng guard riêng. Các API hồ sơ, thực đơn và đơn hàng đã áp dụng guard thật; API quản lý tài khoản admin chưa triển khai.
+Admin không tự vượt qua guard sở hữu của vendor. Router admin kiểm tra quyền riêng cho danh sách tài khoản và thao tác đổi vai trò.
 
 ## Phạm vi kiểm chứng
 
@@ -718,9 +732,10 @@ Frontend: trang `/vendor/stats` (tab 7/30/90 ngày, chọn khoảng ngày tùy �
 | Method | Path | Quyền | Mục đích |
 |---|---|---|---|
 | GET | `/admin/users` | admin | Trang danh sách tài khoản, có lọc theo vai trò và tìm kiếm |
+| PATCH | `/admin/users/{user_id}/role` | admin | Đổi vai trò của một tài khoản khác |
 | GET | `/admin/data-quality` | admin | Đối soát OLTP ↔ view BI, kiểm tra chất lượng dữ liệu, KPI |
 
-Hai endpoint chỉ đọc. Vai trò admin được đọc lại từ DB như các API admin khác; customer/vendor trả 403, thiếu token trả 401. Response có `Cache-Control: no-store`.
+Backend đọc lại vai trò từ cơ sở dữ liệu. Tài khoản customer/vendor nhận 403, thiếu token nhận 401. Các phản hồi thành công có `Cache-Control: no-store`.
 
 ### `GET /admin/users`
 
@@ -736,7 +751,24 @@ Query: `offset` (≥ 0, mặc định 0), `limit` (1–100, mặc định 20), `
 }
 ```
 
-`role_counts` đếm toàn hệ thống, không phụ thuộc bộ lọc. Response không bao giờ có mật khẩu băm. Chưa có API khóa tài khoản hay đổi vai trò.
+`role_counts` đếm toàn hệ thống, không phụ thuộc bộ lọc. Response không bao giờ có mật khẩu băm. Chưa có API khóa tài khoản.
+
+### `PATCH /admin/users/{user_id}/role`
+
+```json
+{"role": "vendor", "expected_role": "customer"}
+```
+
+`role` bắt buộc, nhận `customer`, `vendor` hoặc `admin`. Giao diện gửi thêm `expected_role` để tránh ghi đè thay đổi của quản trị viên khác. Thành công trả **200** và `UserOut`. Phân quyền máy chủ thay đổi từ yêu cầu tiếp theo. Người dùng đang mở trang có thể tải lại để cập nhật điều hướng. Chuyển sang chủ quán không tự tạo quán hoặc liên kết quán.
+
+| HTTP | Mã | Nguyên nhân |
+|---|---|---|
+| 404 | `NOT_FOUND` | Tài khoản không còn tồn tại |
+| 409 | `SELF_ROLE_CHANGE` | Quản trị viên tự đổi quyền |
+| 409 | `ROLE_CHANGED` | Vai trò đã thay đổi trong lúc thao tác |
+| 409 | `USER_HAS_RESTAURANT` | Tài khoản còn liên kết quản lý quán |
+| 409 | `USER_HAS_ACTIVE_ORDER` | Đơn của tài khoản đang chờ xác nhận, đã xác nhận, đang chuẩn bị hoặc đang giao |
+| 422 | `VALIDATION_ERROR` | ID, vai trò hoặc trường gửi lên không hợp lệ |
 
 ### `GET /admin/data-quality`
 

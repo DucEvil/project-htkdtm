@@ -1,6 +1,7 @@
 import { apiClient } from "./client";
 import { queryString, type ReadOptions } from "./query";
 import type { AdminRestaurantQuery } from "../types/admin";
+import type { User, UserRole } from "../types/auth";
 import type {
   AdminUserPage,
   AdminUserQuery,
@@ -116,6 +117,17 @@ export function listAdminUsers(
     `/admin/users${queryString({ offset, limit, role, q })}`,
     { signal },
   );
+}
+
+export function updateAdminUserRole(
+  id: number,
+  role: UserRole,
+  expectedRole: UserRole,
+): Promise<User> {
+  return apiClient.request(`/admin/users/${id}/role`, {
+    method: "PATCH",
+    body: JSON.stringify({ role, expected_role: expectedRole }),
+  });
 }
 
 /** Cùng đối soát, kiểm tra chất lượng và KPI như `python -m app.etl.run_etl`. */

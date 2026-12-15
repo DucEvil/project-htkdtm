@@ -16,6 +16,7 @@ from app.restaurants.router import router as restaurants_router
 from app.reviews.router import router as reviews_router
 from app.search.router import router as search_router
 from app.tracking.router import router as tracking_router
+from app.users.router import router as users_router
 from app.vendor.router import router as vendor_router
 
 app = FastAPI(
@@ -26,6 +27,7 @@ app = FastAPI(
 
 setup_middleware(app)
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(users_router, prefix="/api/v1")
 app.include_router(restaurants_router, prefix="/api/v1")
 app.include_router(vendor_router, prefix="/api/v1")
 app.include_router(admin_router, prefix="/api/v1")

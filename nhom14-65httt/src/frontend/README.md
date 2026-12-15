@@ -333,7 +333,7 @@ Bộ local theo khảo sát dùng tên quán/địa chỉ từ nguồn công kha
 | `/` | Trang giới thiệu, liên kết đăng ký/đăng nhập hoặc tài khoản |
 | `/register` | Đăng ký customer/vendor, xác nhận mật khẩu, chuyển về đăng nhập khi thành công |
 | `/login` | Đăng nhập bằng email/mật khẩu, hiển thị lỗi và chuyển đến trang theo vai trò |
-| `/account` | Thông tin tài khoản đã đăng nhập |
+| `/account` | Xem và sửa họ tên, email. Khi đổi email cần xác nhận mật khẩu hiện tại |
 | `/onboarding/taste` | Customer đọc/lưu năm câu khẩu vị, đồng ý lưu hoặc bỏ qua về tài khoản |
 | `/search` | Công khai: chọn vị trí, tìm món/quán theo từ khóa và khoảng cách, phân trang |
 | `/restaurants/:id` | Công khai: hồ sơ quán, giờ phục vụ, thực đơn phân trang và liên kết chi tiết món |
@@ -341,7 +341,8 @@ Bộ local theo khảo sát dùng tên quán/địa chỉ từ nguồn công kha
 | `/cart` | Giỏ hàng một quán: đổi số lượng, xóa món, tạm tính và chuyển checkout |
 | `/checkout` | Customer: địa chỉ/tọa độ, gửi đơn COD, retry chống trùng và ghi nhận kết quả máy chủ |
 | `/orders`, `/orders/:id` | Customer: danh sách phân trang, snapshot, tiến trình cập nhật và hủy pending có xác nhận |
-| `/vendor`, `/admin` | Thông tin tài khoản có guard vai trò tương ứng; chưa có dashboard nghiệp vụ |
+| `/vendor`, `/admin` | Chỉnh sửa thông tin cá nhân và mở bảng tổng quan theo vai trò |
+| `/admin/users` | Tìm, lọc và xác nhận đổi vai trò tài khoản khác. Giữ vai trò khi còn quản lý quán hoặc có đơn đang xử lý |
 | `/vendor/profile` | Vendor: tạo/xem/sửa hồ sơ, trạng thái duyệt, giờ/phạm vi giao và bật/tắt nhận đơn |
 | `/vendor/menu` | Vendor: thực đơn phân trang, gồm món ngừng bán, xác nhận ngừng bán và liên kết sửa |
 | `/vendor/menu/new`, `/vendor/menu/:id/edit` | Vendor: tạo/sửa món, chọn món chuẩn và nguyên liệu thực tế, trạng thái bán/xác nhận |

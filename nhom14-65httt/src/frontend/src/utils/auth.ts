@@ -37,6 +37,8 @@ export function safeReturnTo(value: unknown, fallback: string): string {
       "/admin",
       "/admin/restaurants",
       "/admin/dashboard",
+      "/admin/users",
+      "/admin/data-quality",
       "/admin/ingredients",
       "/admin/dishes",
       "/onboarding/taste",

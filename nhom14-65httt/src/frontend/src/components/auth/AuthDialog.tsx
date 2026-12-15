@@ -70,9 +70,13 @@ export default function AuthDialog({
             truy cập tài khoản của người khác.
           </p>
           <p>
-            Tài khoản chủ quán cần được liên kết với quán trước khi sử dụng chức
-            năng quản lý. Hiện bản thử nghiệm cung cấp chức năng tài khoản; các
-            tính năng giao dịch sẽ được giới thiệu riêng khi sẵn sàng.
+            Khi đặt món, hãy kiểm tra món ăn, tổng tiền và địa chỉ giao hàng
+            trước khi xác nhận. Bạn thanh toán khi nhận hàng và có thể hủy đơn
+            trong lúc chờ quán xác nhận.
+          </p>
+          <p>
+            Chủ quán cần tạo hồ sơ, chờ quản trị viên duyệt và bật nhận đơn. Các
+            quán và món có nhãn mô phỏng chỉ dùng để thử nghiệm.
           </p>
         </>
       ) : (
@@ -81,6 +85,12 @@ export default function AuthDialog({
             Vị Việt lưu họ tên, email, mật khẩu đã băm, vai trò và thời điểm tạo
             để cung cấp chức năng tài khoản. Mật khẩu không được lưu dưới dạng
             văn bản rõ.
+          </p>
+          <p>
+            Vị Việt dùng thông tin khẩu vị và vị trí bạn cung cấp để gợi ý món.
+            Địa chỉ giao hàng được lưu cùng đơn để quán xử lý. Khi bạn chọn phân
+            tích bằng Gemini, ảnh nguyên liệu hoặc yêu cầu bạn nhập được gửi đến
+            Google để xử lý.
           </p>
           <p>
             Khi bật “Ghi nhớ đăng nhập”, token được lưu trong trình duyệt để

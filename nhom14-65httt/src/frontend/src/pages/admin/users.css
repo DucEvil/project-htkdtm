@@ -1,0 +1,112 @@
+.admin-users-table td {
+  vertical-align: middle;
+}
+.admin-users-table td:first-child {
+  width: 32%;
+  max-width: 320px;
+}
+.admin-users-table td:last-child {
+  width: 180px;
+}
+.admin-users-table .button {
+  white-space: nowrap;
+  padding-inline: 14px;
+}
+.admin-user-email,
+.admin-users-table small,
+.admin-user-linked,
+.admin-user-summary span {
+  color: var(--vv-muted);
+  font-size: 13px;
+  display: block;
+  overflow-wrap: anywhere;
+}
+.admin-user-summary {
+  background: var(--vv-page);
+  padding: 16px;
+  border-radius: 14px;
+}
+.admin-user-summary p {
+  margin-top: 12px;
+}
+.admin-users .insights-filters label {
+  margin: 0;
+}
+.admin-users .insights-filters label:nth-child(2) {
+  flex: 1 1 260px;
+}
+@media (max-width: 850px) {
+  .admin-users {
+    padding: 0 16px;
+  }
+  .admin-users .insights-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .admin-users .insights-tile {
+    padding: 12px 8px;
+  }
+  .admin-users .insights-tile h2 {
+    font-size: 12px;
+  }
+  .admin-users .insights-value {
+    font-size: 24px;
+  }
+  .admin-users .insights-filters {
+    gap: 12px;
+  }
+  .admin-users .insights-filters > * {
+    flex: 1 1 auto;
+  }
+  .admin-users-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .admin-users-table,
+  .admin-users-table tbody,
+  .admin-users-table tr {
+    display: block;
+  }
+  .admin-users-table tr {
+    padding-block: 14px;
+    border-bottom: 1px solid var(--vv-line);
+  }
+  .vv-page .admin-users-table tbody tr:hover {
+    background: transparent;
+  }
+  .admin-users-table td,
+  .admin-users-table td:first-child,
+  .admin-users-table td:last-child {
+    display: block;
+    width: 100%;
+    max-width: none;
+    border: 0;
+    padding: 4px;
+  }
+  .admin-users-table td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: right;
+  }
+  .admin-users-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--vv-muted);
+    white-space: nowrap;
+  }
+  .admin-users-table .button {
+    width: 100%;
+    margin-top: 6px;
+  }
+  .admin-users .insights-pagination {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .admin-users .insights-pagination button {
+    padding: 8px;
+    white-space: nowrap;
+  }
+}
