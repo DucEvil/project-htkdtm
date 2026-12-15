@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   RefreshCw,
   SlidersHorizontal,
@@ -25,6 +27,7 @@ import type {
   RecommendedItem,
 } from "../../types/recommendation";
 import { useStorefrontUi } from "./storefrontState";
+import { useRecommendationScroll } from "./useRecommendationScroll";
 
 export interface RecommendationSectionProps {
   onSelectRestaurantId: (restaurantId: number) => void;
@@ -56,6 +59,9 @@ export default function RecommendationSection({
   const longitude = location?.longitude ?? null;
   const scope = `${user?.id}:${latitude}:${longitude}`;
   const data = state.scope === scope ? state.data : null;
+  const { first, last, goTo, rowProps } = useRecommendationScroll(
+    data?.request_id,
+  );
   const shouldFetch =
     isCustomer && visible && latitude !== null && longitude !== null;
 
@@ -100,7 +106,7 @@ export default function RecommendationSection({
       aria-labelledby="vv-rec-heading"
       className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
             <Sparkles className="h-3.5 w-3.5" aria-hidden />
@@ -136,13 +142,48 @@ export default function RecommendationSection({
           </Link>
         )}
         {isCustomer && location && data && (
-          <button
-            type="button"
-            onClick={reload}
-            className="min-h-12 rounded-full border border-gray-300 px-4 text-xs font-semibold text-navy hover:bg-brand-soft"
-          >
-            Tải lại gợi ý
-          </button>
+          <div className="flex w-full items-center justify-between gap-3 lg:w-auto">
+            <button
+              type="button"
+              onClick={reload}
+              className="min-h-12 rounded-full border border-gray-300 px-4 text-xs font-semibold text-navy hover:bg-brand-soft"
+            >
+              Tải lại gợi ý
+            </button>
+            {last > 0 && (
+              <div className="flex items-center gap-2">
+                <span
+                  aria-live="polite"
+                  className="text-xs font-semibold tabular-nums text-navy"
+                >
+                  {first + 1}
+                  {last + 1 < data.items.length &&
+                    `–${first + data.items.length - last}`}{" "}
+                  / {data.items.length}
+                </span>
+                <button
+                  type="button"
+                  aria-controls="vv-rec-list"
+                  aria-label="Xem gợi ý trước"
+                  disabled={first === 0}
+                  onClick={() => goTo(first - 1)}
+                  className="vv-rec-arrow"
+                >
+                  <ChevronLeft size={21} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  aria-controls="vv-rec-list"
+                  aria-label="Xem gợi ý tiếp theo"
+                  disabled={first === last}
+                  onClick={() => goTo(first + 1)}
+                  className="vv-rec-arrow"
+                >
+                  <ChevronRight size={21} aria-hidden />
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -206,14 +247,14 @@ export default function RecommendationSection({
       {/* Trạng thái 3: Đang tải */}
       {isCustomer && location && state.loading && (
         <div
-          className="mt-4 flex gap-4 overflow-x-auto pb-2"
+          className="vv-rec-row mt-4 overflow-hidden"
           aria-busy="true"
           aria-label="Đang tải gợi ý món ăn"
         >
-          {[1, 2, 3, 4].map((slot) => (
+          {[1, 2, 3].map((slot) => (
             <div
               key={slot}
-              className="h-48 w-72 shrink-0 animate-pulse rounded-xl border border-gray-200 bg-white p-4"
+              className="h-48 animate-pulse rounded-xl border border-gray-200 bg-white p-4"
             >
               <div className="h-5 w-16 rounded-full bg-gray-200" />
               <div className="mt-3 h-5 w-4/5 rounded bg-gray-200" />
@@ -276,7 +317,18 @@ export default function RecommendationSection({
               </p>
             </div>
           ) : (
-            <div className="vv-no-scrollbar flex gap-4 overflow-x-auto pb-2">
+            <div
+              key={data.request_id}
+              {...rowProps}
+              id="vv-rec-list"
+              role="group"
+              aria-label="Danh sách món gợi ý"
+              tabIndex={last > 0 ? 0 : undefined}
+              onDragStart={(event) => {
+                if (last > 0) event.preventDefault();
+              }}
+              className="vv-rec-row vv-no-scrollbar overflow-x-auto overscroll-x-contain rounded-xl"
+            >
               {data.items.map((item) => (
                 <RecommendationCard
                   key={`${data.request_id}-${item.menu_item_id}`}
@@ -310,7 +362,7 @@ function RecommendationCard({
     <article
       ref={ref}
       data-recommendation-id={item.menu_item_id}
-      className="flex w-72 shrink-0 flex-col justify-between rounded-xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md sm:w-80"
+      className="flex min-w-0 snap-start flex-col justify-between rounded-xl border border-gray-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-brand hover:shadow-md"
     >
       <div>
         <div className="flex items-center justify-between gap-2">
