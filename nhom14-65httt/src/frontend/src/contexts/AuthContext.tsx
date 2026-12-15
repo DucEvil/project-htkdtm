@@ -65,6 +65,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           error: "",
           persisted: apiClient.persisted,
         });
+      } else if (event.kind === "profile") {
+        setSnapshot((current) =>
+          current.user?.id === event.user.id
+            ? { ...current, user: event.user }
+            : current,
+        );
       } else if (event.kind === "logout") setSnapshot(anonymous);
       else void restore();
     });

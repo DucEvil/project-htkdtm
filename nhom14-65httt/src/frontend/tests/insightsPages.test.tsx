@@ -4,7 +4,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import AppRouter from "../src/router";
 import { AuthContext, type AuthState } from "../src/contexts/authState";
-import { getAdminDataQuality, listAdminUsers } from "../src/api/admin";
+import {
+  getAdminDataQuality,
+  listAdminUsers,
+  updateAdminUserRole,
+} from "../src/api/admin";
 import { getRecipeStats } from "../src/api/recipes";
 import { getVendorStats } from "../src/api/vendor";
 import { ApiError } from "../src/api/client";
@@ -18,6 +22,7 @@ import { minusDays, vietnamToday } from "../src/utils/insights";
 
 vi.mock("../src/api/admin", () => ({
   listAdminUsers: vi.fn(),
+  updateAdminUserRole: vi.fn(),
   getAdminDataQuality: vi.fn(),
 }));
 vi.mock("../src/api/vendor", () => ({ getVendorStats: vi.fn() }));
@@ -196,6 +201,64 @@ it("admin users filters by role, searches and paginates", async () => {
     { offset: 20, limit: 20, role: "vendor", q: "hai" },
     { signal: expect.any(AbortSignal) },
   );
+});
+
+it("admin xác nhận vai trò, xử lý lỗi và cập nhật danh sách bằng dữ liệu máy chủ", async () => {
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  const customer = {
+    ...users.items[0],
+    id: 1,
+    full_name: "Trần Anh",
+    restaurant_count: 0,
+    role: "customer" as const,
+  };
+  const self = {
+    ...customer,
+    id: 9,
+    full_name: "Quản trị",
+    role: "admin" as const,
+  };
+  const updated = { ...customer, role: "admin" as const };
+  vi.mocked(listAdminUsers)
+    .mockResolvedValueOnce({
+      ...users,
+      items: [self, ...users.items, customer],
+    })
+    .mockResolvedValue({
+      ...users,
+      items: [self, updated],
+      role_counts: { customer: 19, vendor: 4, admin: 2 },
+    });
+  vi.mocked(updateAdminUserRole)
+    .mockRejectedValueOnce(
+      new ApiError("Đơn hàng đang xử lý.", 409, "USER_HAS_ACTIVE_ORDER"),
+    )
+    .mockResolvedValueOnce(updated);
+  mount("/admin/users", "admin");
+  const target = await screen.findByRole("button", {
+    name: "Đổi vai trò của Trần Anh",
+  });
+  expect(
+    screen.getAllByRole("button", { name: /Đổi vai trò của/ }),
+  ).toHaveLength(1);
+  await userEvent.click(target);
+  const confirm = screen.getByRole("button", { name: "Xác nhận đổi" });
+  expect(confirm.hasAttribute("disabled")).toBe(true);
+  await userEvent.selectOptions(screen.getByLabelText("Vai trò mới"), "admin");
+  expect(screen.getByText(/quyền quản lý người dùng/)).toBeTruthy();
+  expect(updateAdminUserRole).not.toHaveBeenCalled();
+  await userEvent.click(confirm);
+  await screen.findByText("Đơn hàng đang xử lý.");
+  expect(listAdminUsers).toHaveBeenCalledTimes(1);
+  await userEvent.click(confirm);
+  await screen.findByText("Đã đổi vai trò của Trần Anh thành Quản trị viên.");
+  expect(updateAdminUserRole).toHaveBeenLastCalledWith(1, "admin", "customer");
+  expect(listAdminUsers).toHaveBeenCalledTimes(2);
+  const row = (await screen.findByText("Trần Anh")).closest("tr")!;
+  expect(within(row).getByText("Quản trị viên")).toBeTruthy();
+  expect(screen.getByText("2", { selector: ".insights-value" })).toBeTruthy();
 });
 
 const report: DataQualityReport = {

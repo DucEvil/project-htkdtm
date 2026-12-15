@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import App from "../src/App";
 import { AUTH_STORAGE_KEY, apiClient } from "../src/api/client";
+import { postTrackingEvents } from "../src/api/tracking";
 
 vi.mock("../src/api/tracking", () => ({
   postTrackingEvents: vi.fn(async (events: unknown[]) => ({
@@ -74,6 +75,97 @@ it("bảo vệ trang tài khoản và quay lại sau đăng nhập", async () =>
   await screen.findByRole("heading", { name: "Chào mừng bạn trở lại" });
   expect(localStorage.getItem(AUTH_STORAGE_KEY)).toBeNull();
   expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+it("chỉ gửi họ tên đã sửa, cập nhật thanh điều hướng và giữ nguyên phiên", async () => {
+  savedSession();
+  fetcher
+    .mockResolvedValueOnce(json(user))
+    .mockResolvedValueOnce(json({ ...user, full_name: "Hà An" }));
+  const browser = userEvent.setup();
+  open("/account");
+  await browser.click(
+    await screen.findByRole("button", { name: "Chỉnh sửa thông tin" }),
+  );
+  const name = screen.getByLabelText("Họ và tên");
+  const save = screen.getByRole("button", { name: "Lưu thay đổi" });
+  expect(save.hasAttribute("disabled")).toBe(true);
+  await browser.clear(name);
+  await browser.click(save);
+  expect(await screen.findByText("Vui lòng nhập họ và tên.")).toBeTruthy();
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await browser.type(name, "  Hà An  {Enter}");
+  await screen.findByRole("heading", { name: "Chào Hà An." });
+  expect(screen.getByTitle("Hà An")).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(fetcher.mock.calls[1][0]).toBe("/api/v1/users/me");
+  expect(fetcher.mock.calls[1][1]?.method).toBe("PATCH");
+  expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body))).toEqual({
+    full_name: "Hà An",
+  });
+  expect(JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY)!)).toEqual(tokens);
+  window.dispatchEvent(new Event("pagehide"));
+  await waitFor(() => {
+    const events = vi
+      .mocked(postTrackingEvents)
+      .mock.calls.flatMap(([batch]) => batch);
+    expect(events.map((event) => event.event_type)).toEqual([
+      "session_start",
+      "session_end",
+    ]);
+  });
+});
+
+it("đổi email cần mật khẩu, giữ dữ liệu khi lỗi và cho phép hủy", async () => {
+  savedSession();
+  fetcher
+    .mockResolvedValueOnce(json(user))
+    .mockResolvedValueOnce(
+      json(
+        {
+          error: {
+            code: "INVALID_PASSWORD",
+            message: "Mật khẩu hiện tại không đúng.",
+          },
+        },
+        403,
+      ),
+    )
+    .mockResolvedValueOnce(
+      json(
+        { error: { code: "EMAIL_EXISTS", message: "Email đã được sử dụng." } },
+        409,
+      ),
+    );
+  const browser = userEvent.setup();
+  open("/account");
+  await browser.click(
+    await screen.findByRole("button", { name: "Chỉnh sửa thông tin" }),
+  );
+  const email = screen.getByLabelText("Email");
+  const save = screen.getByRole("button", { name: "Lưu thay đổi" });
+  expect(screen.queryByLabelText("Mật khẩu hiện tại")).toBeNull();
+  await browser.clear(email);
+  await browser.type(email, "new@example.vn");
+  await browser.click(save);
+  await screen.findByText("Vui lòng nhập mật khẩu.");
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  const password = screen.getByLabelText("Mật khẩu hiện tại");
+  await browser.type(password, "wrong");
+  await browser.click(save);
+  await screen.findByText("Mật khẩu hiện tại không đúng.");
+  await browser.clear(password);
+  await browser.type(password, "secret123");
+  await browser.click(save);
+  await screen.findByText(/Email đã được sử dụng. Vui lòng chọn email khác/);
+  expect(JSON.parse(String(fetcher.mock.calls[2][1]?.body))).toEqual({
+    email: "new@example.vn",
+    current_password: "secret123",
+  });
+  expect(screen.getByDisplayValue("new@example.vn")).toBeTruthy();
+  await browser.click(screen.getByRole("button", { name: "Hủy" }));
+  expect(screen.getByText(user.email)).toBeTruthy();
+  expect(fetcher).toHaveBeenCalledTimes(3);
 });
 
 it.each(["vendor", "admin"])(

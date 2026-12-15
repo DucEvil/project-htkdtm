@@ -3,6 +3,7 @@ import {
   ChartColumn,
   ClipboardList,
   LayoutDashboard,
+  Pencil,
   Sparkles,
   Star,
   Store,
@@ -10,18 +11,31 @@ import {
   Users,
   Utensils,
 } from "lucide-react";
+import { useState } from "react";
+import ProfileDialog from "../components/auth/ProfileDialog";
 import { useAuth } from "../hooks/useAuth";
 import { roleLabels } from "../utils/auth";
 import { Link } from "react-router-dom";
 
 export default function AccountPage() {
   const { user, persisted } = useAuth();
+  const [editing, setEditing] = useState(false);
   if (!user) return null;
   return (
     <section className="account-page">
-      <span className="eyebrow">
-        <UserRound size={15} aria-hidden /> TÀI KHOẢN CỦA BẠN
-      </span>
+      <div className="account-heading">
+        <span className="eyebrow">
+          <UserRound size={15} aria-hidden /> TÀI KHOẢN CỦA BẠN
+        </span>
+        <button
+          type="button"
+          className="button"
+          aria-haspopup="dialog"
+          onClick={() => setEditing(true)}
+        >
+          <Pencil size={16} aria-hidden /> Chỉnh sửa thông tin
+        </button>
+      </div>
       <h1>Chào {user.full_name}.</h1>
       <p>Rất vui được gặp bạn tại Vị Việt.</p>
       {!persisted && (
@@ -44,6 +58,13 @@ export default function AccountPage() {
           <dd>{roleLabels[user.role]}</dd>
         </div>
       </dl>
+      {editing && (
+        <ProfileDialog
+          key={user.id}
+          user={user}
+          onClose={() => setEditing(false)}
+        />
+      )}
       {user.role === "customer" && (
         <div className="account-links">
           <Link to="/onboarding/taste">

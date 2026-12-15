@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.menu.schemas import CanonicalDishDetail, IngredientDetail
 from app.restaurants.schemas import RestaurantDetail
@@ -29,6 +29,13 @@ class AdminIngredientPage(BaseModel):
     total: int
     offset: int
     limit: int
+
+
+class UserRoleUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: UserRole
+    expected_role: UserRole | None = None
 
 
 class AdminUser(BaseModel):

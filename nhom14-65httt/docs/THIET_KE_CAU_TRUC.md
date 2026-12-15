@@ -611,6 +611,7 @@ Auth:
   POST /auth/register        → { email, password, full_name, role }
   POST /auth/login            → { email, password } → { access_token, token_type, user }
   GET  /auth/me               → UserOut
+  GET/PATCH /users/me         → Hồ sơ cá nhân của người đăng nhập
 
 Customer:
   GET/PUT  /preferences/      → Preference (5 câu hỏi)
