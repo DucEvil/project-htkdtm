@@ -5,7 +5,7 @@ import re
 import sqlite3
 from datetime import UTC, datetime
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -19,15 +19,17 @@ from app.admin.schemas import (
     KpiItem,
     QualityItem,
     ReconciliationItem,
+    UserRoleUpdate,
 )
 from app.etl.fact_builders import reconcile
 from app.etl.kpi import compute_kpis
 from app.etl.validation import run_quality_checks
-from app.exceptions import AppError
+from app.exceptions import AppError, ConflictError, ForbiddenError, NotFoundError
 from app.menu import service as menu
 from app.menu.models import CanonicalDish, Ingredient
 from app.menu.schemas import CanonicalDishCreate, CanonicalDishUpdate, IngredientInput
 from app.orders.models import Order
+from app.orders.state_machine import TRANSITIONS
 from app.restaurants import service as restaurants
 from app.restaurants.models import Restaurant, RestaurantMembership, RestaurantStatus
 from app.users.models import User, UserRole
@@ -140,6 +142,65 @@ def list_users(
         limit=limit,
         role_counts=role_counts,
     )
+
+
+def update_user_role(db: Session, admin_id: int, user_id: int, payload: UserRoleUpdate) -> User:
+    if admin_id == user_id:
+        raise ConflictError("SELF_ROLE_CHANGE", "Bạn không thể tự đổi vai trò của mình.")
+    try:
+        # Khóa theo thứ tự cố định khi hai quản trị viên cùng thay đổi quyền.
+        users = {
+            u.id: u
+            for u in db.scalars(
+                select(User)
+                .where(User.id.in_([admin_id, user_id]))
+                .order_by(User.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        }
+        if admin_id not in users or users[admin_id].role != UserRole.ADMIN:
+            raise ForbiddenError()
+        target = users.get(user_id)
+        if target is None:
+            raise NotFoundError("Không tìm thấy tài khoản.")
+        if payload.expected_role is not None and target.role != payload.expected_role:
+            raise ConflictError("ROLE_CHANGED", "Vai trò đã thay đổi. Vui lòng tải lại danh sách.")
+        if target.role != payload.role:
+            if db.get(RestaurantMembership, user_id) is not None:
+                raise ConflictError(
+                    "USER_HAS_RESTAURANT", "Tài khoản đang quản lý quán nên chưa thể đổi vai trò."
+                )
+            if (
+                db.scalar(
+                    select(Order.id)
+                    .where(Order.user_id == user_id, Order.status.in_(list(TRANSITIONS)))
+                    .limit(1)
+                )
+                is not None
+            ):
+                raise ConflictError(
+                    "USER_HAS_ACTIVE_ORDER",
+                    "Vui lòng chờ xử lý xong đơn hàng trước khi đổi vai trò.",
+                )
+            # SQLite không có FOR UPDATE. Kiểm tra lại cả hai vai trò ngay khi ghi.
+            still_admin = select(User.id).where(User.id == admin_id, User.role == UserRole.ADMIN)
+            result = db.execute(
+                update(User)
+                .where(User.id == user_id, User.role == target.role, still_admin.exists())
+                .values(role=payload.role)
+                .execution_options(synchronize_session=False)
+            )
+            if result.rowcount != 1:
+                raise ConflictError(
+                    "ROLE_CHANGED", "Quyền đã thay đổi. Vui lòng tải lại danh sách."
+                )
+        db.commit()
+        db.refresh(target)
+        return target
+    except (AppError, SQLAlchemyError):
+        db.rollback()
+        raise
 
 
 logger = logging.getLogger("viviet")

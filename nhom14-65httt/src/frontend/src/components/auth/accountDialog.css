@@ -1,0 +1,86 @@
+.account-heading,
+.account-dialog-heading,
+.account-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.account-heading {
+  flex-wrap: wrap;
+}
+.account-dialog {
+  color: var(--vv-navy);
+  background: var(--vv-white);
+  border: 0;
+  border-radius: 24px;
+  padding: 0;
+  width: min(465px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  margin: auto;
+  box-shadow: 0 12px 48px rgb(15 29 58 / 15%);
+}
+.account-dialog::backdrop {
+  background: rgb(15 29 58 / 55%);
+}
+.account-dialog form {
+  padding: clamp(18px, 5vw, 28px);
+}
+.account-dialog fieldset {
+  display: grid;
+  gap: 22px;
+}
+.account-dialog h2 {
+  margin: 0;
+  font-size: clamp(19px, 5vw, 23px);
+}
+.account-dialog .vv-notice {
+  margin: 0;
+}
+.account-dialog p {
+  margin: 0;
+  font-size: 14px;
+}
+.account-dialog .auth-field :is(.auth-field-error, .auth-field-hint) {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.account-dialog .auth-field input:not([name="password"]) {
+  padding-right: 12px;
+}
+.vv-page .account-dialog .auth-field input:focus-visible {
+  outline: none;
+}
+.account-dialog :is(select, input, button) {
+  min-height: 48px;
+  scroll-margin: 12px;
+}
+.account-dialog label[for="new-role"] {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.account-dialog-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.account-dialog-actions .button {
+  padding-inline: 18px;
+}
+.account-dialog-actions button:disabled {
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .account-heading .button {
+    width: 100%;
+  }
+  .account-dialog-actions .button {
+    flex: 1 0 auto;
+    padding-inline: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #vv-storefront .account-dialog .animate-spin {
+    animation: none;
+  }
+}

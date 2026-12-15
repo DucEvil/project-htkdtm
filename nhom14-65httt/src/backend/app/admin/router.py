@@ -13,8 +13,10 @@ from app.admin.schemas import (
     AdminRestaurantPage,
     AdminUserPage,
     DataQualityReport,
+    UserRoleUpdate,
 )
-from app.auth.dependencies import require_role
+from app.auth.dependencies import get_current_user, require_role
+from app.auth.schemas import UserOut
 from app.database import get_db
 from app.exceptions import AppError
 from app.menu.schemas import (
@@ -27,7 +29,7 @@ from app.menu.schemas import (
 from app.restaurants.models import RestaurantStatus
 from app.restaurants.schemas import RestaurantDetail
 from app.restaurants.service import detail_data
-from app.users.models import UserRole
+from app.users.models import User, UserRole
 
 router = APIRouter(
     prefix="/admin", tags=["admin"], dependencies=[Depends(require_role(UserRole.ADMIN))]
@@ -112,6 +114,18 @@ def users(
 ):
     response.headers["Cache-Control"] = "no-store"
     return service.list_users(db, offset=offset, limit=limit, role=role, q=q)
+
+
+@router.patch("/users/{user_id}/role", response_model=UserOut)
+def update_user_role(
+    user_id: EntryId,
+    payload: UserRoleUpdate,
+    admin: Annotated[User, Depends(get_current_user)],
+    db: Database,
+    response: Response,
+):
+    response.headers["Cache-Control"] = "no-store"
+    return service.update_user_role(db, admin.id, user_id, payload)
 
 
 @router.get(

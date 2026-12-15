@@ -6,29 +6,20 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.users.models import UserRole
+from app.users.schemas import Email, FullName
 
 
 class LoginRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    email: str = Field(min_length=3, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+    email: Email
     password: str = Field(min_length=1, max_length=128)
-
-    @field_validator("email", mode="before")
-    @classmethod
-    def normalize_email(cls, value):
-        return value.strip().lower() if isinstance(value, str) else value
 
 
 class RegisterRequest(LoginRequest):
     password: str = Field(min_length=8, max_length=128)
-    full_name: str = Field(min_length=1, max_length=120)
+    full_name: FullName
     role: Literal["customer", "vendor"] = "customer"
-
-    @field_validator("full_name", mode="before")
-    @classmethod
-    def normalize_name(cls, value):
-        return value.strip() if isinstance(value, str) else value
 
     @field_validator("password")
     @classmethod

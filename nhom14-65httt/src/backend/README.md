@@ -12,6 +12,8 @@
 | `POST /api/v1/auth/login` | Kiểm tra mật khẩu, trả access/refresh token và UserOut |
 | `POST /api/v1/auth/refresh` | Kiểm tra refresh token và cấp cặp token mới |
 | `GET /api/v1/auth/me` | Kiểm tra Bearer access token và đọc User hiện tại từ DB |
+| `GET/PATCH /api/v1/users/me` | Xem và sửa hồ sơ cá nhân, xác nhận mật khẩu khi đổi email |
+| `PATCH /api/v1/admin/users/{user_id}/role` | Quản trị viên đổi vai trò tài khoản khác, giữ lịch sử đơn hàng |
 
 Mật khẩu dùng Passlib PBKDF2-SHA256 với 600.000 vòng và salt ngẫu nhiên; không phụ thuộc bcrypt. Đăng ký công khai không nhận admin hoặc trường ngoài schema. Email kiểm tra theo định dạng cơ bản, chưa xác minh hộp thư. Đăng ký rollback sạch khi gặp `IntegrityError`/`SQLAlchemyError`; trên PostgreSQL, `SQLSTATE 23505` gắn với `uq_users_email` được phân loại trực tiếp thành `EMAIL_EXISTS`, còn lỗi ràng buộc khác không bị ánh xạ nhầm. JWT chỉ dùng HS256, có hạn dùng, phân biệt access/refresh và yêu cầu `jti` kiểu chuỗi không rỗng/không chỉ gồm khoảng trắng (không ép buộc UUID v4 khi giải mã); thay SECRET_KEY mẫu trước khi dùng token. Chưa có giới hạn tần suất đăng nhập/khôi phục mật khẩu.
 

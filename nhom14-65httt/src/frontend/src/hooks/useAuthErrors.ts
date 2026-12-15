@@ -8,7 +8,7 @@ import {
   type AuthFieldName,
 } from "../utils/authValidation";
 
-export function useAuthErrors(validation: AuthErrors) {
+export function useAuthErrors(validation: AuthErrors, mode?: "profile") {
   const [touched, setTouched] = useState<
     Partial<Record<AuthFieldName, boolean>>
   >({});
@@ -37,7 +37,7 @@ export function useAuthErrors(validation: AuthErrors) {
     return false;
   }
   function fail(error: unknown, form: HTMLFormElement) {
-    const fields = authServerErrors(error);
+    const fields = authServerErrors(error, mode === "profile");
     // Sai thông tin đăng nhập có thể do email hoặc mật khẩu.
     if (error instanceof ApiError && error.code === "INVALID_CREDENTIALS") {
       const message = "Email hoặc mật khẩu không đúng.";

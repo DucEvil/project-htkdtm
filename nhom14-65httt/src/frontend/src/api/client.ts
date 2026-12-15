@@ -1,5 +1,6 @@
 import type {
   LoginRequest,
+  ProfileUpdate,
   SessionTokens,
   TokenResponse,
   User,
@@ -32,7 +33,7 @@ export function errorMessage(error: unknown): string {
 }
 
 type SessionEvent =
-  { kind: "login"; user: User } | { kind: "logout" | "external" };
+  { kind: "login" | "profile"; user: User } | { kind: "logout" | "external" };
 type RequestOptions = RequestInit & {
   authenticated?: boolean;
   timeoutMs?: number;
@@ -174,6 +175,15 @@ export class ApiClient {
     this.persist();
     this.emit({ kind: "login", user: result.user });
     return result.user;
+  }
+
+  async updateProfile(payload: ProfileUpdate): Promise<User> {
+    const user = await this.request<User>("/users/me", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    this.emit({ kind: "profile", user });
+    return user;
   }
 
   private async send<T>(

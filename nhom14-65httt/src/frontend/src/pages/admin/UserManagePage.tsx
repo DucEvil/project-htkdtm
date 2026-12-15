@@ -1,25 +1,116 @@
-import { Users as UsersIcon } from "lucide-react";
+import { UserCog, Users as UsersIcon } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { listAdminUsers } from "../../api/admin";
-import { errorMessage } from "../../api/client";
+import { listAdminUsers, updateAdminUserRole } from "../../api/admin";
+import { ApiError, errorMessage } from "../../api/client";
+import AccountDialog from "../../components/auth/AccountDialog";
+import { Notice } from "../../components/common/Feedback";
 import StatTile from "../../components/charts/StatTile";
 import { useAuth } from "../../hooks/useAuth";
+import { useNotify } from "../../hooks/useNotify";
 import { usePublicData } from "../../hooks/usePublicData";
 import type { UserRole } from "../../types/auth";
+import type { AdminUser } from "../../types/insights";
 import { orderTime } from "../../utils/orders";
 import { roleLabels } from "../../utils/auth";
 import "../insights.css";
+import "./users.css";
 
 const LIMIT = 20;
 const ROLES: UserRole[] = ["customer", "vendor", "admin"];
 
 export default function UserManagePage() {
   const { user } = useAuth();
-  return user ? <Users key={user.id} /> : null;
+  return user ? <Users key={user.id} adminId={user.id} /> : null;
 }
 
-function Users() {
+function RoleDialog({
+  account,
+  onClose,
+  onRefresh,
+}: {
+  account: AdminUser;
+  onClose: () => void;
+  onRefresh: (changed: boolean) => void;
+}) {
+  const [role, setRole] = useState(account.role);
+  const [error, setError] = useState("");
+  const notify = useNotify();
+
+  async function save() {
+    setError("");
+    try {
+      const updated = await updateAdminUserRole(account.id, role, account.role);
+      onRefresh(true);
+      notify(
+        `Đã đổi vai trò của ${updated.full_name} thành ${roleLabels[updated.role]}.`,
+      );
+    } catch (err) {
+      if (
+        err instanceof ApiError &&
+        (err.code === "ROLE_CHANGED" || err.status === 404)
+      ) {
+        onRefresh(false);
+        notify(
+          "Tài khoản đã thay đổi. Danh sách đã được tải lại, vui lòng kiểm tra.",
+          "error",
+        );
+      } else {
+        setError(errorMessage(err));
+      }
+    }
+  }
+
+  return (
+    <AccountDialog
+      title="Đổi vai trò"
+      submitLabel="Xác nhận đổi"
+      disabled={role === account.role}
+      onClose={onClose}
+      onSave={save}
+    >
+      <div className="admin-user-summary">
+        <strong>{account.full_name}</strong>
+        <span>{account.email}</span>
+        <p>Vai trò hiện tại · {roleLabels[account.role]}</p>
+      </div>
+      <div>
+        <label htmlFor="new-role">Vai trò mới</label>
+        <select
+          id="new-role"
+          value={role}
+          onChange={(e) => {
+            setRole(e.target.value as UserRole);
+            setError("");
+          }}
+        >
+          {ROLES.map((value) => (
+            <option key={value} value={value}>
+              {roleLabels[value]}
+            </option>
+          ))}
+        </select>
+      </div>
+      {error ? (
+        <Notice tone="error" reveal>
+          {error}
+        </Notice>
+      ) : (
+        role !== account.role && (
+          <Notice tone="info">
+            {role === "admin"
+              ? "Tài khoản sẽ có quyền quản lý người dùng, duyệt quán và xem báo cáo toàn hệ thống."
+              : "Tài khoản sẽ mất quyền của vai trò cũ. Lịch sử đơn hàng vẫn được lưu."}{" "}
+            Thay đổi có hiệu lực ngay sau khi xác nhận.
+          </Notice>
+        )
+      )}
+    </AccountDialog>
+  );
+}
+
+function Users({ adminId }: { adminId: number }) {
+  const [editing, setEditing] = useState<AdminUser | null>(null);
   const [role, setRole] = useState<UserRole | undefined>();
   const [q, setQ] = useState("");
   const [search, setSearch] = useState<string | undefined>();
@@ -39,7 +130,7 @@ function Users() {
   }
 
   return (
-    <section className="insights-page">
+    <section className="insights-page admin-users">
       <Link className="insights-back" to="/admin/dashboard">
         ← Tổng quan quản trị
       </Link>
@@ -48,8 +139,8 @@ function Users() {
       </span>
       <h1>Quản lý người dùng</h1>
       <p>
-        Danh sách tài khoản theo vai trò, số quán đang quản lý và số đơn đã đặt.
-        Tài khoản mô phỏng được đánh dấu riêng.
+        Tìm tài khoản và thay đổi vai trò. Tài khoản đang quản lý quán hoặc có
+        đơn chưa xử lý xong cần giữ vai trò hiện tại.
       </p>
       {page && (
         <div className="insights-tiles">
@@ -108,33 +199,56 @@ function Users() {
               <p>Không có tài khoản phù hợp.</p>
             ) : (
               <div className="insights-table-wrap">
-                <table className="insights-table">
+                <table className="insights-table admin-users-table">
                   <thead>
                     <tr>
-                      <th>ID</th>
-                      <th>Họ tên</th>
-                      <th>Email</th>
+                      <th>Tài khoản</th>
                       <th>Vai trò</th>
                       <th className="num">Quán</th>
                       <th className="num">Đơn</th>
                       <th>Ngày tạo</th>
+                      <th>Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
                     {page.items.map((u) => (
                       <tr key={u.id}>
-                        <td className="num">{u.id}</td>
                         <td>
-                          {u.full_name}{" "}
+                          <strong>{u.full_name}</strong>{" "}
                           {u.is_simulated && (
                             <span className="insights-badge">Mô phỏng</span>
                           )}
+                          <span className="admin-user-email">{u.email}</span>
+                          <small>ID #{u.id}</small>
                         </td>
-                        <td>{u.email}</td>
-                        <td>{roleLabels[u.role]}</td>
-                        <td className="num">{u.restaurant_count}</td>
-                        <td className="num">{u.order_count}</td>
-                        <td>{orderTime(u.created_at)}</td>
+                        <td data-label="Vai trò">{roleLabels[u.role]}</td>
+                        <td data-label="Quán" className="num">
+                          {u.restaurant_count}
+                        </td>
+                        <td data-label="Đơn" className="num">
+                          {u.order_count}
+                        </td>
+                        <td data-label="Ngày tạo">{orderTime(u.created_at)}</td>
+                        <td>
+                          {u.id === adminId ? (
+                            <span className="insights-badge good">
+                              Tài khoản của bạn
+                            </span>
+                          ) : u.restaurant_count > 0 ? (
+                            <span className="admin-user-linked">
+                              Đang quản lý quán
+                            </span>
+                          ) : (
+                            <button
+                              className="button secondary"
+                              aria-haspopup="dialog"
+                              aria-label={`Đổi vai trò của ${u.full_name}`}
+                              onClick={() => setEditing(u)}
+                            >
+                              <UserCog size={17} aria-hidden /> Đổi vai trò
+                            </button>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -163,6 +277,20 @@ function Users() {
             </div>
           </div>
         )
+      )}
+      {editing && (
+        <RoleDialog
+          account={editing}
+          onClose={() => setEditing(null)}
+          onRefresh={(changed) => {
+            setEditing(null);
+            if (changed && role && offset > 0 && page?.items.length === 1) {
+              setOffset(offset - LIMIT);
+            } else {
+              result.retry();
+            }
+          }}
+        />
       )}
     </section>
   );

@@ -15,40 +15,7 @@ from app.auth.utils import (
 from app.config import settings
 from app.exceptions import AppError, ConflictError
 from app.users.models import User
-
-USERS_EMAIL_UNIQUE_CONSTRAINT = "uq_users_email"
-POSTGRES_UNIQUE_VIOLATION = "23505"
-
-
-def _is_postgresql_session(db: Session) -> bool:
-    try:
-        bind = db.get_bind()
-    except SQLAlchemyError:
-        return False
-    return (
-        bind is not None and getattr(getattr(bind, "dialect", None), "name", None) == "postgresql"
-    )
-
-
-def _classify_duplicate_email(db: Session, exc: IntegrityError) -> bool | None:
-    """Classify whether an IntegrityError is specifically `uq_users_email`.
-
-    Returns:
-    - True: confirmed PostgreSQL 23505 on `uq_users_email`.
-    - False: confirmed unrelated PostgreSQL error (or missing metadata on PostgreSQL).
-    - None: non-PostgreSQL dialect without SQLSTATE metadata (allow SQLite fallback lookup).
-    """
-    orig = getattr(exc, "orig", None)
-    pgcode = getattr(orig, "pgcode", None)
-    if pgcode is not None:
-        diag = getattr(orig, "diag", None)
-        constraint_name = getattr(diag, "constraint_name", None)
-        return pgcode == POSTGRES_UNIQUE_VIOLATION and (
-            constraint_name == USERS_EMAIL_UNIQUE_CONSTRAINT
-        )
-    if _is_postgresql_session(db):
-        return False
-    return None
+from app.users.service import check_email_conflict
 
 
 def register(db: Session, payload: RegisterRequest) -> User:
@@ -66,19 +33,7 @@ def register(db: Session, payload: RegisterRequest) -> User:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        is_duplicate_email = _classify_duplicate_email(db, exc)
-        if is_duplicate_email is True:
-            raise ConflictError("EMAIL_EXISTS", "Email đã được sử dụng.") from None
-        if is_duplicate_email is False:
-            raise
-        try:
-            exists = db.scalar(select(User.id).where(User.email == payload.email)) is not None
-        except SQLAlchemyError:
-            db.rollback()
-            raise
-        db.rollback()
-        if exists:
-            raise ConflictError("EMAIL_EXISTS", "Email đã được sử dụng.") from None
+        check_email_conflict(db, exc, payload.email)
         raise
     except SQLAlchemyError:
         db.rollback()

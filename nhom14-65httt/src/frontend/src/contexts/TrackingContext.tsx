@@ -41,7 +41,9 @@ export function TrackingProvider({
       void queue.flush();
     };
     const pagehide = () => queue.end();
-    const unsubscribe = apiClient.subscribe(() => queue.clear());
+    const unsubscribe = apiClient.subscribe((event) => {
+      if (event.kind !== "profile") queue.clear();
+    });
     window.addEventListener("online", online);
     window.addEventListener("pagehide", pagehide);
     return () => {
