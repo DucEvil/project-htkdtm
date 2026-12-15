@@ -115,7 +115,8 @@ it("reads server availability and profile without public detail requests", async
   expect(screen.getByText("Hiện chưa thể nhận đơn")).toBeTruthy();
   await userEvent.click(screen.getByText("Thông tin quán #3"));
   expect(screen.getByText("22:00–06:00 (qua đêm)")).toBeTruthy();
-  expect(screen.getByText("Không gắn cờ mô phỏng")).toBeTruthy();
+  expect(screen.queryByText("Nguồn dữ liệu")).toBeNull();
+  expect(screen.getByText("Bán kính giao hàng")).toBeTruthy();
 });
 it("paginates by 12 and resets offset when filter changes", async () => {
   vi.mocked(listAdminRestaurants).mockResolvedValue(page);

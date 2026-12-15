@@ -75,8 +75,7 @@ export default function AuthDialog({
             trong lúc chờ quán xác nhận.
           </p>
           <p>
-            Chủ quán cần tạo hồ sơ, chờ quản trị viên duyệt và bật nhận đơn. Các
-            quán và món có nhãn mô phỏng chỉ dùng để thử nghiệm.
+            Chủ quán cần tạo hồ sơ, chờ quản trị viên duyệt và bật nhận đơn.
           </p>
         </>
       ) : (

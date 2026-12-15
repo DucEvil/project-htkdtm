@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { BadgeCheck, Clock, MapPin, UtensilsCrossed } from "lucide-react";
-import { formatPrice, restaurantAvailability } from "../../utils/catalog";
+import {
+  formatPrice,
+  restaurantAvailability,
+  restaurantHours,
+} from "../../utils/catalog";
 import { isDishIllustration } from "../../utils/dishImage";
 import {
   coverImage,
@@ -67,13 +71,6 @@ export default function RestaurantCard({ entry, onOpen }: RestaurantCardProps) {
             {restaurantAvailability(restaurant)}
           </span>
 
-          {/* Dữ liệu mẫu nếu có */}
-          {restaurant.data_notice && (
-            <span className="absolute right-3 top-3 rounded-full bg-navy/85 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm">
-              Dữ liệu mẫu
-            </span>
-          )}
-
           {/* Nhãn ảnh minh họa AI khi dùng ảnh đóng gói */}
           {cover && !imageFailed && isDishIllustration(cover) && (
             <span className="absolute bottom-2 right-2 rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
@@ -102,7 +99,7 @@ export default function RestaurantCard({ entry, onOpen }: RestaurantCardProps) {
               </span>
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" aria-hidden />
-                {restaurant.opens_at} – {restaurant.closes_at}
+                {restaurantHours(restaurant)}
               </span>
             </div>
           </div>

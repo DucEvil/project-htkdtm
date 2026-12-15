@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.restaurants.models import Restaurant, RestaurantMembership, RestaurantStatus
+from app.restaurants.public_menus import reference_for
 from app.restaurants.schemas import (
     RestaurantCreate,
     RestaurantDetail,
@@ -30,10 +31,17 @@ def is_open(restaurant: Restaurant, at: datetime | None = None) -> bool:
     if instant.tzinfo is None or instant.utcoffset() is None:
         raise ValueError("Thời điểm kiểm tra giờ mở cửa phải có múi giờ.")
     local = instant.astimezone(VIETNAM).time()
-    start, end = restaurant.opens_at, restaurant.closes_at
-    if start == end:
-        return True
-    return start <= local < end if start < end else local >= start or local < end
+
+    def in_shift(start: time, end: time) -> bool:
+        return start <= local < end if start < end else local >= start or local < end
+
+    reference = reference_for(restaurant)
+    if reference:
+        return any(
+            in_shift(time.fromisoformat(start), time.fromisoformat(end))
+            for start, end in (shift.split("-") for shift in reference.hours)
+        )
+    return in_shift(restaurant.opens_at, restaurant.closes_at)
 
 
 def get_restaurant(
@@ -51,6 +59,7 @@ def get_restaurant(
 def public_data(restaurant: Restaurant, at: datetime | None = None) -> RestaurantPublic:
     opened = is_open(restaurant, at)
     return RestaurantPublic(
+        reference=reference_for(restaurant),
         data_notice=(
             "Dữ liệu thử nghiệm local: tài khoản, tọa độ, giờ và thực đơn chưa được quán "
             "xác nhận. Các biến thể món được tạo để kiểm thử; chưa phải quán đối tác."

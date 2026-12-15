@@ -116,6 +116,7 @@ Model: [`Restaurant`](../src/backend/app/restaurants/models.py). Hồ sơ và đ
 | `delivery_radius_km` | FLOAT | Không | 5 | Bán kính giao hàng, km |
 | `opens_at` | TIME | Không | `'00:00:00'` | Giờ mở cửa địa phương |
 | `closes_at` | TIME | Không | `'00:00:00'` | Giờ đóng cửa địa phương |
+| `menu_reference` | JSON | Có | NULL | Nguồn, ngày ghi nhận và các ca phục vụ của thực đơn tham khảo từ revision `009` |
 | `accepting_orders` | BOOLEAN | Không | false | Cờ nhận đơn |
 | `status` | VARCHAR(20) | Không | `'pending'` | Trạng thái duyệt |
 | `is_simulated` | BOOLEAN | Không | false | Cờ mô phỏng |

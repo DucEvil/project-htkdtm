@@ -1,5 +1,6 @@
 """Hồ sơ quán và DTO công khai; client không tự duyệt quán hoặc gán người quản lý."""
 
+from datetime import date
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
@@ -38,8 +39,17 @@ class RestaurantUpdate(RestaurantCreate):
     accepting_orders: StrictBool
 
 
+class MenuReference(BaseModel):
+    source: str = Field(pattern=r"^https://food\.be\.com\.vn/ha-noi/[a-z0-9-]+-\d+$")
+    collected_on: date
+    hours: list[
+        Annotated[str, Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d-(?:[01]\d|2[0-3]):[0-5]\d$")]
+    ] = Field(min_length=1)
+
+
 class RestaurantPublic(BaseModel):
     data_notice: str | None = None
+    reference: MenuReference | None = None
     id: int
     name: str
     address: str

@@ -253,12 +253,14 @@ Quán pending/suspended không xuất hiện trong danh sách công khai và chi
 
 ### Response và phân trang
 
-`RestaurantPublic` chỉ có các trường sau; ví dụ minh họa một quán được duyệt, đang tắt nhận đơn:
+`RestaurantPublic.reference` chứa `source`, `collected_on` và `hours` với quán chỉ hiển thị thực đơn tham khảo. Quán thông thường trả về `reference=null`. Ví dụ sau minh họa một quán đã duyệt và đang tắt nhận đơn.
 
 ```json
 {
   "id": 1,
   "name": "Bếp Vị Việt",
+  "reference": null,
+  "data_notice": null,
   "address": "Hà Nội",
   "latitude": 21.0285,
   "longitude": 105.8542,

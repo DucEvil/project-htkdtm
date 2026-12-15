@@ -152,7 +152,7 @@ def test_upgrade_creates_all_tables_and_revision(migrated_db):
     with engine.connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "008"
+            == "009"
         )
     assert set(inspect(engine).get_view_names()) == {
         "fact_order_item",
@@ -168,10 +168,10 @@ def test_upgrade_creates_all_tables_and_revision(migrated_db):
 
 def test_evaluation_migration_preserves_existing_data(migrated_db):
     cfg, engine = migrated_db
-    command.downgrade(cfg, "005")
-    assert "blind_evaluations" not in inspect(engine).get_table_names()
     with Session(engine) as db:
         populate(db)
+    command.downgrade(cfg, "005")
+    assert "blind_evaluations" not in inspect(engine).get_table_names()
     command.upgrade(cfg, "006")
     with engine.connect() as conn:
         assert conn.scalar(text("SELECT count(*) FROM blind_evaluations")) == 0

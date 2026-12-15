@@ -56,9 +56,6 @@ function NearbyResults({
           {!item.restaurant.can_receive_orders && (
             <span>Quán chưa nhận đơn</span>
           )}
-          {(item.data_notice || item.restaurant.data_notice) && (
-            <small>{item.data_notice || item.restaurant.data_notice}</small>
-          )}
         </Link>
       ))}
     </div>

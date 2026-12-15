@@ -2,7 +2,15 @@
 
 Xem [hướng dẫn Docker và Superset](../../docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset) để mở dashboard trực tiếp trên PostgreSQL. Superset dùng cùng 8 view với Power BI, có database riêng để lưu dashboard và tài khoản quản trị.
 
-Alembic quản lý schema tại `src/backend/alembic/versions/`. Revision `008` có 19 bảng gồm 15 bảng giao dịch gốc, `blind_evaluations`, `cooking_recipes`, `recipe_search_daily` và `recipe_ai_usage`. Nhóm giữ nguyên 8 view phân tích. Xem [hướng dẫn ETL và định nghĩa KPI](bi/README.md) cùng [hướng dẫn Power BI](powerbi/README.md).
+Alembic quản lý schema tại `src/backend/alembic/versions/`. Revision `009` có 19 bảng gồm 15 bảng giao dịch gốc, `blind_evaluations`, `cooking_recipes`, `recipe_search_daily` và `recipe_ai_usage`. Nhóm giữ nguyên 8 view phân tích. Xem [hướng dẫn ETL và định nghĩa KPI](bi/README.md) cùng [hướng dẫn Power BI](powerbi/README.md).
+
+## Thực đơn và nhận đơn
+
+Từ revision `009`, cột `restaurants.menu_reference` lưu nguồn, ngày ghi nhận và khung giờ công bố. Khi chủ quán bật nhận đơn, hệ thống dùng giờ phục vụ trong hồ sơ quán. Hai mốc giờ trùng nhau cho phép nhận đơn cả ngày.
+
+Quán phải được duyệt và bật nhận đơn tại `/vendor/profile`. Khách có thể đặt món đang bán trong bán kính phục vụ. Chủ quán đăng nhập bằng tài khoản đã liên kết để xác nhận và xử lý đơn tại `/vendor/orders`. Trang đặt món dùng chung một giao diện cho các nguồn thực đơn. Cờ `is_simulated` được giữ để đối soát số liệu.
+
+Dữ liệu của bản local được giữ trong SQLite. Chạy `python -m alembic upgrade head` từ `src/backend` khi nâng cấp một cơ sở dữ liệu khác. Lệnh chỉ cập nhật cấu trúc, không tạo thêm quán hoặc món.
 
 ## Dữ liệu giao dịch hiện có
 
@@ -40,7 +48,7 @@ Các chiều dùng chung: ngày, người dùng đã ẩn danh, quán và món; 
 ## Tài liệu và vận hành
 
 - ERD/từ điển dữ liệu F.7 đã có theo revision `001`; cần cập nhật cùng mỗi revision mở rộng.
-- Xem [hướng dẫn cài đặt](../../docs/HUONG_DAN_CAI_DAT.md) để nâng schema lên `008`.
+- Xem [hướng dẫn cài đặt](../../docs/HUONG_DAN_CAI_DAT.md) để nâng schema lên `009`.
 - Seed có phân biệt dữ liệu mô phỏng và dữ liệu thật.
 - Xem [hướng dẫn nạp dữ liệu](seed/README.md).
 - Chạy `python -m app.etl.run_etl` trong `src/backend` để đối soát và xem 9 KPI.

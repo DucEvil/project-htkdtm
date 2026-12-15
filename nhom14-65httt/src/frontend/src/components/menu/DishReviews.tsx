@@ -81,9 +81,7 @@ export default function DishReviews({
                 <p>{page.total.toLocaleString("vi-VN")} lượt đánh giá</p>
               </div>
             </div>
-            <p className="catalog-muted">
-              Thứ tự từ mới đến cũ. Có thể bao gồm đánh giá mô phỏng.
-            </p>
+            <p className="catalog-muted">Đánh giá mới nhất hiển thị trước.</p>
             <ul className="dish-reviews-list">
               {page.items.map((review) => (
                 <li key={review.id}>

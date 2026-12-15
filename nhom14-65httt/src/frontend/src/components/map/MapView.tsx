@@ -13,13 +13,7 @@ export default function MapView({
   name: string;
   dataNotice?: string | null;
 }) {
-  if (dataNotice)
-    return (
-      <p>
-        Vị trí đang dùng cho thử nghiệm local; chưa có tọa độ đã xác minh để chỉ
-        đường đến quán.
-      </p>
-    );
+  if (dataNotice) return null;
   const links = mapLinks(latitude, longitude);
   return links ? (
     <MapContent

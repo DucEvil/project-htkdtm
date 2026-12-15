@@ -50,7 +50,7 @@ Vị Việt dùng 4.000 công thức ViFoodRec cho tính năng tự nấu và ch
 | :--- | :--- | :--- |
 | Giao diện web | React/Vite/TypeScript | Có tìm món, đặt đơn, đánh giá, quản lý quán và báo cáo quản trị |
 | API nghiệp vụ và dịch vụ gợi ý | FastAPI/Python | Có auth, hồ sơ/duyệt quán, thực đơn vendor, catalog admin, tìm món/quán theo chữ và khoảng cách, đơn COD, khẩu vị, tracking và API gợi ý, ETL đối soát và 9 KPI |
-| Cơ sở dữ liệu | PostgreSQL và SQLite | Alembic `008` gồm 19 bảng và 8 view BI. Đã thử bản `008` trên PostgreSQL 16 và SQLite |
+| Cơ sở dữ liệu | PostgreSQL và SQLite | Alembic `009` gồm 19 bảng và 8 view BI. Đã kiểm tra bản `009` trên SQLite và bản `008` trên PostgreSQL 16 |
 | Xử lý đặc trưng và gợi ý | Python, NumPy | Có xếp hạng, giải thích và [đánh giá mù theo Precision@5](src/backend/README.md#đánh-giá-mù-gợi-ý) tại `/evaluation` |
 | Báo cáo phân tích | Power BI, Apache Superset | [Dashboard Superset](docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset) đọc 8 view PostgreSQL. Xem [đối soát 9 KPI](docs/DOI_SOAT_BI.md) và [cách cập nhật báo cáo mẫu](src/database/powerbi/README.md) |
 

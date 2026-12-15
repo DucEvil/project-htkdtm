@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { restaurantAvailability, restaurantHours } from "../src/utils/catalog";
 import {
   categoryCounts,
   coverImage,
@@ -79,6 +80,48 @@ const comChay = makeDish({
 });
 
 describe("utils/storefront", () => {
+  it("tìm bánh mỳ và lọc quán theo quyền nhận đơn dù có nguồn thực đơn", () => {
+    const entry = {
+      restaurant: {
+        ...restaurant,
+        is_open: true,
+        accepting_orders: true,
+        can_receive_orders: true,
+        opens_at: "00:00",
+        closes_at: "00:00",
+        reference: {
+          source:
+            "https://food.be.com.vn/ha-noi/banh-mi-dan-to-dang-tien-dong-126785",
+          collected_on: "2026-12-15",
+          hours: ["07:00-11:00", "17:00-02:00"],
+        },
+      },
+      distanceKm: null,
+      menu: [banhMi],
+      menuLoaded: true,
+    };
+    const paused = {
+      ...entry.restaurant,
+      accepting_orders: false,
+      can_receive_orders: false,
+    };
+    const results = filterRestaurants(
+      [entry, { ...entry, restaurant: paused }],
+      {
+        query: "bánh mỳ",
+        category: "all",
+        filters: new Set(["open"]),
+      },
+    );
+    expect(results.map((row) => row.restaurant)).toEqual([entry.restaurant]);
+    expect(restaurantAvailability(entry.restaurant)).toBe("Đang nhận đơn");
+    expect(restaurantHours(entry.restaurant)).toBe("Cả ngày");
+    expect(restaurantAvailability(paused)).toBe("Đang tạm ngừng nhận đơn");
+    expect(restaurantHours(paused)).toBe(
+      "07:00 – 11:00 · 17:00 – 02:00 (qua đêm)",
+    );
+  });
+
   it("phân loại đúng danh mục, loại 'bánh mì' khỏi bún/phở và phân biệt 'cháy' với 'chay'", () => {
     expect(itemMatchesCategory(pho, "bun-pho")).toBe(true);
     expect(itemMatchesCategory(banhMi, "bun-pho")).toBe(false);

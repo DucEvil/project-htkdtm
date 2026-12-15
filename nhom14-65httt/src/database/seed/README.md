@@ -7,7 +7,7 @@
 
 ## 1. Mục đích của thư mục seed
 
-**Bộ local hiện tại:** 14 tài khoản chủ quán, 14 quán, 58 món chuẩn nội bộ và 116 món bán. Tên/địa chỉ lấy đúng cặp trong khảo sát; bỏ hồ sơ có địa chỉ mâu thuẫn. Tài khoản, tọa độ, giờ mở cả ngày, giá thay thế khi thiếu và biến thể phần lớn là dữ liệu thử nghiệm (`is_simulated=true`), chưa do quán thực tế xác nhận. Bộ cũ 20 quán `[Demo]`/200 món đã được xóa theo yêu cầu người dùng. Bộ 100 món chuẩn ViFoodRec và bộ giao dịch BI có lệnh nạp riêng.
+**Bộ khởi tạo bằng `seed_hanoi`** gồm 14 tài khoản chủ quán, 14 quán, 58 món chuẩn nội bộ và 116 món bán. Tên/địa chỉ lấy đúng cặp trong khảo sát; bỏ hồ sơ có địa chỉ mâu thuẫn. Tài khoản, tọa độ, giờ mở cả ngày, giá thay thế khi thiếu và biến thể phần lớn là dữ liệu thử nghiệm (`is_simulated=true`), chưa do quán thực tế xác nhận. Bộ cũ 20 quán `[Demo]`/200 món đã được xóa theo yêu cầu người dùng. Bộ 100 món chuẩn ViFoodRec và bộ giao dịch BI có lệnh nạp riêng.
 
 Thư mục này chứa toàn bộ dữ liệu khởi tạo ban đầu (seed data) phục vụ cho:
 1. **Danh mục món chuẩn**. Tệp mẫu của nhóm lưu 100 món theo mã `CANON_*`. Bộ nhập [ViFoodRec](../vifoodrec/README.md) chọn riêng 100 công thức có `food_id` thật và đối chiếu được 11 liên kết với tệp mẫu.
@@ -46,11 +46,11 @@ Sau khi cấu hình DATABASE_URL đúng cơ sở dữ liệu phát triển và c
 ```bash
 python -m scripts.seed
 ```
-CLI mặc định chuyển sang `scripts.seed_hanoi.run`, đọc tên/địa chỉ/món từ `manual_restaurants_thuy_loi.json`. Một quán có địa chỉ null được bỏ qua. Mỗi món có bản cơ sở và biến thể phần lớn tự tạo (+15.000 VNĐ); giá thiếu dùng 60.000 VNĐ để thử. Không khai báo nguyên liệu thực tế và không tự xác nhận nguyên liệu. Tọa độ mô phỏng quanh tâm tìm kiếm, chưa dùng để chỉ đường thật. Quán/món có thông báo thử nghiệm trên giao diện; việc nhận đơn chỉ phục vụ thử local.
+CLI mặc định chuyển sang `scripts.seed_hanoi.run`, đọc tên/địa chỉ/món từ `manual_restaurants_thuy_loi.json`. Một quán có địa chỉ null được bỏ qua. Mỗi món có bản cơ sở và biến thể phần lớn tự tạo (+15.000 VNĐ); giá thiếu dùng 60.000 VNĐ để thử. Không khai báo nguyên liệu thực tế và không tự xác nhận nguyên liệu. Tọa độ mô phỏng quanh tâm tìm kiếm, chưa dùng để chỉ đường thật. Quán và món sử dụng giao diện đặt hàng chung. Cờ `is_simulated` được giữ trong cơ sở dữ liệu để lọc báo cáo.
 
 Chạy tuần tự trong một transaction; chạy lại giữ nguyên tài khoản, mật khẩu, ảnh, giá và món đã sửa. Không tạo đơn/admin mới. Va chạm namespace tài khoản với người dùng thật sẽ rollback. Mật khẩu ngẫu nhiên riêng từng tài khoản, lưu trong báo cáo có timestamp tại `.runtime/local/hanoi-accounts-*.json`; không đưa mật khẩu vào Git.
 
-Tìm kiếm tại **vĩ độ 21.0100, kinh độ 105.8255**, bán kính **5 km**. Tên không còn tiền tố `[Demo]` nhưng có thông báo thử nghiệm; không coi tài khoản do script tạo là chủ sở hữu thật của thương hiệu/quán.
+Tìm kiếm tại **vĩ độ 21.0100, kinh độ 105.8255**, bán kính **5 km**. Tài khoản do script tạo chỉ dùng để quản lý đơn trong bản local của dự án.
 
 Tài khoản: `hanoi.vendor001@viviet.local` đến `hanoi.vendor015@viviet.local`, bỏ số 013 vì địa chỉ mâu thuẫn. Xem tệp credential local của lần tạo đầu; lượt chạy lại không reset mật khẩu và báo cáo mới không chứa lại mật khẩu cũ. Script này chỉ chạy trên SQLite local. Không dùng cho môi trường thật.
 

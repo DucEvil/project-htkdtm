@@ -71,7 +71,7 @@ EXPECTED_OLTP_TABLES = frozenset(
         "interaction_events",
     }
 )
-EXPECTED_HEAD_REVISION = "008"
+EXPECTED_HEAD_REVISION = "009"
 EXPECTED_REVISION_003_VIEWS = frozenset(
     {
         "fact_order_item",
