@@ -1,6 +1,6 @@
 # Cài đặt và tạo cơ sở dữ liệu Vị Việt
 
-Hướng dẫn chạy FastAPI, React và cơ sở dữ liệu Vị Việt. Migration `007` gồm 18 bảng và 8 view BI. Xem [hướng dẫn đánh giá mù](../src/backend/README.md#đánh-giá-mù-gợi-ý) để chạy thử hoặc cấu hình đợt đánh giá.
+Hướng dẫn chạy FastAPI, React và cơ sở dữ liệu Vị Việt. Migration `008` gồm 19 bảng và 8 view BI. Xem [hướng dẫn đánh giá mù](../src/backend/README.md#đánh-giá-mù-gợi-ý) để chạy thử hoặc cấu hình đợt đánh giá.
 
 Nếu chạy bằng Docker, xem [cách khởi động kèm Superset](#docker-và-apache-superset) để tạo cấu hình tự động. Phần dưới hướng dẫn thiết lập thủ công.
 
@@ -216,6 +216,7 @@ docker compose exec backend python -m alembic check
 - `make migrate-new` yêu cầu `msg` không rỗng (ví dụ: `make migrate-new msg="add order index"`); nếu thiếu sẽ báo lỗi và không gọi Docker/Alembic.
 - `make load-vifoodrec input="/tmp/foods.csv"` nhận đường dẫn bên trong container backend. Xem [cách tải CSV, chạy thử và nhập 100 món chuẩn](../src/database/vifoodrec/README.md).
 - Để dùng `/recipes`, [nhập 4.000 công thức tự nấu](GOI_Y_TU_NAU.md) từ cùng tệp CSV bằng `python -m scripts.load_recipes`. Migration chỉ tạo bảng trống.
+- Để bật [phân tích ảnh và mô tả](GOI_Y_TU_NAU.md#trợ-lý-gemini), thêm `GEMINI_API_KEY` trong `.env` của nhóm rồi khởi động lại backend.
 - `make seed`, `make load-vifoodrec` và `make etl` kiểm tra module trong `src/backend/` trước khi gọi Docker. Chạy `python -m scripts.load_vifoodrec <đường-dẫn-CSV> --dry-run` trong backend để kiểm tra trước khi ghi dữ liệu.
 
 **Docker smoke tests** (và lệnh tương đương khi không có GNU Make):
@@ -237,7 +238,7 @@ Khi không có GNU Make, có thể chạy trực tiếp các bộ kiểm thử h
 
 ### Kiểm thử nghiệm thu Backend Core, Auth và Business API trên PostgreSQL 16
 
-- **Điều kiện cần:** PostgreSQL 16 local đang chạy (`docker compose up -d db` hoặc cài native loopback), `.env` cấu hình đúng host local (`localhost`/`127.0.0.1`/`::1`), virtual environment `src/backend/.venv` đã cài đủ `requirements.txt` và `requirements-dev.txt`, migration head hiện tại là `007` (18 bảng và 8 regular BI views: `dim_date`, `dim_user`, `dim_restaurant`, `dim_dish`, `fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`), và role PostgreSQL có quyền `CREATE DATABASE` để fixture tự tạo/xóa database tạm.
+- **Điều kiện cần:** PostgreSQL 16 local đang chạy (`docker compose up -d db` hoặc cài native loopback), `.env` cấu hình đúng host local (`localhost`/`127.0.0.1`/`::1`), virtual environment `src/backend/.venv` đã cài đủ `requirements.txt` và `requirements-dev.txt`, migration head hiện tại là `008` (19 bảng và 8 regular BI views: `dim_date`, `dim_user`, `dim_restaurant`, `dim_dish`, `fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`), và role PostgreSQL có quyền `CREATE DATABASE` để fixture tự tạo/xóa database tạm.
 - **Bộ kiểm thử PostgreSQL gồm 74 ca trong 11 tệp.**
   - Nhóm A có 12 ca kiểm tra kết nối và trạng thái sẵn sàng. Lệnh `make test-postgres` chỉ đọc trên cơ sở dữ liệu đã cấu hình.
   - Nhóm B có 58 ca trong 8 tệp. Dùng `make test-postgres-schema` cho 20 ca về cơ sở dữ liệu tạm, migration và ràng buộc, `make test-postgres-orders` cho 13 ca đơn hàng, `make test-postgres-reviews` cho 5 ca đánh giá, `make test-postgres-preferences` cho 4 ca khẩu vị và `make test-postgres-tracking` cho 16 ca ghi sự kiện.
@@ -372,7 +373,7 @@ Nếu chưa có Edge, có thể cài Chromium dành cho Playwright bằng `npx p
 
 Chạy `alembic revision --autogenerate -m "mo ta thay doi"` rồi review thao tác và kiểm thử trước khi áp dụng. Revision `001` là bản khởi tạo cố định; không sửa để thay cho việc tạo revision mới sau khi nó đã được commit/áp dụng.
 
-Lệnh `alembic downgrade base` xóa 18 bảng và dữ liệu của chúng. Chỉ dùng để kiểm tra trên DB tạm có thể bỏ, không dùng trên DB cần giữ dữ liệu. Bộ test migration đã kiểm tra rollback trong DB tạm; chưa chạy rollback trên DB ứng dụng của bạn.
+Lệnh `alembic downgrade base` xóa 19 bảng và dữ liệu của chúng. Chỉ dùng để kiểm tra trên DB tạm có thể bỏ, không dùng trên DB cần giữ dữ liệu. Bộ test migration đã kiểm tra rollback trong DB tạm; chưa chạy rollback trên DB ứng dụng của bạn.
 
 Các bước chạy và kiểm tra ở trên không cần `.runtime/pending-implementation/`. Khi clone trên máy khác, cài lại môi trường từ requirements và `package-lock.json`; không cần sao chép bản nháp cục bộ.
 

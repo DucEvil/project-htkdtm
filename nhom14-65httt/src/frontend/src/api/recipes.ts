@@ -40,3 +40,37 @@ export function suggestRecipes(
 export function getRecipeStats(signal: AbortSignal): Promise<RecipeStats> {
   return apiClient.request("/admin/recipes/stats", { signal });
 }
+
+interface AssistantStatus {
+  configured: boolean;
+  images_remaining: number;
+  texts_remaining: number;
+}
+
+export interface IngredientDraft {
+  ingredients: string[];
+  max_minutes: number | null;
+  remaining: number;
+}
+
+export function getAssistantStatus(
+  signal: AbortSignal,
+): Promise<AssistantStatus> {
+  return apiClient.request("/recipes/assistant", { signal });
+}
+
+export function analyzeIngredients(
+  value: File | string,
+  signal: AbortSignal,
+): Promise<IngredientDraft> {
+  const text = typeof value === "string";
+  return apiClient.request(
+    text ? "/recipes/analyze-text" : "/recipes/analyze-image",
+    {
+      method: "POST",
+      body: text ? JSON.stringify({ text: value }) : value,
+      signal,
+      timeoutMs: 30000,
+    },
+  );
+}

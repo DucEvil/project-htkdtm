@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import JSON, Date, Integer, String
+from sqlalchemy import JSON, Date, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -26,3 +26,16 @@ class RecipeSearchDaily(Base):
     searches: Mapped[int]
     with_results: Mapped[int]
     full_matches: Mapped[int]
+
+
+class RecipeAIUsage(Base):
+    """Chỉ giữ bộ đếm ngày gần nhất của mỗi tài khoản theo loại yêu cầu."""
+
+    __tablename__ = "recipe_ai_usage"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    kind: Mapped[str] = mapped_column(String(5), primary_key=True)
+    day: Mapped[date] = mapped_column(Date)
+    used: Mapped[int]

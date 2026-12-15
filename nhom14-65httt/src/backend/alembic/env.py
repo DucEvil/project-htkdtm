@@ -11,7 +11,7 @@ from app.database import Base, build_connect_args
 from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient  # noqa: F401
 from app.orders.models import Order, OrderItem, OrderStatusHistory  # noqa: F401
 from app.preferences.models import Preference  # noqa: F401 - đăng ký bảng preferences
-from app.recipes.models import Recipe, RecipeSearchDaily  # noqa: F401
+from app.recipes.models import Recipe, RecipeAIUsage, RecipeSearchDaily  # noqa: F401
 from app.restaurants.models import Restaurant, RestaurantMembership  # noqa: F401
 from app.reviews.models import Review  # noqa: F401 - đăng ký bảng reviews
 from app.tracking.models import InteractionEvent, RecommendationImpression, RecommendationRequest  # noqa: F401

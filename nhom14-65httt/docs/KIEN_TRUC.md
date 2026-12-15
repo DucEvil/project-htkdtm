@@ -1,6 +1,6 @@
 # Kiến trúc Vị Việt
 
-Vị Việt dùng một ứng dụng FastAPI chia theo nghiệp vụ. Khách hàng, chủ quán và quản trị viên dùng chung giao diện React. PostgreSQL lưu giao dịch và cung cấp các view cho báo cáo. Sơ đồ mô tả cấu hình [Docker Compose](../docker-compose.yml) của nhóm ở bản Alembic `007`.
+Vị Việt dùng một ứng dụng FastAPI chia theo nghiệp vụ. Khách hàng, chủ quán và quản trị viên dùng chung giao diện React. PostgreSQL lưu giao dịch và cung cấp các view cho báo cáo. Sơ đồ mô tả cấu hình [Docker Compose](../docker-compose.yml) của nhóm ở bản Alembic `008`.
 
 ## 1. Thành phần và kết nối
 
@@ -10,7 +10,8 @@ flowchart LR
     Web -->|"/api/v1 và /health"| Api["FastAPI<br/>backend:8000"]
     Browser -->|Tra địa chỉ| Photon["Photon"]
     Api -->|Ảnh món| Cloud["Cloudinary"]
-    Api -->|SQLAlchemy| DB[("PostgreSQL 16<br/>db:5432 · 18 bảng")]
+    Api -->|Ảnh hoặc mô tả theo yêu cầu| Gemini["Google Gemini"]
+    Api -->|SQLAlchemy| DB[("PostgreSQL 16<br/>db:5432 · 19 bảng")]
     DB --> Views["8 view phân tích"]
     DB --> Check["Đối soát và kiểm tra chất lượng"]
     Views --> Check

@@ -19,6 +19,8 @@ import {
 } from "../../api/recipes";
 import { Notice } from "../../components/common/Feedback";
 import NearbyDishes from "../../components/recipes/NearbyDishes";
+import IngredientAssistant from "../../components/recipes/IngredientAssistant";
+import { useNotify } from "../../hooks/useNotify";
 import ModalDialog from "../../components/storefront/ModalDialog";
 import "./recipes.css";
 
@@ -165,6 +167,7 @@ function ingredientKey(value: string) {
 }
 
 export default function RecipesPage() {
+  const notify = useNotify();
   const [chosen, setChosen] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [minutes, setMinutes] = useState("");
@@ -188,30 +191,40 @@ export default function RecipesPage() {
     setError("");
   }
 
-  function collect() {
+  function collect(extra: string[] = []) {
     const parts = text
       .split(/[,;\n]+/)
       .map((s) => s.trim())
       .filter(Boolean);
     const all = new Map<string, string>();
-    for (const item of [...chosen, ...parts]) {
+    for (const item of [...chosen, ...parts, ...extra]) {
       if (item.length > 80 || !/\p{L}/u.test(item)) {
-        setError("Mỗi nguyên liệu cần có tên và dài tối đa 80 ký tự.");
-        input.current?.focus();
-        return;
+        return "Mỗi nguyên liệu cần có tên và dài tối đa 80 ký tự.";
       }
       all.set(ingredientKey(item), item);
     }
     if (!all.size || all.size > 30) {
-      setError("Hãy chọn từ 1 đến 30 nguyên liệu.");
-      input.current?.focus();
-      return;
+      return "Hãy chọn từ 1 đến 30 nguyên liệu.";
     }
     const items = [...all.values()];
     setText("");
     setChosen(items);
     resetResult();
     return items;
+  }
+
+  function applyDraft(items: string[], maxMinutes: number | null) {
+    const collected = collect(items);
+    if (typeof collected === "string") return collected;
+    if (maxMinutes !== null) setMinutes(String(maxMinutes));
+    notify("Đã cập nhật nguyên liệu. Chọn “Gợi ý món ăn” để tìm công thức.");
+  }
+
+  function collectManual() {
+    const items = collect();
+    if (typeof items !== "string") return items;
+    setError(items);
+    input.current?.focus();
   }
 
   function toggle(item: string) {
@@ -253,7 +266,7 @@ export default function RecipesPage() {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const items = collect();
+    const items = collectManual();
     if (items) void find(items);
   }
 
@@ -272,8 +285,8 @@ export default function RecipesPage() {
         </div>
         <img src="/images/dishes/hotpot-illustration.jpg" alt="" />
       </div>
-      <form className="cook-form" onSubmit={submit}>
-        <fieldset disabled={loading}>
+      <div className="cook-form">
+        <div className="cook-methods">
           <div className="cook-label">
             <label htmlFor="cook-input">
               <ShoppingBasket size={21} aria-hidden /> Nguyên liệu của bạn
@@ -281,9 +294,11 @@ export default function RecipesPage() {
             {!!(chosen.length || text) && (
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => {
                   setText("");
                   setChosen([]);
+                  setMinutes("");
                   resetResult();
                   input.current?.focus();
                 }}
@@ -292,86 +307,96 @@ export default function RecipesPage() {
               </button>
             )}
           </div>
-          {chosen.length > 0 && (
-            <div className="cook-chips chosen">
-              {chosen.map((item) => (
+          <IngredientAssistant disabled={loading} onApply={applyDraft} />
+        </div>
+        <form onSubmit={submit}>
+          <fieldset disabled={loading}>
+            {chosen.length > 0 && (
+              <div className="cook-chips chosen">
+                {chosen.map((item) => (
+                  <button
+                    type="button"
+                    key={item}
+                    onClick={() => toggle(item)}
+                    aria-label={`Bỏ ${item}`}
+                  >
+                    {item} <X size={16} aria-hidden />
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="cook-controls">
+              <div className="cook-input">
+                <input
+                  ref={input}
+                  id="cook-input"
+                  placeholder="VD. Trứng, cà chua, hành lá"
+                  value={text}
+                  maxLength={2430}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                    resetResult();
+                  }}
+                  aria-describedby="cook-tip"
+                />
                 <button
                   type="button"
-                  key={item}
-                  onClick={() => toggle(item)}
-                  aria-label={`Bỏ ${item}`}
+                  aria-label="Thêm nguyên liệu"
+                  disabled={!text.trim()}
+                  onClick={() => {
+                    collectManual();
+                    input.current?.focus();
+                  }}
                 >
-                  {item} <X size={16} aria-hidden />
+                  <Plus size={20} aria-hidden />
                 </button>
-              ))}
-            </div>
-          )}
-          <div className="cook-controls">
-            <div className="cook-input">
-              <input
-                ref={input}
-                id="cook-input"
-                placeholder="VD. Trứng, cà chua, hành lá"
-                value={text}
-                maxLength={2430}
+              </div>
+              <select
+                value={minutes}
+                aria-label="Thời gian nấu tối đa"
                 onChange={(e) => {
-                  setText(e.target.value);
+                  setMinutes(e.target.value);
                   resetResult();
                 }}
-                aria-describedby="cook-tip"
-              />
-              <button
-                type="button"
-                aria-label="Thêm nguyên liệu"
-                disabled={!text.trim()}
-                onClick={() => {
-                  collect();
-                  input.current?.focus();
-                }}
               >
-                <Plus size={20} aria-hidden />
+                <option value="">Mọi thời gian</option>
+                {Array.from(new Set([20, 30, 45, Number(minutes)]))
+                  .filter(Boolean)
+                  .sort((a, b) => a - b)
+                  .map((n) => (
+                    <option key={n} value={n}>
+                      Tối đa {n} phút
+                    </option>
+                  ))}
+              </select>
+              <button className="button" type="submit">
+                <Search size={19} aria-hidden />
+                {loading ? "Đang tìm…" : "Gợi ý món ăn"}
               </button>
             </div>
-            <select
-              value={minutes}
-              aria-label="Thời gian nấu tối đa"
-              onChange={(e) => {
-                setMinutes(e.target.value);
-                resetResult();
-              }}
-            >
-              <option value="">Mọi thời gian</option>
-              {[20, 30, 45].map((n) => (
-                <option key={n} value={n}>
-                  Tối đa {n} phút
-                </option>
-              ))}
-            </select>
-            <button className="button" type="submit">
-              <Search size={19} aria-hidden />
-              {loading ? "Đang tìm…" : "Gợi ý món ăn"}
-            </button>
-          </div>
-          <p id="cook-tip">
-            Nhập nhiều nguyên liệu cách nhau bằng dấu phẩy hoặc chọn nhanh bên
-            dưới.
-          </p>
-          <div className="cook-chips">
-            {common
-              .filter(
-                (item) =>
-                  !chosen.some((v) => ingredientKey(v) === ingredientKey(item)),
-              )
-              .map((item) => (
-                <button type="button" key={item} onClick={() => toggle(item)}>
-                  <Plus size={15} aria-hidden />
-                  {item}
-                </button>
-              ))}
-          </div>
-          {error && <Notice tone="error">{error}</Notice>}
-        </fieldset>
-      </form>
+            <p id="cook-tip">
+              Nhập nhiều nguyên liệu cách nhau bằng dấu phẩy hoặc chọn nhanh bên
+              dưới.
+            </p>
+            <div className="cook-chips">
+              {common
+                .filter(
+                  (item) =>
+                    !chosen.some(
+                      (v) => ingredientKey(v) === ingredientKey(item),
+                    ),
+                )
+                .map((item) => (
+                  <button type="button" key={item} onClick={() => toggle(item)}>
+                    <Plus size={15} aria-hidden />
+                    {item}
+                  </button>
+                ))}
+            </div>
+            {error && <Notice tone="error">{error}</Notice>}
+          </fieldset>
+        </form>
+      </div>
 
       {!result && !loading && (
         <section className="cook-section">

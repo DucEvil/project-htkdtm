@@ -13,6 +13,33 @@ Trong lần chạy trên, món trứng chiên cà chua khớp 2/2 loại. Món �
 
 Để thử luồng tìm quán với dữ liệu của nhóm, chọn vị trí gần Đại học Thủy Lợi (vĩ độ `21.008`, kinh độ `105.825`), nhập `cơm, thịt bò, trứng, tỏi` và mở **Cơm Rang Dưa Bò**. Ngày 15/12/2026, bản sao dữ liệu của nhóm trả về hai kết quả trong 5 km. Đây là thực đơn thử nghiệm, chưa được quán xác nhận.
 
+## Trợ lý Gemini
+
+Đăng nhập rồi mở `/recipes`. Chọn một trong hai cách sau.
+
+| Thao tác | Cách dùng | Kết quả cần kiểm tra |
+| --- | --- | --- |
+| **Nhận diện ảnh** | Chọn một ảnh rõ nét, tối đa 5 MB, định dạng JPEG, PNG hoặc WebP. Xem trước rồi bấm **Phân tích ảnh**. | Danh sách thực phẩm nhìn thấy được. Ảnh không thay đổi bộ lọc thời gian. |
+| **Nhập mô tả** | Nhập tối đa 500 ký tự, chẳng hạn “Tôi có 3 quả trứng và hai quả cà chua, hết thịt rồi. Tôi muốn nấu trong 25 phút.” Bấm **Phân tích mô tả**. | Trứng, cà chua và tối đa 25 phút. Thịt đã hết nên cần loại khỏi danh sách. |
+
+Sửa nguyên liệu nhận nhầm, bổ sung món còn thiếu hoặc sửa số phút. **Áp dụng nguyên liệu** gộp kết quả với các nguyên liệu đã có và bỏ tên trùng. Sau đó bấm **Gợi ý món ăn** để tìm trong ViFoodRec. Nếu chưa đăng nhập, hết lượt hoặc Gemini gặp lỗi, chọn **Quay lại nhập thủ công**.
+
+| Xem trước ảnh trên điện thoại | Kiểm tra mô tả trước khi áp dụng |
+| --- | --- |
+| ![Ảnh nguyên liệu và nút phân tích](images/demo/gemini-anh.png) | ![Chỉnh nguyên liệu và thời gian nấu](images/demo/gemini-mo-ta.png) |
+
+### Cấu hình và hạn mức
+
+1. Trong `src/backend`, kích hoạt môi trường Python, chạy `python -m pip install -r requirements.txt` và `python -m alembic upgrade head`. Revision `008` thêm bộ đếm lượt dùng, giữ nguyên thư viện công thức.
+2. Đặt `GEMINI_API_KEY` trong `.env` tại thư mục nhóm và khởi động lại backend. Giữ trống khóa trong `.env.example`. Nếu dùng Docker Compose, chạy `docker compose up -d --build backend frontend` tại thư mục nhóm để cập nhật phụ thuộc và chạy migration.
+3. Mặc định dùng `gemini-3.1-flash-lite`. Có thể chỉnh `GEMINI_DAILY_IMAGES=5` và `GEMINI_DAILY_TEXTS=20`. Đây là giới hạn của Vị Việt cho mỗi tài khoản trong một ngày theo giờ Việt Nam. Hạn mức Google áp dụng riêng cho dự án, có thể kiểm tra trong [AI Studio](https://aistudio.google.com/rate-limit).
+
+Mỗi lần bấm phân tích gửi một yêu cầu. Hệ thống hoàn lượt nội bộ khi dịch vụ báo lỗi. Phản hồi hợp lệ nhưng không nhận ra nguyên liệu vẫn tính một lượt. Việc xem ảnh trước, chỉnh sửa và tìm công thức không gọi Gemini.
+
+Vị Việt chỉ gửi câu mô tả hoặc ảnh đã thu nhỏ và loại bỏ siêu dữ liệu cho Google. Không gửi khóa cho trình duyệt, không tải ảnh này lên Cloudinary và không lưu ảnh hay mô tả trong cơ sở dữ liệu. Tránh gửi nội dung riêng tư. Xem [điều khoản Gemini](https://ai.google.dev/gemini-api/terms) trước khi dùng dữ liệu khách hàng.
+
+Gemini có thể đọc nhầm. Trợ lý chỉ trích xuất tên nguyên liệu và thời gian nấu, chưa áp dụng yêu cầu về dị ứng hoặc chế độ ăn. Người dùng cần kiểm tra lại thành phần món.
+
 ## Nguồn và cách nạp dữ liệu
 
 Dùng tệp `foods.csv` của [ViFoodRec, bản 126caa3](../src/database/vifoodrec/README.md). Tải tệp theo phần **Chạy trên máy cá nhân** trong liên kết đó. Giữ nguyên nội dung tệp tại `.runtime/local/vifoodrec-126caa3-foods.csv` ngoài Git. Chọn đúng cơ sở dữ liệu trước khi chạy.

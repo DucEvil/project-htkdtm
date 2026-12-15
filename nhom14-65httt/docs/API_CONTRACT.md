@@ -646,6 +646,22 @@ API tạo danh sách gợi ý `POST /api/v1/recommendations/` ghi `Recommendatio
 
 ## Gợi ý món tự nấu
 
+### Trợ lý phân tích nguyên liệu
+
+Ba API sau cần Bearer token đăng nhập và trả `401` nếu thiếu hoặc hết hiệu lực. [Hướng dẫn thao tác](GOI_Y_TU_NAU.md#trợ-lý-gemini) mô tả cách xem lại kết quả trước khi tìm món.
+
+| API | Đầu vào | Phản hồi thành công |
+| --- | --- | --- |
+| `GET /api/v1/recipes/assistant` | Không có thân yêu cầu | `configured`, `images_remaining`, `texts_remaining` của tài khoản hôm nay theo giờ Việt Nam |
+| `POST /api/v1/recipes/analyze-text` | JSON `{"text":"Tôi có trứng và cà chua, nấu trong 25 phút"}`, từ 1 đến 500 ký tự sau khi cắt khoảng trắng | `ingredients`, `max_minutes` và `remaining` của lượt phân tích mô tả |
+| `POST /api/v1/recipes/analyze-image` | Thân nhị phân trực tiếp với Content-Type `image/jpeg`, `image/png` hoặc `image/webp`. Tối đa 5 MB, một khung, 20 triệu điểm ảnh | `ingredients`, `max_minutes: null` và `remaining` của lượt nhận diện ảnh |
+
+`ingredients` có tối đa 30 tên, có thể rỗng. `max_minutes` là số nguyên 1–240 hoặc `null`. Dịch vụ phân tích không tự tìm công thức. Ứng dụng gửi danh sách đã duyệt đến API gợi ý riêng bên dưới.
+
+Lỗi dung lượng, kiểu ảnh và nội dung không hợp lệ lần lượt trả `413`, `415`, `422`. Hết lượt của tài khoản trả `429 AI_DAILY_LIMIT`, vượt hạn mức phía Gemini trả `429 AI_BUSY`. Phản hồi sai cấu trúc trả `502`, chưa cấu hình hoặc mất kết nối trả `503`, quá thời gian trả `504`. Lỗi không chứa khóa hoặc phản hồi gốc của nhà cung cấp.
+
+### Tìm công thức và thống kê
+
 `POST /api/v1/recipes/suggestions` công khai. Gửi mảng `ingredients` gồm 1–30 tên nguyên liệu, mỗi tên có chữ cái và tối đa 80 ký tự sau khi bỏ khoảng trắng ở hai đầu. Có thể gửi `max_minutes` là số nguyên 1–240 hoặc `null`. Dữ liệu sai hoặc thừa trường trả `422`.
 
 ```json

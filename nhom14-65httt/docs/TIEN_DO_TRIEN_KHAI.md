@@ -1,5 +1,11 @@
 # Tiến độ triển khai theo từng phần
 
+## Nhận diện nguyên liệu và phân tích mô tả (15/12/2026)
+
+- [Trợ lý Gemini](GOI_Y_TU_NAU.md#trợ-lý-gemini) ở `/recipes` tiếp nhận ảnh hoặc mô tả của người dùng đã đăng nhập. Người dùng sửa kết quả rồi chủ động tìm công thức trong ViFoodRec. Việc nhập thủ công vẫn hoạt động độc lập.
+- Đã thử hai yêu cầu thật với Gemini 3.1 Flash-Lite. Mô tả về trứng và cà chua trả về hai nguyên liệu và 25 phút, dùng 177 token. Ảnh minh họa lẩu của nhóm trả về 9 tên nguyên liệu, dùng 723 token. Đây là số đo cho hai ví dụ, chưa đánh giá độ chính xác trên bộ ảnh lớn.
+- Đã nâng SQLite và PostgreSQL lên `008`, kiểm tra còn đủ 4.000 công thức. Đạt 125 ca backend liên quan, 9 ca migration PostgreSQL, 96 ca Vitest và 9 ca Playwright. Kiểm thử tự động dùng phản hồi Gemini giả lập, tách biệt với hai lần gọi thật.
+
 ## Gợi ý món theo nguyên liệu sẵn có (15/12/2026)
 
 - [Hôm nay nấu gì?](GOI_Y_TU_NAU.md) cho phép chọn nguyên liệu, lọc thời gian nấu, xem công thức và tìm món tại quán gần vị trí đã chọn. [Ảnh kết quả](images/demo/hom-nay-nau-gi.png) chụp trên trình duyệt với dữ liệu ViFoodRec.
