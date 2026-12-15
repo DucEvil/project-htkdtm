@@ -268,7 +268,7 @@ Bốn file unit/API test kiểm tra cấu hình, liveness, readiness và timeout
 
 ### PostgreSQL Integration Tests
 
-Bộ kiểm thử tự động còn lại trong `tests/` chủ yếu dùng SQLite tạm để chạy nhanh và độc lập. Để kiểm chứng thực tế với PostgreSQL 16 local (xem [hướng dẫn chạy PostgreSQL bằng Docker](../../docs/HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash)), backend tách rõ **3 nhóm integration tests** (tổng 11 modules gắn marker `postgresql`, **73 cases collected** tại Commit 50 — gồm 12 Nhóm A, 57 Nhóm B và 4 Nhóm C — opt-in qua `RUN_POSTGRES_TESTS=1`; xem lịch sử thực thi tại [tổng kết Business API & Integration](../../docs/TIEN_DO_TRIEN_KHAI.md#tổng-kết-giai-đoạn-business-api--integration--commit-4050)) cùng 1 bộ unit tests cho safety guard:
+Các kiểm thử thông thường trong `tests/` chủ yếu dùng SQLite tạm. Để kiểm tra trên [PostgreSQL 16 cục bộ](../../docs/HUONG_DAN_CAI_DAT.md#khởi-chạy-postgresql-với-docker-desktop-trên-windows-git-bash), đặt `RUN_POSTGRES_TESTS=1`. Có **74 ca tích hợp trong 11 tệp** gắn nhãn `postgresql`, gồm 12 ca nhóm A, 58 ca nhóm B và 4 ca nhóm C. Bộ kiểm tra điều kiện an toàn trong `tests/test_postgres_test_support.py` chạy được khi chưa bật PostgreSQL. Xem [kết quả kiểm thử](../../docs/TIEN_DO_TRIEN_KHAI.md).
 
 - **Nhóm A – Infrastructure PostgreSQL tests (2 modules, chỉ đọc trên cấu hình DB ứng dụng):**
   - `tests/test_postgresql_connection.py`: dialect/driver, kết nối thật, `SELECT 1`, phiên bản major 16, `SessionLocal`, vòng đời `get_db` và rollback transaction đọc.

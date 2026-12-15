@@ -159,9 +159,11 @@ class InteractionEvent(Base):
             name="fk_interaction_events_impression",
         ),
         CheckConstraint(
-            "(event_type IN ('impression', 'click', 'feedback') AND request_id IS NOT NULL AND menu_item_id IS NOT NULL) "
+            "(event_type IN ('impression', 'click', 'feedback') "
+            "AND request_id IS NOT NULL AND menu_item_id IS NOT NULL) "
             "OR (event_type = 'add_to_cart' AND menu_item_id IS NOT NULL) "
-            "OR (event_type IN ('session_start', 'session_end') AND request_id IS NULL AND menu_item_id IS NULL)",
+            "OR (event_type IN ('session_start', 'session_end') "
+            "AND request_id IS NULL AND menu_item_id IS NULL)",
             name="ck_interaction_events_context",
         ),
         CheckConstraint(

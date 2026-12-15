@@ -52,8 +52,9 @@ def dish(**changes):
     )
 
 
-@pytest.mark.parametrize("url", ["https://images.example.vn/pho.jpg",
-                               "/images/dishes/rice-illustration.jpg"])
+@pytest.mark.parametrize(
+    "url", ["https://images.example.vn/pho.jpg", "/images/dishes/rice-illustration.jpg"]
+)
 def test_menu_image_round_trip_and_clear(menu_api, url):
     client, _ = menu_api
     created = client.post(VENDOR, headers=auth(2), json=item(image_url=url))
@@ -81,9 +82,19 @@ def test_simulated_menu_and_restaurant_are_labelled_publicly(menu_api):
     assert client.get(f"{ROOT}/menu-items/1").json()["data_notice"]
 
 
-@pytest.mark.parametrize("url", ["http://example.com/a.jpg", "javascript:alert(1)",
-    "data:image/png;base64,AA", "https://user:password@example.com/a.jpg", "https://", 123,
-    "https://example.com:8080/a.jpg", "https://example.com/a b.jpg"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.com/a.jpg",
+        "javascript:alert(1)",
+        "data:image/png;base64,AA",
+        "https://user:password@example.com/a.jpg",
+        "https://",
+        123,
+        "https://example.com:8080/a.jpg",
+        "https://example.com/a b.jpg",
+    ],
+)
 def test_reject_invalid_menu_image(menu_api, url):
     client, _ = menu_api
     assert client.post(VENDOR, headers=auth(2), json=item(image_url=url)).status_code == 422

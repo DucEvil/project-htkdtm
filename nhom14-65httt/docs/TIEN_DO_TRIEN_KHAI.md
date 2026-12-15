@@ -1,5 +1,13 @@
 # Tiến độ triển khai theo từng phần
 
+## Chuẩn hóa mã nguồn và kiểm thử backend (15/12/2026)
+
+- Đã xử lý 18 lỗi Ruff và định dạng lại 7 tệp. Ruff 0.17.6 kiểm tra thành công cả 152 tệp Python với cấu hình hiện có. Đã bỏ import thừa và hàm khởi động rỗng để FastAPI dùng cơ chế mặc định. Các chuỗi SQL và ràng buộc dữ liệu giữ nguyên.
+- Đã bỏ ba trọng số đặc trưng mà thuật toán không sử dụng. Món ăn và hồ sơ khẩu vị dùng chung hàm chuẩn hóa độ cay từ 0 đến 3. Bổ sung 7 ca kiểm tra, gồm cả dữ liệu thiếu và ngoài phạm vi. Công thức xếp hạng và hệ số tính điểm giữ nguyên.
+- Pytest thu thập **1.871 ca**. Toàn bộ 1.797 ca không yêu cầu PostgreSQL đều đạt khi chia 36 tệp thành 4 nhóm chạy độc lập. Đã khởi động Uvicorn với SQLite trong bộ nhớ, xác nhận `/health`, `/ready` và `/openapi.json` đều trả HTTP 200 rồi dừng máy chủ thành công.
+- Cả 74 ca tích hợp trong 11 tệp đều đạt trên PostgreSQL 16.15. Đợt kiểm tra dùng dự án Docker Compose riêng với cổng, tài khoản và volume tạm. Sau khi chạy, số cơ sở dữ liệu `viviet_test_*` còn lại là 0. Đã dọn container, mạng và volume của đợt kiểm thử.
+- Kiểm tra phụ thuộc bằng `uv pip check` xác nhận 63 gói tương thích. Starlette vẫn cảnh báo về việc dùng `httpx` với `TestClient`. Đợt này giữ nguyên các phụ thuộc.
+
 ## Giao diện và thông báo thao tác cho ba vai trò (15/12/2026)
 
 - Dùng chung màu vàng, xanh navy và kiểu nút của trang chủ Vị Việt. Thanh điều hướng trên điện thoại có lối tắt riêng cho khách hàng, chủ quán và quản trị viên. Khi mua món, khách thấy số phần và tổng tiền ngay trên thanh dưới cùng.
