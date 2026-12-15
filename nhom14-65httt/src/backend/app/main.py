@@ -1,7 +1,5 @@
 """Entry point – FastAPI application cho Vị Việt."""
 
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
@@ -19,18 +17,10 @@ from app.search.router import router as search_router
 from app.tracking.router import router as tracking_router
 from app.vendor.router import router as vendor_router
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Startup / shutdown events."""
-    yield
-
-
 app = FastAPI(
     title="Vị Việt API",
     description="API đặt món Việt tích hợp gợi ý cá nhân hóa",
     version="0.1.0",
-    lifespan=lifespan,
 )
 
 setup_middleware(app)

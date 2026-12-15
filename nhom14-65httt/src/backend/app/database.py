@@ -40,8 +40,6 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 class Base(DeclarativeBase):
     """Base class cho tất cả SQLAlchemy models."""
 
-    pass
-
 
 def get_db():
     """Dependency: mở session và tự đóng sau request."""

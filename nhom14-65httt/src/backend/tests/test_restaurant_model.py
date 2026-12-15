@@ -229,7 +229,8 @@ def test_invalid_opening_hours_are_rejected(field, invalid):
 def test_database_defaults_and_simulated_flag(db):
     db.execute(
         text(
-            "INSERT INTO restaurants (name, address, latitude, longitude) VALUES ('Bếp mẫu', 'Hà Nội', 21, 105)"
+            "INSERT INTO restaurants (name, address, latitude, longitude) "
+            "VALUES ('Bếp mẫu', 'Hà Nội', 21, 105)"
         )
     )
     db.commit()

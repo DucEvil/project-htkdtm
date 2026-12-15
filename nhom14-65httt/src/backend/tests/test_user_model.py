@@ -68,7 +68,8 @@ def test_database_rejects_unknown_roles_even_for_raw_sql(db, role):
     with pytest.raises(IntegrityError):
         db.execute(
             text(
-                "INSERT INTO users (email, full_name, hashed_password, role) VALUES (:email, :name, :hash, :role)"
+                "INSERT INTO users (email, full_name, hashed_password, role) "
+                "VALUES (:email, :name, :hash, :role)"
             ),
             {"email": "invalid@example.vn", "name": "Invalid", "hash": "hash", "role": role},
         )
@@ -112,7 +113,8 @@ def test_simulated_account_flag_can_be_persisted(db):
 def test_database_defaults_apply_to_raw_inserts(db):
     db.execute(
         text(
-            "INSERT INTO users (email, full_name, hashed_password) VALUES ('raw@example.vn', 'Raw', 'hash')"
+            "INSERT INTO users (email, full_name, hashed_password) "
+            "VALUES ('raw@example.vn', 'Raw', 'hash')"
         )
     )
     db.commit()

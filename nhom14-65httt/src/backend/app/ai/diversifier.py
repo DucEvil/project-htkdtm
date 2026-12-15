@@ -17,7 +17,6 @@ Thuật toán greedy:
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Optional
 
 from app.ai.scorer import ScoredCandidate
 
@@ -25,8 +24,9 @@ from app.ai.scorer import ScoredCandidate
 @dataclass
 class DiversifiedResult:
     """Kết quả sau bước diversify."""
-    items: List[ScoredCandidate]
-    note: Optional[str] = None      # Ghi chú nếu ít hơn top_k
+
+    items: list[ScoredCandidate]
+    note: str | None = None  # Ghi chú nếu ít hơn top_k
 
 
 class Diversifier:
@@ -34,7 +34,7 @@ class Diversifier:
 
     @staticmethod
     def diversify(
-        scored_candidates: List[ScoredCandidate],
+        scored_candidates: list[ScoredCandidate],
         top_k: int = 5,
     ) -> DiversifiedResult:
         """
@@ -51,7 +51,7 @@ class Diversifier:
                 note="Không có món phù hợp với bộ lọc hiện tại.",
             )
 
-        selected: List[ScoredCandidate] = []
+        selected: list[ScoredCandidate] = []
         seen_dish_ids: set = set()
         seen_restaurant_ids: set = set()
 
@@ -87,7 +87,7 @@ class Diversifier:
                     selected.append(cand)
                     existing_ids.add(cand.menu_item_id)
 
-        note: Optional[str] = None
+        note: str | None = None
         if len(selected) < top_k:
             note = (
                 f"Chỉ tìm được {len(selected)}/{top_k} món phù hợp "

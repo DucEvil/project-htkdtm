@@ -274,7 +274,8 @@ def test_database_defaults_apply_to_raw_catalog_inserts(db):
     db.execute(text("INSERT INTO ingredients (name) VALUES ('rau')"))
     db.execute(
         text(
-            "INSERT INTO menu_items (restaurant_id, canonical_dish_id, name, price) VALUES (1, 1, 'Món SQL bán', 30000)"
+            "INSERT INTO menu_items (restaurant_id, canonical_dish_id, name, price) "
+            "VALUES (1, 1, 'Món SQL bán', 30000)"
         )
     )
     db.commit()
