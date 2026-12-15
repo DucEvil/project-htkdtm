@@ -13,7 +13,7 @@ export default function SearchResultMap({
     ...new Map(
       restaurants.map((restaurant) => [restaurant.id, restaurant]),
     ).values(),
-  ];
+  ].filter((item) => !item.data_notice);
   const [selected, setSelected] = useState("");
   const restaurant = unique.find((item) => String(item.id) === selected);
   if (!unique.length) return null;

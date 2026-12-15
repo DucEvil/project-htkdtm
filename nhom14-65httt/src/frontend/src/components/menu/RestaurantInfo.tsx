@@ -1,5 +1,5 @@
 import type { RestaurantPublic } from "../../types/restaurant";
-import { restaurantAvailability } from "../../utils/catalog";
+import { restaurantAvailability, restaurantHours } from "../../utils/catalog";
 import MapView from "../map/MapView";
 
 export default function RestaurantInfo({
@@ -9,7 +9,6 @@ export default function RestaurantInfo({
 }) {
   return (
     <>
-      {restaurant.data_notice && <p role="note">{restaurant.data_notice}</p>}
       <p
         className={`catalog-availability ${restaurant.can_receive_orders ? "available" : "unavailable"}`}
       >
@@ -23,10 +22,7 @@ export default function RestaurantInfo({
         <div>
           <dt>Giờ phục vụ</dt>
           <dd>
-            {restaurant.opens_at === restaurant.closes_at
-              ? "Cả ngày"
-              : `${restaurant.opens_at} – ${restaurant.closes_at}`}
-            {restaurant.opens_at > restaurant.closes_at ? " (qua đêm)" : ""}
+            {restaurantHours(restaurant)}
             <small>Giờ Việt Nam</small>
           </dd>
         </div>

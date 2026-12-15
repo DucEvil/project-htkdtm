@@ -19,7 +19,7 @@ import type {
   DishSearchResult,
   RestaurantSearchResult,
 } from "../../types/search";
-import type { RestaurantPublic } from "../../types/restaurant";
+import { restaurantAvailability, restaurantHours } from "../../utils/catalog";
 import "./search.css";
 
 type Mode = "dishes" | "restaurants";
@@ -34,15 +34,6 @@ const price = new Intl.NumberFormat("vi-VN", {
 });
 const distance = (km: number) =>
   new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 }).format(km);
-function availability(restaurant: RestaurantPublic) {
-  return !restaurant.is_open
-    ? "Đang đóng cửa"
-    : !restaurant.accepting_orders
-      ? "Đang tạm ngừng nhận đơn"
-      : restaurant.can_receive_orders
-        ? "Đang nhận đơn"
-        : "Hiện chưa thể nhận đơn";
-}
 
 export default function SearchPage() {
   const { location } = useLocation();
@@ -268,7 +259,11 @@ export default function SearchPage() {
                               </Link>
                               <div className="result-top">
                                 <span className="result-kind">
-                                  {item.canonical_dish.region}
+                                  {item.canonical_dish.labels.includes(
+                                    "Chưa xác minh khẩu vị",
+                                  )
+                                    ? "Món ăn"
+                                    : item.canonical_dish.region}
                                 </span>
                                 <span>
                                   <MapPin size={14} aria-hidden />{" "}
@@ -295,7 +290,7 @@ export default function SearchPage() {
                                     : "result-closed"
                                 }
                               >
-                                {availability(item.restaurant)}
+                                {restaurantAvailability(item.restaurant)}
                               </p>
                               <details>
                                 <summary>Thông tin nguyên liệu</summary>
@@ -313,12 +308,6 @@ export default function SearchPage() {
                                   Hãy hỏi quán nếu bạn có dị ứng.
                                 </p>
                               </details>
-                              {item.restaurant.data_notice && (
-                                <details className="sample-notice">
-                                  <summary>Dữ liệu mẫu</summary>
-                                  <p>{item.restaurant.data_notice}</p>
-                                </details>
-                              )}
                             </article>
                           ))
                         : ready.page.items.map((restaurant) => (
@@ -348,19 +337,12 @@ export default function SearchPage() {
                                     : "result-closed"
                                 }
                               >
-                                {availability(restaurant)}
+                                {restaurantAvailability(restaurant)}
                               </p>
                               <p className="result-hours">
-                                {restaurant.opens_at} – {restaurant.closes_at} ·
-                                Bán kính phục vụ {restaurant.delivery_radius_km}{" "}
-                                km
+                                {restaurantHours(restaurant)}
+                                {` · Bán kính phục vụ ${restaurant.delivery_radius_km} km`}
                               </p>
-                              {restaurant.data_notice && (
-                                <details className="sample-notice">
-                                  <summary>Dữ liệu mẫu</summary>
-                                  <p>{restaurant.data_notice}</p>
-                                </details>
-                              )}
                             </article>
                           ))}
                     </div>

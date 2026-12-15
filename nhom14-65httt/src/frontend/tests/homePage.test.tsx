@@ -199,6 +199,43 @@ afterEach(() => {
 });
 
 describe("Trang chủ Vị Việt (Storefront)", () => {
+  it("cho phép đặt món theo trạng thái quán và không hiện nhãn nguồn", async () => {
+    const user = userEvent.setup();
+    const active = {
+      ...r1,
+      reference: {
+        source: "https://food.be.com.vn/ha-noi/quan-1",
+        collected_on: "2026-12-15",
+        hours: ["09:00-13:00"],
+      },
+    };
+    vi.mocked(restaurantsApi.listRestaurants).mockResolvedValueOnce({
+      items: [active, { ...r2, data_notice: "Dữ liệu mẫu" }],
+      total: 2,
+      offset: 0,
+      limit: 40,
+    });
+    vi.mocked(restaurantsApi.getRestaurant).mockResolvedValueOnce(active);
+    mountHome(customerAuth);
+    await user.click(
+      await screen.findByRole("button", {
+        name: `Xem thực đơn quán ${r1.name}`,
+      }),
+    );
+    const modal = screen.getByRole("dialog", { name: r1.name });
+    expect(
+      screen.queryByText(/Dữ liệu mẫu|Thực đơn tham khảo|Chỉ xem thực đơn/),
+    ).toBeNull();
+    await user.click(
+      await within(modal).findByRole("button", {
+        name: `Thêm ${m1.name} vào giỏ`,
+      }),
+    );
+    expect(
+      within(modal).getByRole("button", { name: "Xem giỏ hàng" }),
+    ).toBeTruthy();
+  });
+
   it("hiển thị quán thật, lọc trực tiếp theo tìm kiếm/danh mục/bộ lọc và mở thực đơn thêm vào giỏ", async () => {
     const user = userEvent.setup();
     mountHome();

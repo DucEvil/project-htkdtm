@@ -1,6 +1,6 @@
 # Cài đặt và tạo cơ sở dữ liệu Vị Việt
 
-Hướng dẫn chạy FastAPI, React và cơ sở dữ liệu Vị Việt. Migration `008` gồm 19 bảng và 8 view BI. Xem [hướng dẫn đánh giá mù](../src/backend/README.md#đánh-giá-mù-gợi-ý) để chạy thử hoặc cấu hình đợt đánh giá.
+Hướng dẫn chạy FastAPI, React và cơ sở dữ liệu Vị Việt. Migration `009` gồm 19 bảng và 8 view BI. Xem [hướng dẫn đánh giá mù](../src/backend/README.md#đánh-giá-mù-gợi-ý) để chạy thử hoặc cấu hình đợt đánh giá.
 
 Nếu chạy bằng Docker, xem [cách khởi động kèm Superset](#docker-và-apache-superset) để tạo cấu hình tự động. Phần dưới hướng dẫn thiết lập thủ công.
 
@@ -238,7 +238,7 @@ Khi không có GNU Make, có thể chạy trực tiếp các bộ kiểm thử h
 
 ### Kiểm thử nghiệm thu Backend Core, Auth và Business API trên PostgreSQL 16
 
-- **Điều kiện cần:** PostgreSQL 16 local đang chạy (`docker compose up -d db` hoặc cài native loopback), `.env` cấu hình đúng host local (`localhost`/`127.0.0.1`/`::1`), virtual environment `src/backend/.venv` đã cài đủ `requirements.txt` và `requirements-dev.txt`, migration head hiện tại là `008` (19 bảng và 8 regular BI views: `dim_date`, `dim_user`, `dim_restaurant`, `dim_dish`, `fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`), và role PostgreSQL có quyền `CREATE DATABASE` để fixture tự tạo/xóa database tạm.
+- **Điều kiện cần:** PostgreSQL 16 local đang chạy (`docker compose up -d db` hoặc cài native loopback), `.env` cấu hình đúng host local (`localhost`/`127.0.0.1`/`::1`), virtual environment `src/backend/.venv` đã cài đủ `requirements.txt` và `requirements-dev.txt`, migration head hiện tại là `009` (19 bảng và 8 regular BI views: `dim_date`, `dim_user`, `dim_restaurant`, `dim_dish`, `fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`), và role PostgreSQL có quyền `CREATE DATABASE` để fixture tự tạo/xóa database tạm.
 - **Bộ kiểm thử PostgreSQL gồm 74 ca trong 11 tệp.**
   - Nhóm A có 12 ca kiểm tra kết nối và trạng thái sẵn sàng. Lệnh `make test-postgres` chỉ đọc trên cơ sở dữ liệu đã cấu hình.
   - Nhóm B có 58 ca trong 8 tệp. Dùng `make test-postgres-schema` cho 20 ca về cơ sở dữ liệu tạm, migration và ràng buộc, `make test-postgres-orders` cho 13 ca đơn hàng, `make test-postgres-reviews` cho 5 ca đánh giá, `make test-postgres-preferences` cho 4 ca khẩu vị và `make test-postgres-tracking` cho 16 ca ghi sự kiện.

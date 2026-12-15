@@ -72,7 +72,6 @@ function DishContent({ id }: { id: number }) {
                 : `HƯƠNG VỊ TỪ ${canonical.region.toLocaleUpperCase("vi-VN")}`}
             </span>
             <h1>{item.name}</h1>
-            {item.data_notice && <p role="note">{item.data_notice}</p>}
             <div className="dish-price-row">
               <p className="catalog-price">{formatPrice(item.price)}</p>
               <DishRatingLink page={reviews.page} />
@@ -89,25 +88,27 @@ function DishContent({ id }: { id: number }) {
           </div>
           <div className="catalog-more">
             <IngredientInfo item={item} />
-            <section className="catalog-canonical">
-              <h2>Đặc trưng món chuẩn</h2>
-              <p className="catalog-muted">
-                Thông tin tham khảo của {canonical.name}, có thể khác cách chế
-                biến tại quán.
-              </p>
-              <p>
-                {canonical.ingredients.length
-                  ? canonical.ingredients.join(", ")
-                  : "Chưa có thông tin nguyên liệu tham khảo."}
-              </p>
-              {canonical.labels.length > 0 && (
-                <div className="catalog-tags">
-                  {canonical.labels.map((label) => (
-                    <span key={label}>{label}</span>
-                  ))}
-                </div>
-              )}
-            </section>
+            {!unverifiedTaste && (
+              <section className="catalog-canonical">
+                <h2>Đặc trưng món chuẩn</h2>
+                <p className="catalog-muted">
+                  Thông tin tham khảo của {canonical.name}, có thể khác cách chế
+                  biến tại quán.
+                </p>
+                <p>
+                  {canonical.ingredients.length
+                    ? canonical.ingredients.join(", ")
+                    : "Chưa có thông tin nguyên liệu tham khảo."}
+                </p>
+                {canonical.labels.length > 0 && (
+                  <div className="catalog-tags">
+                    {canonical.labels.map((label) => (
+                      <span key={label}>{label}</span>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
             <DishReviews {...reviews} />
           </div>
         </div>

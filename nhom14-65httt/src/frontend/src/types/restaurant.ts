@@ -1,6 +1,11 @@
 /** Giờ HH:MM theo Việt Nam; các cờ khả dụng được tính tại máy chủ. */
 export interface RestaurantPublic {
   data_notice?: string | null;
+  reference?: {
+    source: string;
+    collected_on: string;
+    hours: string[];
+  } | null;
   id: number;
   name: string;
   address: string;

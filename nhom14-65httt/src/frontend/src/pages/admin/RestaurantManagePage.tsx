@@ -15,6 +15,7 @@ import type {
   RestaurantStatus,
 } from "../../types/restaurant";
 import { profileStatusLabels } from "../../utils/vendorProfileValidation";
+import { restaurantHours } from "../../utils/catalog";
 import "./restaurants.css";
 
 export default function RestaurantManagePage() {
@@ -173,11 +174,7 @@ function RestaurantList() {
                       <summary>Thông tin quán #{restaurant.id}</summary>
                       <dl>
                         <dt>Giờ phục vụ (Việt Nam)</dt>
-                        <dd>
-                          {restaurant.opens_at === restaurant.closes_at
-                            ? "Cả ngày"
-                            : `${restaurant.opens_at}–${restaurant.closes_at}${restaurant.opens_at > restaurant.closes_at ? " (qua đêm)" : ""}`}
-                        </dd>
+                        <dd>{restaurantHours(restaurant, "–")}</dd>
                         <dt>Bán kính giao hàng</dt>
                         <dd>{restaurant.delivery_radius_km} km</dd>
                         <dt>Tọa độ quán</dt>
@@ -189,12 +186,6 @@ function RestaurantList() {
                         <dt>Chủ quán bật nhận đơn</dt>
                         <dd>
                           {restaurant.accepting_orders ? "Đã bật" : "Đã tắt"}
-                        </dd>
-                        <dt>Nguồn dữ liệu</dt>
-                        <dd>
-                          {restaurant.is_simulated
-                            ? "Dữ liệu mô phỏng"
-                            : "Không gắn cờ mô phỏng"}
                         </dd>
                       </dl>
                     </details>

@@ -6,7 +6,6 @@ import {
   Clock,
   ExternalLink,
   Flame,
-  Info,
   MapPin,
   Minus,
   Plus,
@@ -22,7 +21,11 @@ import { getRestaurantMenu } from "../../api/menu";
 import { errorMessage } from "../../api/client";
 import { useAuth } from "../../hooks/useAuth";
 import { useCart } from "../../hooks/useCart";
-import { formatPrice, restaurantAvailability } from "../../utils/catalog";
+import {
+  formatPrice,
+  restaurantAvailability,
+  restaurantHours,
+} from "../../utils/catalog";
 import { dishImageUrl, isDishIllustration } from "../../utils/dishImage";
 import {
   formatDistance,
@@ -156,8 +159,8 @@ export default function RestaurantModal({
               </span>
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {restaurant.opens_at} – {restaurant.closes_at} · Giao trong{" "}
-                {restaurant.delivery_radius_km} km
+                {restaurantHours(restaurant)}
+                {` · Giao trong ${restaurant.delivery_radius_km} km`}
               </span>
             </div>
           )}
@@ -183,13 +186,6 @@ export default function RestaurantModal({
           </button>
         </div>
       </div>
-
-      {restaurant?.data_notice && (
-        <p className="flex items-center gap-2 border-b border-gray-100 bg-page/70 px-5 py-3 text-xs text-navy sm:px-6">
-          <Info className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
-          <span>{restaurant.data_notice}</span>
-        </p>
-      )}
 
       {/* Ô lọc món trong thực đơn (khi quán có từ 5 món trở lên) */}
       {!loading && !error && menu.length >= 5 && (
@@ -281,8 +277,11 @@ export default function RestaurantModal({
                 Boolean(restaurant?.can_receive_orders) &&
                 canOrderRole;
               const imgUrl = dishImageUrl(item.image_url);
+              const hasTaste = !item.canonical_dish?.labels.includes(
+                "Chưa xác minh khẩu vị",
+              );
               const spice =
-                SPICE_LABELS[item.canonical_dish?.spice_level ?? 0] ?? null;
+                hasTaste && SPICE_LABELS[item.canonical_dish?.spice_level ?? 0];
 
               return (
                 <li
@@ -337,12 +336,12 @@ export default function RestaurantModal({
                       </div>
 
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-                        {item.canonical_dish?.region && (
+                        {hasTaste && item.canonical_dish?.region && (
                           <span className="rounded bg-page px-1.5 py-0.5 font-medium text-ink">
                             {item.canonical_dish.region}
                           </span>
                         )}
-                        {item.canonical_dish?.method && (
+                        {hasTaste && item.canonical_dish?.method && (
                           <span className="rounded bg-page px-1.5 py-0.5">
                             {item.canonical_dish.method}
                           </span>

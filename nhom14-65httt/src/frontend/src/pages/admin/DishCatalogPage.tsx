@@ -287,11 +287,11 @@ function Catalog() {
                     Nguyên liệu tham khảo:{" "}
                     {item.ingredients.join(", ") || "Chưa khai báo"}
                   </p>
-                  <p>Nhãn: {item.labels.join(", ") || "Chưa có"}</p>
                   <p>
-                    {item.is_simulated
-                      ? "Dữ liệu mô phỏng"
-                      : "Không gắn cờ mô phỏng"}
+                    Nhãn:{" "}
+                    {item.labels
+                      .filter((label) => label !== "Thử nghiệm local")
+                      .join(", ") || "Chưa có"}
                   </p>
                   {deleting?.id === item.id ? (
                     <div className="admin-restaurant-confirm">

@@ -211,11 +211,6 @@ function Catalog() {
               {result.data.items.map((item) => (
                 <article key={item.id} className="admin-restaurant-card">
                   <h2>{item.name}</h2>
-                  <p>
-                    {item.is_simulated
-                      ? "Dữ liệu mô phỏng"
-                      : "Không gắn cờ mô phỏng"}
-                  </p>
                   {deleting?.id === item.id ? (
                     <div className="admin-restaurant-confirm">
                       <h3>Xóa nguyên liệu này?</h3>

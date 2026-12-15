@@ -4,6 +4,7 @@ Lọc chính xác và sắp xếp trước phân trang; không cắt ứng viên
 Không cần extension unaccent/PostGIS hoặc hàm lượng giác riêng của DB.
 """
 
+import re
 from math import asin, atan2, cos, degrees, isfinite, radians, sin, sqrt
 from unicodedata import combining, normalize
 
@@ -27,7 +28,8 @@ EARTH_RADIUS_KM = 6371.0088
 
 def normalize_text(value: str) -> str:
     decomposed = normalize("NFD", value.casefold().replace("đ", "d"))
-    return " ".join("".join(char for char in decomposed if not combining(char)).split())
+    text = " ".join("".join(char for char in decomposed if not combining(char)).split())
+    return re.sub(r"\bbanh my\b", "banh mi", text)
 
 
 def haversine_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:

@@ -196,7 +196,7 @@ def seed_hanoi(
                 is not None
             ):
                 continue
-            for suffix, increment in [("", 0), (" - phần lớn thử nghiệm", 15000)]:
+            for suffix, increment in [("", 0), (" - phần lớn", 15000)]:
                 name = entry["name"] + suffix
                 db.add(
                     MenuItem(

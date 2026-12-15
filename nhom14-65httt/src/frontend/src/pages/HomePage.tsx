@@ -163,7 +163,7 @@ function HomeContent({
             <span className="text-xs font-bold uppercase tracking-wider text-muted">
               {location
                 ? `Trong bán kính 5 km quanh ${location.label}`
-                : "Danh sách quán tham gia Vị Việt"}
+                : "Danh sách quán trên Vị Việt"}
             </span>
             <h2
               id="vv-restaurants-heading"

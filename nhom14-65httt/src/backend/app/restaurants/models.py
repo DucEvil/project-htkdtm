@@ -6,6 +6,7 @@ from datetime import time
 from enum import StrEnum
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     CheckConstraint,
     Enum,
@@ -76,6 +77,7 @@ class Restaurant(Base):
     is_simulated: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
+    menu_reference: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
     memberships: Mapped[list["RestaurantMembership"]] = relationship(
         back_populates="restaurant", passive_deletes="all"
     )

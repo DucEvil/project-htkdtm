@@ -145,6 +145,7 @@ export function foldText(value: string): string {
     .replace(/Đ/g, "D")
     .toLocaleLowerCase("vi")
     .replace(/\s+/g, " ")
+    .replace(/\bbanh my\b/g, "banh mi")
     .trim();
 }
 

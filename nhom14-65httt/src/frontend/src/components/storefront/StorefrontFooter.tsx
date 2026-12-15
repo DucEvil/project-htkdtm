@@ -22,7 +22,7 @@ export default function StorefrontFooter() {
             </p>
             <p className="inline-flex items-center gap-1.5 text-xs text-slate-400">
               <MapPin className="h-3.5 w-3.5 text-brand" aria-hidden />
-              Bản mẫu thử nghiệm tại Hà Nội · Bán kính mặc định 5 km
+              Hà Nội · Bán kính mặc định 5 km
             </p>
           </div>
 
