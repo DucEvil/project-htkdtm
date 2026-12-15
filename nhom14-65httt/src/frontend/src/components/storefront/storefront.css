@@ -141,6 +141,58 @@
   display: none;
 }
 
+.vv-rec-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  gap: 1rem;
+  padding-block: 0.25rem 0.5rem;
+}
+@media (min-width: 640px) {
+  .vv-rec-row {
+    grid-auto-columns: calc((100% - 1rem) / 2);
+  }
+}
+@media (min-width: 1024px) {
+  .vv-rec-row {
+    grid-auto-columns: calc((100% - 2rem) / 3);
+  }
+}
+.vv-rec-row[tabindex] {
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  cursor: grab;
+  user-select: none;
+}
+.vv-rec-row[tabindex] a {
+  cursor: pointer;
+}
+.vv-rec-row[data-dragging] {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  cursor: grabbing;
+}
+#vv-storefront .vv-rec-arrow {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: var(--vv-navy);
+  background: var(--vv-brand);
+  transition: background 160ms;
+}
+#vv-storefront .vv-rec-arrow:hover:not(:disabled) {
+  background: var(--vv-brand-dark);
+}
+#vv-storefront .vv-rec-arrow:disabled {
+  background: white;
+  color: var(--vv-muted);
+  border: 1px solid var(--vv-line);
+  opacity: 0.65;
+  cursor: default;
+}
+
 #vv-storefront .vv-drawer[open] {
   animation: vv-slide-in 0.25s ease-out;
 }
