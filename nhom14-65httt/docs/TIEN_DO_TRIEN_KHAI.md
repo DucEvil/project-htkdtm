@@ -18,6 +18,20 @@
     - Frontend (`npm test`, `npm run typecheck`, `npm run lint`): **441/441 Vitest passed** (`29/29` file, `193.30s`), TypeScript `0` lỗi, ESLint `0` lỗi, Prettier `--end-of-line crlf` `0` lỗi định dạng thực tế. Tổng cộng **2.261 ca regression mới chạy đều PASS**.
   - **Hạng mục chưa hoàn thành / thuộc phối hợp nhóm:** Chưa thu thập đủ 150 tình huống đánh giá mù thực tế từ 30 người dùng (mục tiêu thực nghiệm Mục 7.1 đề cương); `danhsachnhom.md` (cập nhật 4 thành viên & tỷ lệ `%`) và `Vi_Viet_Dashboard.pbix` (cập nhật lên revision `005` trên Power BI Desktop) chờ hoàn thiện chung của nhóm.
 
+## Đo hiệu năng API gợi ý (15/12/2026)
+
+- Sau 10 yêu cầu làm nóng, 10 khách mô phỏng gửi 100 yêu cầu đến `POST /api/v1/recommendations/`. Trung bình 832,42 ms, p95 đạt 972,22 ms và cả 100 yêu cầu thành công. Đã đối chiếu đủ 500 vị trí gợi ý trong PostgreSQL 16.15.
+- Xem [báo cáo, cấu hình và số đo gốc](BAO_CAO_HIEU_NANG_AI.md) và [cách chạy lại](../src/backend/README.md#kiểm-thử-hiệu-năng-api-gợi-ý). Cần thu thập riêng 150 tình huống đánh giá mù để đo chất lượng gợi ý.
+- Đã chạy thành công 300 ca kiểm thử liên quan đến gợi ý, đánh giá mù, công cụ đo và điều kiện an toàn PostgreSQL, gồm 11 ca mới. Ruff kiểm tra thành công 154 tệp Python.
+
+## Chuẩn hóa mã nguồn và kiểm thử backend (15/12/2026)
+
+- Đã xử lý 18 lỗi Ruff và định dạng lại 7 tệp. Ruff 0.17.6 kiểm tra thành công cả 152 tệp Python với cấu hình hiện có. Đã bỏ import thừa và hàm khởi động rỗng để FastAPI dùng cơ chế mặc định. Các chuỗi SQL và ràng buộc dữ liệu giữ nguyên.
+- Đã bỏ ba trọng số đặc trưng mà thuật toán không sử dụng. Món ăn và hồ sơ khẩu vị dùng chung hàm chuẩn hóa độ cay từ 0 đến 3. Bổ sung 7 ca kiểm tra, gồm cả dữ liệu thiếu và ngoài phạm vi. Công thức xếp hạng và hệ số tính điểm giữ nguyên.
+- Pytest thu thập **1.871 ca**. Toàn bộ 1.797 ca không yêu cầu PostgreSQL đều đạt khi chia 36 tệp thành 4 nhóm chạy độc lập. Đã khởi động Uvicorn với SQLite trong bộ nhớ, xác nhận `/health`, `/ready` và `/openapi.json` đều trả HTTP 200 rồi dừng máy chủ thành công.
+- Cả 74 ca tích hợp trong 11 tệp đều đạt trên PostgreSQL 16.15. Đợt kiểm tra dùng dự án Docker Compose riêng với cổng, tài khoản và volume tạm. Sau khi chạy, số cơ sở dữ liệu `viviet_test_*` còn lại là 0. Đã dọn container, mạng và volume của đợt kiểm thử.
+- Kiểm tra phụ thuộc bằng `uv pip check` xác nhận 63 gói tương thích. Starlette vẫn cảnh báo về việc dùng `httpx` với `TestClient`. Đợt này giữ nguyên các phụ thuộc.
+
 ## Giao diện và thông báo thao tác cho ba vai trò (15/12/2026)
 
 - Dùng chung màu vàng, xanh navy và kiểu nút của trang chủ Vị Việt. Thanh điều hướng trên điện thoại có lối tắt riêng cho khách hàng, chủ quán và quản trị viên. Khi mua món, khách thấy số phần và tổng tiền ngay trên thanh dưới cùng.

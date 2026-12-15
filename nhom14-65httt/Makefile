@@ -2,7 +2,7 @@
         seed seed-bi seed-bi-reset etl-all load-vifoodrec test test-infra test-readiness test-postgres \
         test-postgres-schema test-postgres-orders test-postgres-reviews test-postgres-preferences \
         test-postgres-tracking test-postgres-auth test-postgres-core test-postgres-all \
-        etl benchmark lint-backend lint-frontend install-backend install-frontend build-frontend
+        etl benchmark benchmark-api lint-backend lint-frontend install-backend install-frontend build-frontend
 
 PYTHON ?= python
 BASH ?= bash
@@ -112,8 +112,11 @@ etl: ## Chạy ETL
 etl-all: ## Chạy ETL, KPI tính cả dữ liệu mô phỏng
 	docker compose exec backend python -m app.etl.run_etl --include-simulated
 
-benchmark: ## Chạy benchmark Precision@5 và độ trễ gợi ý
+benchmark: ## Kiểm tra Precision@5 mô phỏng và đo độ trễ trong bộ nhớ
 	cd src/backend && $(PYTHON) scripts/benchmark_recommendation.py
+
+benchmark-api: ## Đo 100 yêu cầu HTTP với 10 khách đồng thời trên PostgreSQL 16 tạm
+	cd src/backend && RUN_POSTGRES_TESTS=1 $(PYTHON) -m scripts.benchmark_recommendation --api
 
 lint-backend: ## Kiểm tra lint backend
 	cd src/backend && $(PYTHON) -m ruff check . && $(PYTHON) -m ruff format --check .

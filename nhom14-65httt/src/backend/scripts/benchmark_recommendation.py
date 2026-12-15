@@ -3,7 +3,8 @@ benchmark_recommendation.py – Đánh giá offline Precision@5 và độ trễ 
 cho thuật toán content_v1 so với BaselineRecommender trên dữ liệu seed.
 
 Chạy từ thư mục src/backend:
-    python scripts/benchmark_recommendation.py
+    python -m scripts.benchmark_recommendation
+    python -m scripts.benchmark_recommendation --api
 """
 
 from __future__ import annotations
@@ -264,11 +265,26 @@ def run_synthetic() -> None:
 def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="So sánh gợi ý và đối chứng.")
+    parser = argparse.ArgumentParser(description="Đánh giá gợi ý và đo hiệu năng API.")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--api", action="store_true", help="Đo tải HTTP trên PostgreSQL 16 tạm, 10 khách × 10 lượt"
+    )
     modes.add_argument("--blind", action="store_true", help="Phiếu thật của đợt đã cấu hình")
     modes.add_argument("--preview", action="store_true", help="Chỉ phiếu chạy thử")
     args = parser.parse_args()
+    if args.api:
+        from scripts.benchmark_api import USERS, run_benchmark
+        from tests.postgres_test_support import PostgresTestSafetyError
+
+        try:
+            report = run_benchmark(build_candidate_pool(), build_test_profiles(USERS))
+        except PostgresTestSafetyError as exc:
+            parser.error(str(exc))
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        if not report["passed"]:
+            raise SystemExit(1)
+        return
     if not (args.blind or args.preview):
         run_synthetic()
         return

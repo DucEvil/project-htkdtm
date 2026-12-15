@@ -89,8 +89,10 @@ class MenuItemCreate(BaseModel):
         try:
             parsed = urlsplit(value)
             valid = (
-                parsed.scheme == "https" and parsed.hostname
-                and not parsed.username and not parsed.password
+                parsed.scheme == "https"
+                and parsed.hostname
+                and not parsed.username
+                and not parsed.password
                 and parsed.port in (None, 443)
             )
         except ValueError:

@@ -157,6 +157,17 @@ def test_encode_user_preference_region_weights_and_immutability(regions, expecte
         assert regions == original
 
 
+@pytest.mark.parametrize(
+    ("level", "expected"),
+    [(None, 0.0), (-1, 0.0), (0, 0.0), (1, 1 / 3), (2, 2 / 3), (3, 1.0), (4, 1.0)],
+)
+def test_dish_and_preference_use_the_same_spice_scale(level, expected):
+    dish = FeatureEncoder.encode_dish({"spiciness_level": level}, [])
+    preference = FeatureEncoder.encode_user_preference({"spice_level": level}, [])
+    assert dish[3] == pytest.approx(expected)
+    assert preference[3] == pytest.approx(expected)
+
+
 def test_non_region_feature_dimensions_and_semantics_are_preserved():
     vocab = ["bò", "gà", "ớt"]
     dish_vec = FeatureEncoder.encode_dish(

@@ -7,15 +7,15 @@ Không sử dụng sở thích người dùng – chỉ sắp xếp theo độ p
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import List, Optional
+from dataclasses import dataclass
 
 
 @dataclass
 class BaselineResult:
     """Kết quả từ baseline recommender."""
-    items: List[dict]
-    note: Optional[str] = None
+
+    items: list[dict]
+    note: str | None = None
 
 
 class BaselineRecommender:
@@ -32,12 +32,12 @@ class BaselineRecommender:
 
     @staticmethod
     def recommend(
-        candidates: List[dict],
+        candidates: list[dict],
         top_k: int = 5,
     ) -> BaselineResult:
         """
         Args:
-            candidates: List[dict] đã qua CandidateFilter.filter_candidates().
+            candidates: list[dict] đã qua CandidateFilter.filter_candidates().
                         Mỗi phần tử có tùy chọn 'order_count', 'view_count'.
             top_k:      Số kết quả trả về.
 
@@ -60,11 +60,8 @@ class BaselineRecommender:
         )
 
         top = sorted_candidates[:top_k]
-        note: Optional[str] = None
+        note: str | None = None
         if len(top) < top_k:
-            note = (
-                f"Baseline chỉ tìm được {len(top)}/{top_k} món "
-                "trong bán kính hiện tại."
-            )
+            note = f"Baseline chỉ tìm được {len(top)}/{top_k} món trong bán kính hiện tại."
 
         return BaselineResult(items=top, note=note)
