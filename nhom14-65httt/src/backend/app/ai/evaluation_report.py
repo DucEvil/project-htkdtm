@@ -1,15 +1,21 @@
 """So sánh theo cặp, lấy mẫu lại cả cụm phiếu của từng khách hàng."""
 
-from collections import defaultdict
-from datetime import UTC
+from collections import Counter, defaultdict
 
 import numpy as np
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.ai.evaluation import VERSION
+from app.ai.evaluation import CASES_PER_USER, TARGET_USERS, VERSION, evaluation_scope
 from app.ai.evaluation_models import BlindEvaluation
 from app.config import settings
+from app.menu.models import CanonicalDish, MenuItem
+from app.preferences.models import Preference
+from app.restaurants.models import Restaurant, RestaurantStatus
+from app.users.models import User, UserRole
+
+MIN_PRECISION = 0.60
+MIN_DIFFERENCE = 0.05
 
 
 def _precision(ids: list[int], ratings: dict[str, bool]) -> float:
@@ -56,6 +62,10 @@ def summarize(rows: list[BlindEvaluation]) -> dict:
         "submitted": len(complete),
         "shortage_rate": round(short / len(rows), 6) if rows else None,
         "fixed_order_submissions": sum(row.fallback for row in complete),
+        "identical_top5": sum(
+            len(row.content_ids) == 5 and set(row.content_ids) == set(row.baseline_ids)
+            for row in complete
+        ),
     }
     for name, group in (
         ("all", complete),
@@ -70,21 +80,75 @@ def summarize(rows: list[BlindEvaluation]) -> dict:
     return report
 
 
-def blind_report(db: Session, *, preview: bool = False) -> dict:
-    cutoff = settings.EVALUATION_CUTOFF
-    if preview:
-        cutoff = None
-    elif cutoff is None:
-        return {"status": "Chưa đặt EVALUATION_CUTOFF. Chỉ có thể chạy thử với --preview."}
-    query = select(BlindEvaluation).where(
-        BlindEvaluation.version == VERSION, BlindEvaluation.is_simulated.is_(preview)
+def _study_inputs(db: Session) -> dict:
+    """Đếm nguồn trước khi lọc theo giờ mở cửa, vị trí và khẩu vị từng khách."""
+    menu_count = db.scalar(
+        select(func.count(MenuItem.id))
+        .join(MenuItem.restaurant)
+        .join(MenuItem.canonical_dish)
+        .where(
+            MenuItem.is_available.is_(True),
+            Restaurant.status == RestaurantStatus.APPROVED,
+            Restaurant.accepting_orders.is_(True),
+            Restaurant.is_simulated.is_(False),
+            MenuItem.is_simulated.is_(False),
+            CanonicalDish.is_simulated.is_(False),
+        )
     )
-    if cutoff is not None:
-        query = query.where(BlindEvaluation.cutoff == cutoff.astimezone(UTC))
-    rows = list(db.scalars(query.order_by(BlindEvaluation.user_id, BlindEvaluation.id)))
+    customers = db.scalar(
+        select(func.count(User.id))
+        .join(Preference, Preference.user_id == User.id)
+        .where(User.role == UserRole.CUSTOMER, User.is_simulated.is_(False))
+    )
+    return {"menu_items": menu_count, "customers_with_preferences": customers}
+
+
+def _collection(rows: list[BlindEvaluation]) -> dict:
+    counts = Counter(row.user_id for row in rows if row.submitted_at is not None)
+    # Không bù phiếu còn thiếu của khách này bằng phiếu vượt kế hoạch của khách khác.
+    exact = sum(n == CASES_PER_USER for n in counts.values())
     return {
+        "target_users": TARGET_USERS,
+        "cases_per_user": CASES_PER_USER,
+        "target_cases": TARGET_USERS * CASES_PER_USER,
+        "participants": len(counts),
+        "under_target": sum(n < CASES_PER_USER for n in counts.values()),
+        "on_target": exact,
+        "over_target": sum(n > CASES_PER_USER for n in counts.values()),
+        "matches_plan": len(counts) == exact == TARGET_USERS,
+    }
+
+
+def blind_report(db: Session, *, preview: bool = False) -> dict:
+    cutoff = None if preview else settings.EVALUATION_CUTOFF
+    inputs = {} if preview else {"study_inputs": _study_inputs(db)}
+    if not preview and cutoff is None:
+        return {
+            "status": "Chưa đặt EVALUATION_CUTOFF. Chỉ có thể chạy thử với --preview.",
+            **inputs,
+        }
+    query = evaluation_scope(cutoff)
+    rows = list(db.scalars(query.order_by(BlindEvaluation.user_id, BlindEvaluation.id)))
+    report = {
         "mode": "preview" if preview else "study",
         "version": VERSION,
         "cutoff": cutoff.isoformat() if cutoff else None,
+        **inputs,
         **summarize(rows),
     }
+    if not preview:
+        collection = _collection(rows)
+        scores = report["all"]["precision@5"]
+        meets_targets = None
+        if collection["matches_plan"] and scores["cases"]:
+            meets_targets = (
+                scores["ai"]["mean"] >= MIN_PRECISION
+                and scores["difference"]["mean"] >= MIN_DIFFERENCE
+            )
+        report["collection"] = collection
+        report["targets"] = {
+            "min_precision": MIN_PRECISION,
+            "min_difference": MIN_DIFFERENCE,
+            "met": meets_targets,
+        }
+    return report

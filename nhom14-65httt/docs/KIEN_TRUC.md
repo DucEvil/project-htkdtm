@@ -1,6 +1,6 @@
 # Kiến trúc Vị Việt
 
-Vị Việt dùng một ứng dụng FastAPI chia theo nghiệp vụ. Khách hàng, chủ quán và quản trị viên dùng chung giao diện React. PostgreSQL lưu giao dịch và cung cấp các view cho báo cáo. Sơ đồ mô tả cấu hình [Docker Compose](../docker-compose.yml) của nhóm ở bản Alembic `006`.
+Vị Việt dùng một ứng dụng FastAPI chia theo nghiệp vụ. Khách hàng, chủ quán và quản trị viên dùng chung giao diện React. PostgreSQL lưu giao dịch và cung cấp các view cho báo cáo. Sơ đồ mô tả cấu hình [Docker Compose](../docker-compose.yml) của nhóm ở bản Alembic `007`.
 
 ## 1. Thành phần và kết nối
 
@@ -10,7 +10,7 @@ flowchart LR
     Web -->|"/api/v1 và /health"| Api["FastAPI<br/>backend:8000"]
     Browser -->|Tra địa chỉ| Photon["Photon"]
     Api -->|Ảnh món| Cloud["Cloudinary"]
-    Api -->|SQLAlchemy| DB[("PostgreSQL 16<br/>db:5432 · 16 bảng")]
+    Api -->|SQLAlchemy| DB[("PostgreSQL 16<br/>db:5432 · 18 bảng")]
     DB --> Views["8 view phân tích"]
     DB --> Check["Đối soát và kiểm tra chất lượng"]
     Views --> Check
@@ -27,6 +27,7 @@ Các cổng trong sơ đồ là cổng bên trong Docker. Tra địa chỉ truy 
 | API | [main.py](../src/backend/app/main.py) đăng ký các router. [auth](../src/backend/app/auth/) xác thực JWT. Backend kiểm tra vai trò và quyền với từng quán hoặc đơn, kể cả khi người dùng nhập trực tiếp URL. |
 | Giao dịch | [restaurants](../src/backend/app/restaurants/), [menu](../src/backend/app/menu/), [orders](../src/backend/app/orders/) và [reviews](../src/backend/app/reviews/) quản lý dữ liệu dùng chung cho ba vai trò. |
 | Gợi ý và tương tác | [ai](../src/backend/app/ai/) chọn và xếp hạng món. [tracking](../src/backend/app/tracking/) nhận các sự kiện gắn với phiên, món và lần gợi ý. |
+| Tự nấu | [recipes](../src/backend/app/recipes/) xếp hạng công thức theo nguyên liệu. [Bộ nhập](../src/backend/scripts/load_recipes.py) và bộ đếm lượt tìm theo ngày độc lập với đơn hàng, khẩu vị và lượt hiển thị món bán. |
 | Báo cáo | [etl](../src/backend/app/etl/) chạy [SQL đối soát và KPI](../src/database/bi/). [Superset](../src/database/superset/) cấu hình quyền đọc, tập dữ liệu, biểu đồ và bộ lọc. |
 
 ## 2. Một đơn hàng đi qua hệ thống như thế nào?

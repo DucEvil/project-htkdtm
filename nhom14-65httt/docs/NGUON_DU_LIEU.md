@@ -18,7 +18,7 @@ Bộ nhập chỉ đọc `foods.csv`. Những tệp còn lại là nguồn tham 
 
 | Tệp trong nguồn | Vai trò dự kiến |
 | :--- | :--- |
-| `Data/Clean Dataset/foods.csv` | Đã kiểm tra 4.000 dòng và chọn 100 công thức theo ID số |
+| `Data/Clean Dataset/foods.csv` | Nạp 4.000 công thức cho [gợi ý tự nấu](GOI_Y_TU_NAU.md), chọn 100 mã để tạo món chuẩn cho thực đơn |
 | `Data/Clean Dataset/ratings.csv` | Tham khảo thử nghiệm gợi ý; cần kiểm tra cách xử lý/điền thiếu trước khi dùng làm nhãn đánh giá |
 | `Data/Raw Dataset/food_dataset_cookyweb.csv` | Đối chiếu dữ liệu món gốc khi cần |
 | `Data/Raw Dataset/food_dataset_mnmnweb.csv` | Đối chiếu dữ liệu món gốc khi cần |

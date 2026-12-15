@@ -32,6 +32,12 @@ export interface RecommendationResponse {
   note: string | null;
 }
 
+export interface EvaluationProgress {
+  mode: "preview" | "scheduled" | "study";
+  submitted: number;
+  target: number | null;
+}
+
 export interface EvaluationSheet {
   evaluation_id: string;
   is_preview: boolean;

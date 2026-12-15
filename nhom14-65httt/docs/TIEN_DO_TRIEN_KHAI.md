@@ -1,5 +1,17 @@
 # Tiến độ triển khai theo từng phần
 
+## Gợi ý món theo nguyên liệu sẵn có (15/12/2026)
+
+- [Hôm nay nấu gì?](GOI_Y_TU_NAU.md) cho phép chọn nguyên liệu, lọc thời gian nấu, xem công thức và tìm món tại quán gần vị trí đã chọn. [Ảnh kết quả](images/demo/hom-nay-nau-gi.png) chụp trên trình duyệt với dữ liệu ViFoodRec.
+- Đã nâng SQLite và PostgreSQL lên revision `007`, nạp 4.000 công thức vào mỗi cơ sở dữ liệu. Kiểm tra nhập lại không phát sinh dòng mới. Trang quản trị thống kê lượt tìm theo ngày, độc lập với 8 view BI.
+- Đã kiểm tra 143 ca backend liên quan, 9 ca migration PostgreSQL, 35 ca giao diện và 3 ca Playwright. Đã thử luồng nhập nguyên liệu và mở công thức qua API thật ở 360 px và 1.360 px. Trên bản sao SQLite của nhóm, trình duyệt tìm được hai kết quả cho cơm rang dưa bò gần trường và mở đúng trang món bán có nhãn thử nghiệm.
+
+## Thu thập và tổng hợp đánh giá mù (15/12/2026)
+
+- Trang `/evaluation` hiển thị tiến độ cá nhân theo đợt, phân biệt lượt chạy thử và dừng mời tạo phiếu sau 5 lần gửi chính thức. Báo cáo Markdown kiểm tra đúng 30 tài khoản × 5 lượt, tách phiếu thiếu món và so sánh hai ngưỡng chất lượng.
+- 227 ca kiểm thử backend về gợi ý, đo tải và đánh giá mù cùng 5 ca trình duyệt về khẩu vị và đánh giá đều đạt. Đã thử luồng 150 phiếu và 30 lần gửi lại trên PostgreSQL tạm. TypeScript, ESLint, Prettier, Ruff và bản dựng Vite đều đạt trên phạm vi kiểm tra.
+- [Hướng dẫn triển khai khảo sát](DANH_GIA_MU.md) ghi nhận **0/150 phiếu thực tế**. Hai cơ sở dữ liệu hiện chỉ có món bán mô phỏng. Cần bổ sung thực đơn thật trước khi mở đợt chính thức.
+
 ## Đối soát PostgreSQL, Power BI và Superset (15/12/2026)
 
 - [Báo cáo đối soát](DOI_SOAT_BI.md) ghi riêng dữ liệu nhóm và bộ mẫu. Cả 6 cặp số liệu khớp. Dữ liệu nhóm còn hai cảnh báo về thực đơn và nguyên liệu.

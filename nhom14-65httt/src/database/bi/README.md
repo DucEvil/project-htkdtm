@@ -1,6 +1,6 @@
 # Lớp BI — Star Schema trên PostgreSQL/SQLite
 
-Các migration `003` đến `005` tạo và cập nhật 8 view BI. Migration `006` bổ sung bảng đánh giá mù. Chạy `python -m alembic upgrade head` trong `src/backend` trước khi dùng ETL hoặc trang quản trị. Xem [kết quả đối soát PostgreSQL, Power BI và Superset](../../../docs/DOI_SOAT_BI.md).
+Các migration `003` đến `005` tạo và cập nhật 8 view BI. Migration `006` bổ sung bảng đánh giá mù. Migration `007` thêm thư viện công thức và số lượt tìm theo ngày, thống kê riêng ở `/admin/data-quality`. Chạy `python -m alembic upgrade head` trong `src/backend` trước khi dùng ETL hoặc trang quản trị. Xem [kết quả đối soát PostgreSQL, Power BI và Superset](../../../docs/DOI_SOAT_BI.md).
 
 ## Mô hình hình sao
 

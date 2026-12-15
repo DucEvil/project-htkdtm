@@ -39,17 +39,18 @@ Xem [phân công của nhóm](danhsachnhom.md) và [các mục còn cần xác n
 - Chỉ quán tham gia hệ thống được nhận đơn qua website. Bản đồ hỗ trợ vị trí và chỉ đường; dữ liệu địa điểm không thay thế thực đơn.
 - Gợi ý theo nội dung kết hợp khẩu vị, vị trí, khả dụng và phản hồi đã có; có phương án đối chứng để đánh giá.
 - BI tập trung hành vi chọn món, phễu hiển thị–nhấp–đặt và trạng thái đơn.
-- Công thức tự nấu, chatbot, lọc cộng tác, thanh toán trực tuyến và điều phối tài xế là hướng mở rộng.
+- [Hôm nay nấu gì?](docs/GOI_Y_TU_NAU.md) tại `/recipes` gợi ý công thức theo nguyên liệu sẵn có và thời gian nấu. Khách có thể xem nguyên liệu cần thêm, các bước nấu và tìm quán gần mình.
+- Chatbot, lọc cộng tác, thanh toán trực tuyến và điều phối tài xế là hướng mở rộng.
 
 ## Dữ liệu và công nghệ
 
-Danh mục ViFoodRec gồm 100 công thức được chọn từ 4.000 dòng gốc. Xem [cách nạp và kiểm tra nguồn](src/database/vifoodrec/README.md). Chủ quán có thể chọn món chuẩn khi tạo hoặc sửa món bán. Giá, nguyên liệu thực tế và trạng thái bán do từng quán quản lý.
+Vị Việt dùng 4.000 công thức ViFoodRec cho tính năng tự nấu và chọn 100 trong số đó làm món chuẩn để liên kết với thực đơn. Xem [cách nạp và kiểm tra nguồn](src/database/vifoodrec/README.md). Chủ quán có thể chọn món chuẩn khi tạo hoặc sửa món bán. Giá, nguyên liệu thực tế và trạng thái bán do từng quán quản lý.
 
 | Thành phần | Công nghệ | Tình trạng |
 | :--- | :--- | :--- |
 | Giao diện web | React/Vite/TypeScript | Có tìm món, đặt đơn, đánh giá, quản lý quán và báo cáo quản trị |
 | API nghiệp vụ và dịch vụ gợi ý | FastAPI/Python | Có auth, hồ sơ/duyệt quán, thực đơn vendor, catalog admin, tìm món/quán theo chữ và khoảng cách, đơn COD, khẩu vị, tracking và API gợi ý, ETL đối soát và 9 KPI |
-| Cơ sở dữ liệu | PostgreSQL và SQLite | Alembic `006` gồm 16 bảng và 8 view BI. Đã thử bản `006` trên PostgreSQL 16 và SQLite |
+| Cơ sở dữ liệu | PostgreSQL và SQLite | Alembic `007` gồm 18 bảng và 8 view BI. Đã thử bản `007` trên PostgreSQL 16 và SQLite |
 | Xử lý đặc trưng và gợi ý | Python, NumPy | Có xếp hạng, giải thích và [đánh giá mù theo Precision@5](src/backend/README.md#đánh-giá-mù-gợi-ý) tại `/evaluation` |
 | Báo cáo phân tích | Power BI, Apache Superset | [Dashboard Superset](docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset) đọc 8 view PostgreSQL. Xem [đối soát 9 KPI](docs/DOI_SOAT_BI.md) và [cách cập nhật báo cáo mẫu](src/database/powerbi/README.md) |
 
@@ -63,6 +64,7 @@ Yêu cầu Python >=3.11; Node.js 20.19+, 22.12+ hoặc 24+ theo `engines` front
 | [docs/De_cuong_Vi_Viet.docx](docs/De_cuong_Vi_Viet.docx) | Đề cương project |
 | [docs/NGUON_DU_LIEU.md](docs/NGUON_DU_LIEU.md) | Nguồn dữ liệu và quy tắc chuẩn bị |
 | [docs/KE_HOACH_THUC_HIEN.md](docs/KE_HOACH_THUC_HIEN.md) | Lộ trình và tiêu chí đánh giá |
+| [docs/DANH_GIA_MU.md](docs/DANH_GIA_MU.md) | Chuẩn bị 30 người × 5 tình huống, kiểm tra tiến độ và xuất báo cáo Precision@5 |
 | [docs/THIET_KE_CAU_TRUC.md](docs/THIET_KE_CAU_TRUC.md) | Thiết kế ban đầu và thứ tự triển khai |
 | [docs/CHECKLIST_NOP_BAI.md](docs/CHECKLIST_NOP_BAI.md) | Các mục cần kiểm tra trước nộp |
 | [docs/ERD.md](docs/ERD.md) | Sơ đồ 15 bảng OLTP và bảng phiếu đánh giá mù, quan hệ và quy tắc xóa |

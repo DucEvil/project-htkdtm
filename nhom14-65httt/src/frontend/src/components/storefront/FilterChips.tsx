@@ -1,4 +1,6 @@
+import { Link } from "react-router-dom";
 import {
+  ChefHat,
   BadgeCheck,
   Clock,
   MapPin,
@@ -42,6 +44,12 @@ export default function FilterChips({
       className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8"
     >
       <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to="/recipes"
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-navy transition hover:bg-brand-dark"
+        >
+          <ChefHat aria-hidden size={18} /> Hôm nay nấu gì?
+        </Link>
         {CHIPS.map(({ id, label, Icon }) => {
           const active = activeFilters.has(id);
           const needsLocation = id === "nearby" && !hasLocation;

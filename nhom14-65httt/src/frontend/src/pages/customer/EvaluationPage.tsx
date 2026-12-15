@@ -3,11 +3,15 @@ import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Star, CircleCheck, MapPin, Shuffle } from "lucide-react";
 import { errorMessage } from "../../api/client";
-import { startEvaluation } from "../../api/recommendations";
+import {
+  getEvaluationProgress,
+  startEvaluation,
+} from "../../api/recommendations";
 import BlindEvalForm from "../../components/evaluation/BlindEvalForm";
 import LocationPicker from "../../components/map/LocationPicker";
 import { useAuth } from "../../hooks/useAuth";
 import { useLocation } from "../../hooks/useLocation";
+import { usePublicData } from "../../hooks/usePublicData";
 import type { EvaluationSheet } from "../../types/recommendation";
 import "./search.css";
 import "./evaluation.css";
@@ -19,6 +23,12 @@ export default function EvaluationPage() {
 
 function Evaluation() {
   const { location, locating } = useLocation();
+  const progress = usePublicData(getEvaluationProgress);
+  const { data } = progress;
+  const finished =
+    data?.mode === "study" &&
+    data.target !== null &&
+    data.submitted >= data.target;
   const [sheet, setSheet] = useState<EvaluationSheet | null>(null);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -64,36 +74,69 @@ function Evaluation() {
           <Star size={15} aria-hidden /> VỊ VIỆT · ĐÁNH GIÁ GỢI Ý
         </span>
         <h1 id="evaluation-title" ref={heading} tabIndex={-1}>
-          {done ? "Cảm ơn bạn đã góp ý!" : "Món nào hợp với bạn?"}
+          {done || finished ? "Cảm ơn bạn đã góp ý!" : "Món nào hợp với bạn?"}
         </h1>
-        {!done && (
+        {!done && !finished && (
           <p>
             Hãy nghĩ đến bữa ăn bạn muốn đặt ngay lúc này. Cân nhắc khẩu vị, giá
             và khoảng cách khi chọn món.
           </p>
         )}
       </header>
-      {done ? (
+      {data?.mode === "study" && data.target !== null && (
+        <div className="eval-progress">
+          <strong>
+            Đã gửi {data.submitted}/{data.target} tình huống
+          </strong>
+          <div className="eval-steps" aria-hidden>
+            {Array.from({ length: data.target }, (_, index) => (
+              <span
+                key={index}
+                className={index < data.submitted ? "filled" : undefined}
+              />
+            ))}
+          </div>
+          {!finished && !sheet && (
+            <p>
+              Mỗi lượt, hãy chọn địa điểm và bán kính phù hợp với một bữa ăn
+              khác.
+            </p>
+          )}
+        </div>
+      )}
+      {progress.error != null && (
+        <div className="eval-panel">
+          <Notice tone="error">{errorMessage(progress.error)}</Notice>
+          <button className="button secondary" onClick={progress.retry}>
+            Tải lại tiến độ
+          </button>
+        </div>
+      )}
+      {done || finished ? (
         <div className="eval-panel">
           <CircleCheck size={36} aria-hidden />
           <p role="status">
-            {sheet?.is_preview
-              ? "Đã lưu phiếu chạy thử. Phiếu này được tổng hợp riêng."
-              : "Đã ghi nhận đánh giá của bạn."}
+            {finished
+              ? "Bạn đã hoàn thành tất cả tình huống của đợt đánh giá này."
+              : sheet?.is_preview
+                ? "Đã lưu phiếu chạy thử. Phiếu này được tổng hợp riêng."
+                : "Đã ghi nhận đánh giá của bạn."}
           </p>
           <div className="button-row">
             <Link className="button" to="/">
               Về trang chủ
             </Link>
-            <button
-              className="button secondary"
-              onClick={() => {
-                setSheet(null);
-                setDone(false);
-              }}
-            >
-              Đánh giá tình huống khác
-            </button>
+            {data && !finished && data.mode !== "scheduled" && (
+              <button
+                className="button secondary"
+                onClick={() => {
+                  setSheet(null);
+                  setDone(false);
+                }}
+              >
+                Đánh giá tình huống khác
+              </button>
+            )}
           </div>
         </div>
       ) : sheet ? (
@@ -101,15 +144,32 @@ function Evaluation() {
           sheet={sheet}
           onSaved={() => {
             setDone(true);
+            progress.retry();
             heading.current?.focus();
           }}
         />
+      ) : !data ? (
+        progress.loading && <p role="status">Đang tải tiến độ…</p>
+      ) : data.mode === "scheduled" ? (
+        <div className="eval-panel">
+          <p role="status">
+            Đợt đánh giá chưa bắt đầu. Hãy quay lại theo lịch hẹn của nhóm.
+          </p>
+          <button className="button secondary" onClick={progress.retry}>
+            Kiểm tra lại
+          </button>
+        </div>
       ) : (
         <div className="eval-setup">
           <div className="eval-panel">
             <h2>
               <Shuffle aria-hidden size={21} /> Cách đánh giá
             </h2>
+            {data.mode === "preview" && (
+              <p className="eval-preview">
+                Đây là lượt chạy thử. Kết quả sẽ được lưu riêng.
+              </p>
+            )}
             <p>
               Bạn sẽ xem tối đa 10 món theo thứ tự ngẫu nhiên. Mỗi món chỉ xuất
               hiện một lần. Câu trả lời được lưu riêng để so sánh chất lượng gợi

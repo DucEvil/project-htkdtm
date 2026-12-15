@@ -262,6 +262,105 @@ def run_synthetic() -> None:
     print("Đã qua kiểm tra mô phỏng offline.")
 
 
+def _estimate(score: dict) -> str:
+    mean = f"{score['mean']:.4f}"
+    interval = score["ci95"]
+    if interval is None:
+        return mean + " (chưa đủ người)"
+    return f"{mean} [{interval[0]:.4f}, {interval[1]:.4f}]"
+
+
+def render_blind_report(report: dict) -> str:
+    """Chỉ xuất số liệu tổng hợp, không kèm mã khách, điểm từng món hay vị trí."""
+    lines = ["# Đánh giá mù gợi ý món ăn", ""]
+    if "study_inputs" in report:
+        inputs = report["study_inputs"]
+        lines.extend(
+            [
+                f"Có {inputs['customers_with_preferences']} tài khoản khách đã khai báo khẩu vị "
+                f"và {inputs['menu_items']} món đang bán tại quán đã duyệt và nhận đơn.",
+                "Thống kê này loại dữ liệu mô phỏng.",
+                "Số món trên chưa lọc theo giờ mở cửa, vị trí và khẩu vị.",
+                "",
+            ]
+        )
+        if inputs["menu_items"] < 5:
+            lines.extend(["**Danh mục hiện chưa đủ 5 món để tạo phiếu Top 5.**", ""])
+    if "status" in report:
+        return "\n".join([*lines, report["status"]])
+    if report["mode"] == "preview":
+        lines.append("**Chạy thử. Các phiếu này được tách khỏi kết quả chính thức.**")
+    else:
+        c = report["collection"]
+        lines.extend(
+            [
+                f"Mốc khóa lịch sử `{report['cutoff']}`.",
+                f"Kế hoạch gồm {c['target_users']} người × {c['cases_per_user']} tình huống "
+                f"= {c['target_cases']} phiếu.",
+                f"Trong {c['participants']} tài khoản đã nộp, {c['on_target']} nộp đủ, "
+                f"{c['under_target']} nộp thiếu và {c['over_target']} nộp vượt kế hoạch.",
+            ]
+        )
+    shortage = report["shortage_rate"]
+    lines.extend(
+        [
+            f"Phiên bản `{report['version']}`.",
+            "",
+            f"Đã tạo {report['started']} phiếu, trong đó {report['empty']} phiếu trống. "
+            f"Đã nộp {report['submitted']} phiếu. Đối chứng dùng thứ tự cố định trên "
+            f"{report['fixed_order_submissions']} phiếu đã nộp.",
+        ]
+    )
+    if shortage is not None:
+        lines.append(f"Tỷ lệ thiếu 5 ứng viên trên các lượt tạo phiếu là {shortage:.2%}.")
+    if report["identical_top5"]:
+        lines.append(
+            f"Có {report['identical_top5']} phiếu cùng 5 món ở cả hai bên. "
+            "Đổi thứ tự các món này không làm thay đổi Precision@5."
+        )
+    lines.extend(
+        [
+            "",
+            "| Nhóm | Chỉ số | Phiếu | Tài khoản | AI | Đối chứng | Chênh lệch |",
+            "|---|---|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for group, label in (("all", "Tất cả"), ("new", "Khách mới"), ("returning", "Có lịch sử")):
+        for name, score in report[group].items():
+            values = " | ".join(
+                _estimate(score[key]) if score["cases"] else "—"
+                for key in ("ai", "baseline", "difference")
+            )
+            lines.append(f"| {label} | {name} | {score['cases']} | {score['users']} | {values} |")
+    lines.extend(
+        [
+            "",
+            "Chênh lệch bằng AI trừ đối chứng. Khoảng tin cậy 95% trong ngoặc vuông "
+            "dùng 2.000 lần lấy mẫu lại theo tài khoản. Phiếu thiếu món được báo cáo riêng.",
+        ]
+    )
+    if "targets" in report:
+        targets = report["targets"]
+        lines.extend(
+            [
+                "",
+                f"Mục tiêu Precision@5 của AI ≥ {targets['min_precision']:.2f} "
+                f"và chênh lệch ≥ {targets['min_difference']:.2f}.",
+            ]
+        )
+        if not report["collection"]["matches_plan"]:
+            lines.append(
+                "Chưa kết luận vì số tài khoản hoặc số phiếu mỗi tài khoản chưa khớp kế hoạch."
+            )
+        elif targets["met"] is None:
+            lines.append("Chưa kết luận vì chưa có phiếu đủ 5 món mỗi bên.")
+        else:
+            lines.append(
+                "Đạt cả hai mục tiêu." if targets["met"] else "Có ít nhất một mục tiêu chưa đạt."
+            )
+    return "\n".join(lines)
+
+
 def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -272,7 +371,12 @@ def main() -> None:
     )
     modes.add_argument("--blind", action="store_true", help="Phiếu thật của đợt đã cấu hình")
     modes.add_argument("--preview", action="store_true", help="Chỉ phiếu chạy thử")
+    parser.add_argument(
+        "--markdown", action="store_true", help="In báo cáo đánh giá mù dạng Markdown"
+    )
     args = parser.parse_args()
+    if args.markdown and not (args.blind or args.preview):
+        parser.error("--markdown cần đi cùng --blind hoặc --preview.")
     if args.api:
         from scripts.benchmark_api import USERS, run_benchmark
         from tests.postgres_test_support import PostgresTestSafetyError
@@ -292,7 +396,12 @@ def main() -> None:
     from app.database import SessionLocal
 
     with SessionLocal() as db:
-        print(json.dumps(blind_report(db, preview=args.preview), ensure_ascii=False, indent=2))
+        report = blind_report(db, preview=args.preview)
+    print(
+        render_blind_report(report)
+        if args.markdown
+        else json.dumps(report, ensure_ascii=False, indent=2)
+    )
 
 
 if __name__ == "__main__":

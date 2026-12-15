@@ -643,7 +643,30 @@ API tạo danh sách gợi ý `POST /api/v1/recommendations/` ghi `Recommendatio
   - **Lọc nguyên liệu cần tránh (fail-closed):** khi `avoided_ingredients` khác rỗng, chỉ chấp nhận món có `ingredients_verified=True` và danh sách nguyên liệu thực tế (`MenuItemIngredient`) đầy đủ không chứa nguyên liệu cần tránh; không dùng nguyên liệu của `CanonicalDish` làm bằng chứng vắng mặt, không tự nới điều kiện để đủ 5 món, và `Explainer` không nêu lý do nguyên liệu chưa xác minh. *(Lưu ý: `ingredients_verified` do quán khai báo, không phải chứng nhận an toàn dị ứng hay đảm bảo không nhiễm chéo.)*
   - **Độ phổ biến cold-start (`explore_v1`):** chỉ truy vấn khi không cá nhân hóa và tập ứng viên sau lọc khác rỗng; `order_count` = tổng `OrderItem.quantity` của đơn `COMPLETED` không mô phỏng (`Order.is_simulated = FALSE`), `view_count` = tổng số sự kiện `CLICK` và `ADD_TO_CART` không mô phỏng có `menu_item_id` (không phải số người dùng duy nhất); món chưa có lịch sử mặc định `0` và trả lý do/ghi chú trung tính.
   - **Tracking & giới hạn hiện tại:** mỗi lệnh gọi lưu 1 `RecommendationRequest` và tối đa 5 `RecommendationImpression` (`rank` liên tiếp `1..N`, không trùng `menu_item_id`, `displayed_at=NULL` cho đến khi nhận sự kiện `impression` thực tế; nếu không có ứng viên trả `items: []`, `total_candidates_after_filter: 0` và 0 impression). `RecommendationRequest` mới kế thừa cờ mô phỏng từ `User.is_simulated` hoặc bất kỳ món trả về nào có nguồn mô phỏng (`MenuItem`, `Restaurant`, `CanonicalDish`; kết quả rỗng lấy theo `User.is_simulated`), còn từng `RecommendationImpression` giữ cờ của tài khoản hoặc nguồn danh mục món tương ứng. Lưu ý rằng view BI `fact_rec_impression` đọc cờ `is_simulated` ở cấp `RecommendationRequest`, nên nếu một request trộn cả món thật và món mô phỏng thì toàn bộ impression của request đó bị loại khỏi KPI mặc định chỉ tính dữ liệu thật. Client không quyết định cờ mô phỏng, không hồi tố dữ liệu cũ và không làm thay đổi thứ tự xếp hạng hay điều kiện lọc món; sự kiện tương tác gửi về `POST /api/v1/tracking/events` kế thừa cờ theo mục F.10.8. Frontend đã tích hợp đủ 6 sự kiện tracking cho `customer` (`session_start`, `impression`, `click`, `add_to_cart`, `feedback`, `session_end`; xem [EVENT_CATALOG.md](EVENT_CATALOG.md)), hiện đã có kiểm thử unit/UI/Playwright với API kiểm soát nhưng chưa chạy kiểm thử E2E nối trình duyệt trực tiếp tới backend/PostgreSQL/BI thật.
-  - **Đánh giá mù gợi ý (Blind Evaluation, revision `006`, PR #39):** `POST /api/v1/recommendations/evaluations/` tạo phiếu so sánh mù giữa `content_v1` và `explore_v1` dùng chung bộ lọc và mốc `cutoff` (không phát sinh sự kiện tracking); `POST /api/v1/recommendations/evaluations/{id}/ratings` lưu đánh giá nguyên tử/idempotent vào bảng `blind_evaluations`; giao diện khách hàng tại `/evaluation`.
+
+## Gợi ý món tự nấu
+
+`POST /api/v1/recipes/suggestions` công khai. Gửi mảng `ingredients` gồm 1–30 tên nguyên liệu, mỗi tên có chữ cái và tối đa 80 ký tự sau khi bỏ khoảng trắng ở hai đầu. Có thể gửi `max_minutes` là số nguyên 1–240 hoặc `null`. Dữ liệu sai hoặc thừa trường trả `422`.
+
+```json
+{"ingredients":["trứng","cà chua","hành lá"],"max_minutes":30}
+```
+
+Phản hồi `200` có `catalog_size` là tổng số công thức trước khi lọc và `suggestions` gồm tối đa 9 món. Mỗi món có `food_id` (có thể bằng 0), `name`, `minutes`, `servings`, các mảng chuỗi `ingredients` (kèm định lượng nếu có), `steps`, `matched`, `missing` và `coverage` trong khoảng 0–1. Mảng rỗng cùng `catalog_size > 0` nghĩa là chưa tìm thấy công thức phù hợp. Xem [cách xếp hạng](GOI_Y_TU_NAU.md).
+
+`GET /api/v1/admin/recipes/stats` yêu cầu Bearer token quản trị viên. Thiếu token hợp lệ trả `401`, sai vai trò trả `403`. Phản hồi `200` có `catalog_size` hiện tại và ba số đếm trong 30 ngày tính cả hôm nay theo giờ Việt Nam. `searches` đếm lượt tìm hợp lệ, `with_results` đếm lượt có kết quả, `full_matches` đếm lượt có ít nhất một món khớp đủ danh sách trong kết quả trả về. Mỗi lượt đóng góp tối đa một lần cho từng chỉ số.
+
+## Đánh giá mù gợi ý
+
+Ba API dùng Bearer token của khách hàng. Thiếu token hợp lệ trả `401`, tài khoản chủ quán hoặc quản trị trả `403`. Xem [quy trình thu thập](DANH_GIA_MU.md).
+
+| API | Kết quả |
+|---|---|
+| `GET /api/v1/recommendations/evaluations/progress` | `200` với `mode`, `submitted`, `target` của tài khoản đăng nhập. Không trả thứ hạng hoặc thông tin người khác. |
+| `POST /api/v1/recommendations/evaluations/` | `201` với `evaluation_id`, `is_preview`, `items`. Dùng chung tập món đủ điều kiện cho `content_v1` và đối chứng theo số đơn thật đã hoàn tất trước mốc. Gộp các món trùng và xáo trộn trước khi trả về. |
+| `POST /api/v1/recommendations/evaluations/{id}/ratings` | `204` khi lưu thành công hoặc gửi lại cùng lựa chọn, `409` nếu thay đổi phiếu đã gửi, `422` nếu chấm thiếu hoặc trùng món, `404` nếu phiếu không thuộc người gửi. |
+
+Ví dụ khi đã nộp hai phiếu chính thức trong đợt hiện tại, API tiến độ trả `{"mode":"study","submitted":2,"target":5}`. Trước giờ mở đợt, `mode` là `scheduled` và số phiếu bằng 0. Với `preview`, số phiếu đếm riêng các lượt chạy thử của phiên bản hiện tại và `target` là `null`. Các API này không ghi sự kiện tương tác.
 
 ## Thống kê quán của vendor — F.10.9
 

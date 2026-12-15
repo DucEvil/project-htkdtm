@@ -26,8 +26,10 @@ Các ô trên để nhóm xác nhận sau khi duyệt bản Word; không phải 
 
 - [x] Đã chạy giao diện, API, PostgreSQL 16 và Superset bằng Docker Compose trong môi trường kiểm thử tách riêng.
 - [x] Có [hướng dẫn cài đặt](HUONG_DAN_CAI_DAT.md), [cấu hình mẫu](../.env.example) và hướng dẫn phụ thuộc trong [README](../README.md).
-- [x] Đã chạy Alembic đến `006`, kiểm tra 16 bảng nghiệp vụ, 8 view BI và dữ liệu thử. Có [mô tả nguồn dữ liệu](NGUON_DU_LIEU.md).
+- [x] Đã chạy Alembic đến `007`, kiểm tra 18 bảng nghiệp vụ, 8 view BI và dữ liệu thử. Có [mô tả nguồn dữ liệu](NGUON_DU_LIEU.md).
+- [x] [Gợi ý món theo nguyên liệu sẵn có](GOI_Y_TU_NAU.md) đã chạy với 4.000 công thức trên SQLite và PostgreSQL.
 - [x] Có mô hình gợi ý, phương án đối chứng và [quy trình đánh giá mù](../src/backend/README.md#đánh-giá-mù-gợi-ý).
+- [x] Có tiến độ cá nhân và [hướng dẫn thu thập và xuất báo cáo đánh giá mù](DANH_GIA_MU.md). Đã thử luồng 30 tài khoản × 5 phiếu trên PostgreSQL riêng.
 - [ ] Thu thập đủ 150 tình huống đánh giá mù từ người dùng thực tế và báo cáo kết quả so sánh.
 - [x] Có [ghi sự kiện](EVENT_CATALOG.md), dashboard Superset và [kết quả đối soát trên PostgreSQL](DOI_SOAT_BI.md).
 - [ ] [Cập nhật báo cáo Power BI](../src/database/powerbi/README.md) và xác nhận 9 thẻ KPI trên Desktop ở cả hai chế độ dữ liệu.

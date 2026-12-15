@@ -10,7 +10,13 @@ from sqlalchemy.orm import Session
 from app.ai.baseline import BaselineRecommender
 from app.ai.config import ALGORITHM_VERSION_CONTENT
 from app.ai.evaluation_models import BlindEvaluation
-from app.ai.schemas import BlindItem, EvaluationInput, EvaluationSheet, EvaluationSubmission
+from app.ai.schemas import (
+    BlindItem,
+    EvaluationInput,
+    EvaluationProgress,
+    EvaluationSheet,
+    EvaluationSubmission,
+)
 from app.ai.service import recommendation_service
 from app.config import settings
 from app.exceptions import AppError, ConflictError, NotFoundError
@@ -19,6 +25,37 @@ from app.preferences.models import Preference
 from app.users.models import User
 
 VERSION = f"{ALGORITHM_VERSION_CONTENT}:completed_orders_v1"
+CASES_PER_USER = 5
+TARGET_USERS = 30
+
+
+def evaluation_scope(cutoff: datetime | None):
+    """Cùng phạm vi cho tiến độ cá nhân và báo cáo. Mốc trống chỉ lấy phiếu thử."""
+    query = select(BlindEvaluation).where(
+        BlindEvaluation.version == VERSION,
+        BlindEvaluation.is_simulated.is_(cutoff is None),
+    )
+    if cutoff is not None:
+        query = query.where(BlindEvaluation.cutoff == cutoff.astimezone(UTC))
+    return query
+
+
+def evaluation_progress(db: Session, user: User) -> EvaluationProgress:
+    cutoff = settings.EVALUATION_CUTOFF
+    if cutoff and cutoff > datetime.now(UTC):
+        return EvaluationProgress(mode="scheduled", submitted=0, target=CASES_PER_USER)
+    if user.is_simulated:
+        cutoff = None
+    submitted = db.scalar(
+        evaluation_scope(cutoff)
+        .where(BlindEvaluation.user_id == user.id, BlindEvaluation.submitted_at.is_not(None))
+        .with_only_columns(func.count(BlindEvaluation.id))
+    )
+    return EvaluationProgress(
+        mode="study" if cutoff else "preview",
+        submitted=submitted,
+        target=CASES_PER_USER if cutoff else None,
+    )
 
 
 def _history(

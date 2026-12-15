@@ -5,6 +5,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.evaluation import VERSION
 from app.ai.evaluation_models import BlindEvaluation
 from app.ai.evaluation_report import blind_report, summarize
 from app.auth.utils import create_token
@@ -14,6 +15,7 @@ from app.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from app.preferences.models import Preference
 from app.tracking.models import InteractionEvent, RecommendationImpression, RecommendationRequest
 from app.users.models import User
+from scripts.benchmark_recommendation import render_blind_report
 
 PATH = "/api/v1/recommendations/evaluations/"
 POINT = {"latitude": 21, "longitude": 105}
@@ -233,6 +235,7 @@ def test_paired_precision_and_cluster_intervals():
 
     rows = [row(1, [1, 2, 3, 4]), row(1, [1, 2, 3]), row(2, [5, 6, 7, 8])]
     report = summarize(rows)
+    assert report["identical_top5"] == 0
     scores = report["all"]["precision@5"]
     assert scores["cases"] == 3 and scores["users"] == 2
     assert scores["ai"]["mean"] == pytest.approx(8 / 15, abs=1e-6)
@@ -241,3 +244,137 @@ def test_paired_precision_and_cluster_intervals():
     assert report["returning"]["precision@5"]["ai"] == {"mean": 0.7, "ci95": None}
     assert report["new"]["precision@5"]["ai"]["mean"] == 0.2
     assert report == summarize(rows)
+    same = row(1, [1, 2])
+    same.baseline_ids = list(reversed(same.content_ids))
+    assert summarize([same])["identical_top5"] == 1
+
+
+def test_personal_progress_uses_only_owned_submissions_in_current_round(
+    evaluation_api, monkeypatch
+):
+    client, engine = evaluation_api
+    path = PATH + "progress"
+
+    def progress(uid=1):
+        return client.get(path, headers=headers(uid)).json()
+
+    assert client.get(path).status_code == 401
+    for uid in (2, 3):
+        assert client.get(path, headers=headers(uid)).status_code == 403
+    assert progress() == {"mode": "preview", "submitted": 0, "target": None}
+    trial = start(client)
+    monkeypatch.setattr(settings, "EVALUATION_CUTOFF", datetime.now(UTC) + timedelta(days=1))
+    assert progress() == {"mode": "scheduled", "submitted": 0, "target": 5}
+    monkeypatch.setattr(settings, "EVALUATION_CUTOFF", CUTOFF)
+    sheet = start(client)
+    assert progress() == {"mode": "study", "submitted": 0, "target": 5}
+    for record in (trial, sheet, sheet):
+        votes = [
+            {"menu_item_id": item["menu_item_id"], "relevant": True} for item in record["items"]
+        ]
+        assert (
+            client.post(
+                PATH + record["evaluation_id"] + "/ratings",
+                headers=headers(),
+                json={"ratings": votes},
+            ).status_code
+            == 204
+        )
+    assert progress() == {"mode": "study", "submitted": 1, "target": 5}
+    assert progress(8)["submitted"] == 0
+    with Session(engine) as db:
+        db.get(User, 8).is_simulated = True
+        db.commit()
+    assert progress(8) == {"mode": "preview", "submitted": 0, "target": None}
+    monkeypatch.setattr(settings, "EVALUATION_CUTOFF", CUTOFF - timedelta(days=1))
+    assert progress()["submitted"] == 0
+    monkeypatch.setattr(settings, "EVALUATION_CUTOFF", None)
+    assert progress() == {"mode": "preview", "submitted": 1, "target": None}
+
+
+def test_study_inputs_and_separate_preview(evaluation_api, monkeypatch):
+    client, engine = evaluation_api
+    start(client)
+    with Session(engine) as db:
+        report = blind_report(db)
+        assert report["study_inputs"] == {"menu_items": 1, "customers_with_preferences": 1}
+        assert "EVALUATION_CUTOFF" in render_blind_report(report)
+        db.get(CanonicalDish, 2).is_simulated = True
+        db.get(User, 1).is_simulated = True
+        db.flush()
+        monkeypatch.setattr(settings, "EVALUATION_CUTOFF", CUTOFF)
+        report = blind_report(db)
+        assert report["study_inputs"] == {"menu_items": 0, "customers_with_preferences": 0}
+        assert report["collection"]["participants"] == report["started"] == 0
+        assert report["targets"]["met"] is None
+        assert "chưa đủ 5 món" in render_blind_report(report)
+        preview = blind_report(db, preview=True)
+        assert "targets" not in preview and "collection" not in preview
+        assert "Chạy thử" in render_blind_report(preview)
+
+
+@pytest.mark.parametrize(
+    ("imbalance", "relevant", "k", "expected"),
+    [
+        (False, {1, 2, 3, 6, 7}, 5, True),  # AI 0,60, đối chứng 0,40
+        (False, {1, 2}, 5, False),  # AI dưới ngưỡng
+        (False, {1, 2, 3, 6, 7, 8}, 5, False),  # Không hơn đối chứng
+        (False, {1, 2, 3}, 3, None),  # Chỉ có phiếu thiếu món
+        (True, {1, 2, 3}, 5, None),  # Vẫn 150 phiếu nhưng một người 4, một người 6
+    ],
+)
+def test_study_plan_and_thresholds(evaluation_api, monkeypatch, imbalance, relevant, k, expected):
+    _, engine = evaluation_api
+    monkeypatch.setattr(settings, "EVALUATION_CUTOFF", CUTOFF)
+    with Session(engine) as db:
+        for uid in range(100, 130):
+            db.add(
+                User(
+                    id=uid,
+                    email=f"test{uid}@example.vn",
+                    full_name="Khách thử",
+                    role="customer",
+                    hashed_password="unused",
+                )
+            )
+        db.flush()
+        for uid in range(100, 130):
+            n = 5 + ({100: -1, 101: 1}.get(uid, 0) if imbalance else 0)
+            for _ in range(n):
+                ids = list(range(1, k + 1))
+                baseline = list(range(6, 6 + k))
+                db.add(
+                    BlindEvaluation(
+                        user_id=uid,
+                        version=VERSION,
+                        cutoff=CUTOFF,
+                        created_at=CUTOFF,
+                        submitted_at=CUTOFF,
+                        is_simulated=False,
+                        has_history=uid % 2 == 0,
+                        fallback=False,
+                        content_ids=ids,
+                        baseline_ids=baseline,
+                        ratings={str(mid): mid in relevant for mid in ids + baseline},
+                    )
+                )
+        db.flush()
+        report = blind_report(db)
+        assert report["submitted"] == 150
+        assert report["collection"] == {
+            "target_users": 30,
+            "cases_per_user": 5,
+            "target_cases": 150,
+            "participants": 30,
+            "on_target": 28 if imbalance else 30,
+            "under_target": int(imbalance),
+            "over_target": int(imbalance),
+            "matches_plan": not imbalance,
+        }
+        assert report["targets"]["met"] is expected
+        assert report["new"][f"precision@{k}"]["users"] == 15
+        assert report["returning"][f"precision@{k}"]["users"] == 15
+        output = render_blind_report(report)
+        assert "example.vn" not in output and "Khách thử" not in output
+        assert ("Chưa kết luận" in output) == (expected is None)
+        assert ("Đạt cả hai mục tiêu" in output) == (expected is True)

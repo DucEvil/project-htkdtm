@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import AppRouter from "../src/router";
 import { AuthContext, type AuthState } from "../src/contexts/authState";
 import { getAdminDataQuality, listAdminUsers } from "../src/api/admin";
+import { getRecipeStats } from "../src/api/recipes";
 import { getVendorStats } from "../src/api/vendor";
 import { ApiError } from "../src/api/client";
 import type { UserRole } from "../src/types/auth";
@@ -20,6 +21,14 @@ vi.mock("../src/api/admin", () => ({
   getAdminDataQuality: vi.fn(),
 }));
 vi.mock("../src/api/vendor", () => ({ getVendorStats: vi.fn() }));
+vi.mock("../src/api/recipes", () => ({
+  getRecipeStats: vi.fn(async () => ({
+    catalog_size: 4000,
+    searches: 325,
+    with_results: 298,
+    full_matches: 107,
+  })),
+}));
 
 afterEach(() => {
   cleanup();
@@ -248,6 +257,8 @@ it("admin data quality shows failures with icon labels and KPIs", async () => {
   expect(screen.getByText("60%")).toBeTruthy();
   expect(screen.getByText("80.000 đ")).toBeTruthy();
   expect(screen.getByText("—")).toBeTruthy();
+  expect(await screen.findByText("Khớp đủ danh sách")).toBeTruthy();
+  expect(screen.getByText("298")).toBeTruthy();
   const mismatch = screen.getByText("order_total_mismatch").closest("tr")!;
   expect(within(mismatch).getByText("Lỗi")).toBeTruthy();
   const warning = screen.getByText("vendor_without_restaurant").closest("tr")!;
@@ -258,6 +269,7 @@ it("admin data quality shows failures with icon labels and KPIs", async () => {
     screen.getByRole("button", { name: "Chạy lại kiểm tra" }),
   );
   expect(getAdminDataQuality).toHaveBeenCalledTimes(2);
+  expect(getRecipeStats).toHaveBeenCalledTimes(2);
 });
 
 it("admin data quality can include simulated data in KPIs", async () => {

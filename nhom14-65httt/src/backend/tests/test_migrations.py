@@ -23,6 +23,7 @@ from app.database import Base
 from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient
 from app.orders.models import Order, OrderItem, OrderStatus
 from app.preferences.models import Preference
+from app.recipes.models import Recipe, RecipeSearchDaily  # noqa: F401
 from app.restaurants.models import Restaurant, RestaurantMembership
 from app.reviews.models import Review
 from app.tracking.models import (
@@ -36,6 +37,8 @@ from migration_support import compare_server_default
 
 BACKEND = Path(__file__).resolve().parents[1]
 TABLES = {
+    "cooking_recipes",
+    "recipe_search_daily",
     "blind_evaluations",
     "users",
     "preferences",
@@ -148,7 +151,7 @@ def test_upgrade_creates_all_tables_and_revision(migrated_db):
     with engine.connect() as connection:
         assert (
             connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            == "006"
+            == "007"
         )
     assert set(inspect(engine).get_view_names()) == {
         "fact_order_item",
