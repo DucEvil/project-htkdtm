@@ -1,23 +1,23 @@
 # Lớp BI — Star Schema trên PostgreSQL/SQLite
 
-Lớp phân tích dùng **SQL view** từ Alembic `003` đến `005`. Chạy `python -m alembic upgrade head` trong `src/backend` trước khi dùng ETL hoặc trang quản trị. Power BI đọc các view này trên PostgreSQL.
+Các migration `003` đến `005` tạo và cập nhật 8 view BI. Migration `006` bổ sung bảng đánh giá mù. Migration `007` thêm thư viện công thức và số lượt tìm theo ngày, thống kê riêng ở `/admin/data-quality`. Chạy `python -m alembic upgrade head` trong `src/backend` trước khi dùng ETL hoặc trang quản trị. Xem [kết quả đối soát PostgreSQL, Power BI và Superset](../../../docs/DOI_SOAT_BI.md).
 
 ## Mô hình hình sao
 
-```
-                 dim_date (date_key)
-                        │
- dim_user ── fact_order_item ── dim_dish ── dim_restaurant
-    │        fact_rec_impression
-    │        fact_review
-    └─────── fact_session
-```
+Trong Power BI, các bảng chiều lọc một chiều tới bảng fact. Bảng dưới đây thể hiện [11 quan hệ](../powerbi/dashboard_guide.md) của báo cáo. Dấu ✓ chỉ các bộ lọc có đường nối trực tiếp.
+
+| Bảng fact | `dim_date` | `dim_user` | `dim_dish` | `dim_restaurant` |
+|---|:---:|:---:|:---:|:---:|
+| `fact_order_item` | ✓ | ✓ | ✓ | ✓ |
+| `fact_rec_impression` | ✓ | ✓ | ✓ | — |
+| `fact_review` | ✓ | — | ✓ | ✓ |
+| `fact_session` | — | ✓ | — | — |
 
 | View | Grain (một dòng là) | Khóa nối | Cột đo / cờ chính |
 |---|---|---|---|
-| `fact_order_item` | một món trong một đơn | `order_date_key`, `user_id`, `menu_item_id`, `restaurant_id` | `quantity`, `snapshot_price`, `line_total`, `is_valid_order`, `is_completed`, `is_rec_attributed` |
+| `fact_order_item` | một món trong một đơn | `order_date_key`, `user_id`, `menu_item_id`, `restaurant_id` | `quantity`, `snapshot_price`, `line_total`, `is_valid_order`, `is_completed`, `is_completion_eligible`, `is_rec_attributed`, `attributed_impression_id`, `is_attribution_simulated` |
 | `fact_rec_impression` | một món trong một lần gợi ý | `request_date_key`, `user_id`, `menu_item_id` | `displayed_at`, `rank`, `was_clicked`, `was_added_to_cart`, `algorithm_version` |
-| `fact_session` | một phiên `(session_id, user_id)` | `user_id` | `has_rec_impression`, `has_rec_click`, `has_add_to_cart`, `has_valid_order`, `has_attributed_order`, `order_count` |
+| `fact_session` | một phiên `(session_id, user_id)` | `user_id` | `has_rec_impression`, `has_rec_click`, `has_add_to_cart`, `has_valid_order`, `has_attributed_order`, `is_observation_complete`, `order_count` |
 | `fact_review` | một đánh giá | `review_date_key`, `user_id`, `menu_item_id`, `restaurant_id` | `rating` |
 | `dim_date` | một ngày 2025-01-01 → 2028-12-31 | `date_key` (YYYYMMDD) | `month`, `quarter`, `year`, `iso_weekday`, `is_weekend` |
 | `dim_user` | một tài khoản | `user_id` | `role`, `signup_date_key`, `has_preference` — **không có email, họ tên, tọa độ** |

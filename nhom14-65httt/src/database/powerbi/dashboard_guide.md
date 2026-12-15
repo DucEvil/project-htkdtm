@@ -31,12 +31,11 @@ Không nối `dim_dish` → `dim_restaurant`, vì `fact_order_item` đã có `re
 
 ## 3. Bố cục 4 trang
 
-Mỗi trang có một hàng slicer ở trên cùng:
-- **khoảng ngày**: `dim_date[full_date]`, kiểu Between;
-- **quán**: `dim_restaurant[restaurant_name]`;
-- **chế độ dữ liệu**: `'Chế độ dữ liệu'[Dữ liệu]`, chọn một giá trị (Single select).
+Đồng bộ slicer `'Chế độ dữ liệu'[Dữ liệu]` trên ba trang phân tích. Bật **Single select** và dùng *Gồm dữ liệu mô phỏng* khi trình bày bộ mẫu. Ghi rõ “Dữ liệu mô phỏng” trên ảnh và báo cáo. Mặc định, nếu toàn bộ dữ liệu là mô phỏng thì doanh thu thật bằng 0 và các tỷ lệ để trống.
 
-Với dữ liệu mẫu (`make seed-bi`), chọn *Gồm dữ liệu mô phỏng*; nếu không, các thẻ sẽ trống. Khi đó thêm text box "Dữ liệu mô phỏng, không phải số liệu kinh doanh thật". Dùng slicer chế độ dữ liệu này, đừng dùng `dim_user[is_simulated]`: cờ của tài khoản không phải cờ của đơn.
+- Trên trang 1 và 3, lọc ngày bằng `dim_date[full_date]` kiểu Between và quán bằng `dim_restaurant[restaurant_name]`.
+- Trên trang 2, bộ lọc quán không truyền tới lượt hiển thị. Bỏ bộ lọc quán trên trang này. Bộ lọc ngày chỉ áp dụng cho các biểu đồ có khóa ngày. Ghi rõ “Toàn kỳ” cho `Rec Session Conversion` vì `fact_session` chỉ nối với `dim_user`.
+- Trang 4 dùng cả dữ liệu mô phỏng. Không đồng bộ bộ lọc từ các trang phân tích sang trang này.
 
 Dùng một màu chính cho mọi biểu đồ một chuỗi, không dùng biểu đồ hai trục y.
 
@@ -50,7 +49,7 @@ Dùng một màu chính cho mọi biểu đồ một chuỗi, không dùng biể
 - Hàng thẻ KPI: `Recommendation CTR`, `Add To Cart Rate`, `Rec Session Conversion`, `Attributed Revenue Share`.
 - Phễu (Funnel): `Displayed Impressions` → `Clicked Impressions` → `Carted Impressions`. Cả ba đều đếm lượt, cùng đơn vị.
 - Biểu đồ đường: `Recommendation CTR` theo ngày, mỗi `algorithm_version` một đường (tối đa 4 phiên bản, có legend).
-- Bảng: CTR theo `rank` (1–5), để xem vị trí đầu danh sách có được click nhiều hơn không.
+- Bảng CTR theo vị trí dùng `rank` làm nhóm 1–5, chọn **Don't summarize** để giữ từng vị trí.
 
 ### Trang 3 — Món và vùng miền
 - Ma trận: `dim_dish[region]` × `dim_dish[spice_level]`, giá trị `Completed Revenue`. Với bộ dữ liệu local hiện tại, mọi món đều có vùng miền "Chưa xác minh" và độ cay 0, vì nhãn chưa được xác minh và không được gán nhãn đoán (`docs/NGUON_DU_LIEU.md`). Ma trận vì thế chỉ có một ô. Cho tới khi có nhãn, thay bằng ma trận `dim_restaurant[restaurant_name]` × `dim_date[month]` và thêm ghi chú lý do.

@@ -10,6 +10,7 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import PreferencePage from "./pages/customer/PreferencePage";
 import EvaluationPage from "./pages/customer/EvaluationPage";
 import SearchPage from "./pages/customer/SearchPage";
+import RecipesPage from "./pages/customer/RecipesPage";
 import RestaurantPage from "./pages/customer/RestaurantPage";
 import DishDetailPage from "./pages/customer/DishDetailPage";
 import CartPage from "./pages/customer/CartPage";
@@ -58,6 +59,7 @@ function AppRoutes() {
           <Route path="register" element={<RegisterPage />} />
           <Route element={<AppShell />}>
             <Route path="search" element={<SearchPage />} />
+            <Route path="recipes" element={<RecipesPage />} />
             <Route path="restaurants/:id" element={<RestaurantPage />} />
             <Route path="menu-items/:id" element={<DishDetailPage />} />
             <Route path="cart" element={<CartPage />} />

@@ -1,6 +1,30 @@
 # Từ điển dữ liệu Vị Việt
 
-Tài liệu mô tả 15 bảng của revision `001` cùng phiếu đánh giá mù bổ sung ở revision `006`. Xem [ERD](ERD.md) và [các view BI](../src/database/bi/README.md). Bảng kỹ thuật `alembic_version` do Alembic quản lý.
+Tài liệu mô tả 18 bảng gồm 15 bảng gốc (`001`), phiếu đánh giá mù (`006`) và hai bảng phục vụ gợi ý tự nấu (`007`). Xem [ERD](ERD.md) và [các view BI](../src/database/bi/README.md). Bảng kỹ thuật `alembic_version` do Alembic quản lý.
+
+## cooking_recipes
+
+Mỗi dòng là một công thức dùng trong [Hôm nay nấu gì?](GOI_Y_TU_NAU.md). Các cột bắt buộc, không có mặc định hay khóa ngoại sang thực đơn.
+
+| Cột | Kiểu | Ý nghĩa |
+| :--- | :--- | :--- |
+| food_id | INTEGER | PK từ ViFoodRec, giữ cả mã 0, không tự tăng |
+| name | VARCHAR(180) | Tên công thức, có thể trùng giữa các biến thể |
+| minutes, servings | INTEGER | Thời gian nấu tính bằng phút và số người ăn |
+| ingredients | JSON | Mảng dòng nguyên liệu có định lượng theo nguồn |
+| terms | JSON | Mảng tên đã chuẩn hóa và bỏ trùng để tính độ khớp |
+| steps | JSON | Mảng hướng dẫn nấu theo thứ tự |
+
+## recipe_search_daily
+
+Chỉ lưu bộ đếm gộp theo ngày. Các cột bắt buộc, không có mặc định và không gắn tài khoản.
+
+| Cột | Kiểu | Ý nghĩa |
+| :--- | :--- | :--- |
+| day | DATE | PK theo ngày Việt Nam (UTC+7) |
+| searches | INTEGER | Lượt tìm hợp lệ, kể cả lượt thử và kết quả rỗng |
+| with_results | INTEGER | Lượt tìm trả về ít nhất một món |
+| full_matches | INTEGER | Lượt có ít nhất một món khớp đủ danh sách nguyên liệu trong kết quả |
 
 ## blind_evaluations
 

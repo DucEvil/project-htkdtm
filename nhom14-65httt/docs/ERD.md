@@ -8,6 +8,29 @@ Sơ đồ dùng tên bảng thật. `||` là đúng một, `o|` là không hoặ
 
 Các sơ đồ của revision `001` mô tả 15 bảng gốc. Các view BI được mô tả trong [hướng dẫn BI](../src/database/bi/README.md).
 
+## Công thức và thống kê tìm món ở revision `007`
+
+Hai bảng độc lập. Mã công thức đến từ ViFoodRec. Bộ đếm chỉ ghi tổng theo ngày, không gắn mã món, tài khoản hoặc địa chỉ.
+
+```mermaid
+erDiagram
+    cooking_recipes {
+        int food_id PK
+        string name
+        int minutes
+        int servings
+        json ingredients
+        json terms
+        json steps
+    }
+    recipe_search_daily {
+        date day PK
+        int searches
+        int with_results
+        int full_matches
+    }
+```
+
 ## Phiếu đánh giá mù bổ sung ở revision `006`
 
 ```mermaid

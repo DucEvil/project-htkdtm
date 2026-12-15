@@ -7,6 +7,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { getAdminDataQuality } from "../../api/admin";
+import { getRecipeStats } from "../../api/recipes";
 import { errorMessage } from "../../api/client";
 import StatTile from "../../components/charts/StatTile";
 import { useAuth } from "../../hooks/useAuth";
@@ -65,6 +66,7 @@ function Quality() {
     [includeSimulated],
   );
   const result = usePublicData(load);
+  const recipes = usePublicData(getRecipeStats);
   return (
     <section className="insights-page">
       <Link className="insights-back" to="/admin/dashboard">
@@ -89,7 +91,14 @@ function Quality() {
           />
           Tính KPI cả dữ liệu mô phỏng
         </label>
-        <button type="button" disabled={result.loading} onClick={result.retry}>
+        <button
+          type="button"
+          disabled={result.loading}
+          onClick={() => {
+            result.retry();
+            recipes.retry();
+          }}
+        >
           Chạy lại kiểm tra
         </button>
       </div>
@@ -102,6 +111,41 @@ function Quality() {
       ) : (
         result.data && <Report report={result.data} />
       )}
+      <div className="insights-panel">
+        <h2>Hôm nay nấu gì? · 30 ngày qua</h2>
+        <p>
+          Thống kê riêng tất cả lượt tìm công thức, kể cả lượt thử. Bộ lọc giao
+          dịch ở trên không áp dụng cho phần này.
+        </p>
+        {recipes.loading ? (
+          <p>Đang tải thống kê…</p>
+        ) : recipes.error ? (
+          <p>Chưa tải được thống kê công thức. {errorMessage(recipes.error)}</p>
+        ) : (
+          recipes.data && (
+            <div className="insights-tiles">
+              <StatTile
+                title="Công thức hiện có"
+                value={recipes.data.catalog_size.toLocaleString("vi-VN")}
+              />
+              <StatTile
+                title="Lượt tìm"
+                value={String(recipes.data.searches)}
+              />
+              <StatTile
+                title="Có gợi ý"
+                value={String(recipes.data.with_results)}
+              />
+              <StatTile
+                title="Khớp đủ danh sách"
+                value={String(recipes.data.full_matches)}
+              >
+                Có ít nhất một công thức khớp mọi loại nguyên liệu đã liệt kê.
+              </StatTile>
+            </div>
+          )
+        )}
+      </div>
     </section>
   );
 }

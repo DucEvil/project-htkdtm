@@ -1,5 +1,6 @@
 """Pydantic schemas for AI recommendations."""
 
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
@@ -44,6 +45,12 @@ class EvaluationSheet(BaseModel):
     evaluation_id: UUID
     items: list[BlindItem]
     is_preview: bool
+
+
+class EvaluationProgress(BaseModel):
+    mode: Literal["preview", "scheduled", "study"]
+    submitted: int
+    target: int | None
 
 
 class BlindRating(BaseModel):

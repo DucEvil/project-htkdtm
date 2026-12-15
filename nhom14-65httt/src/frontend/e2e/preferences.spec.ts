@@ -127,6 +127,9 @@ test("đánh giá gợi ý trên điện thoại, giữ lựa chọn khi gửi l
   await page.setViewportSize({ width: 360, height: 800 });
   let starts = 0;
   let submissions = 0;
+  await page.route("**/api/v1/recommendations/evaluations/progress", (route) =>
+    route.fulfill({ json: { mode: "preview", submitted: 0, target: null } }),
+  );
   await page.route("**/api/v1/recommendations/evaluations/", (route) => {
     expect(route.request().postDataJSON()).toEqual({
       latitude: 21,
@@ -227,4 +230,94 @@ test("đánh giá gợi ý trên điện thoại, giữ lựa chọn khi gửi l
   await expect(start).toBeEnabled();
   expect(starts).toBe(2);
   expect(submissions).toBe(2);
+});
+
+test("phiếu chính thức cập nhật tiến độ và dừng sau tình huống thứ năm", async ({
+  page,
+}, info) => {
+  let submitted = 4;
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route(
+    "**/api/v1/recommendations/evaluations/progress",
+    (route) => {
+      expect(route.request().headers().authorization).toBe(
+        "Bearer test-access",
+      );
+      return route.fulfill({ json: { mode: "study", submitted, target: 5 } });
+    },
+  );
+  await page.route("**/api/v1/recommendations/evaluations/", (route) =>
+    route.fulfill({
+      status: 201,
+      json: {
+        evaluation_id: "study-5",
+        is_preview: false,
+        items: [
+          {
+            menu_item_id: 1,
+            dish_name: "Cơm tấm",
+            restaurant_name: "Bếp nhỏ",
+            price: 35000,
+            distance_km: 1,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route(
+    "**/api/v1/recommendations/evaluations/study-5/ratings",
+    (route) => {
+      submitted++;
+      return route.fulfill({ status: 204 });
+    },
+  );
+  await page.goto("/evaluation");
+  await expect(page.getByText("Đã gửi 4/5 tình huống")).toBeVisible();
+  await expect(page.getByText(/chạy thử/i)).toHaveCount(0);
+  await page.getByLabel("Vĩ độ", { exact: true }).fill("21");
+  await page.getByLabel("Kinh độ", { exact: true }).fill("105");
+  await page.getByRole("button", { name: "Dùng tọa độ này" }).click();
+  await page.getByRole("button", { name: "Bắt đầu đánh giá" }).click();
+  await page.getByLabel("Phù hợp", { exact: true }).check();
+  await page.screenshot({
+    path: info.outputPath("study-4.png"),
+    fullPage: true,
+  });
+  await page.getByRole("button", { name: "Gửi đánh giá" }).click();
+  await expect(page.getByText("Đã gửi 5/5 tình huống")).toBeVisible();
+  await expect(page.getByText("Đánh giá tình huống khác")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText("Đã gửi 5/5 tình huống")).toBeVisible();
+  await expect(page.getByText("Bắt đầu đánh giá")).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect(submitted).toBe(5);
+});
+
+test("tải lại tiến độ sau lỗi và kiểm tra thời gian mở đợt", async ({
+  page,
+}) => {
+  let state: "error" | "scheduled" | "study" = "error";
+  await page.route("**/api/v1/recommendations/evaluations/progress", (route) =>
+    state === "error"
+      ? route.fulfill({
+          status: 503,
+          json: {
+            error: { code: "UNAVAILABLE", message: "Chưa tải được tiến độ." },
+          },
+        })
+      : route.fulfill({ json: { mode: state, submitted: 0, target: 5 } }),
+  );
+  await page.goto("/evaluation");
+  await expect(page.getByRole("alert")).toContainText("Chưa tải được tiến độ.");
+  state = "scheduled";
+  await page.getByRole("button", { name: "Tải lại tiến độ" }).click();
+  await expect(page.getByText(/Đợt đánh giá chưa bắt đầu/)).toBeVisible();
+  await expect(page.getByText("Bắt đầu đánh giá")).toHaveCount(0);
+  state = "study";
+  await page.getByRole("button", { name: "Kiểm tra lại" }).click();
+  await expect(page.getByText("Đã gửi 0/5 tình huống")).toBeVisible();
 });

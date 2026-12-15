@@ -1,6 +1,6 @@
 # Backend Vị Việt
 
-Đã có nền tảng FastAPI: `/health`, `/ready`, tài liệu OpenAPI tại `/docs`, cấu hình môi trường, SQLAlchemy, Alembic (head hiện tại `006` gồm 16 bảng và 8 regular BI views), middleware request ID/CORS/logging và định dạng lỗi thống nhất. Đã có models F.5, auth F.8, API hồ sơ/duyệt quán F.10.1, thực đơn/món chuẩn/nguyên liệu F.10.2, tìm kiếm F.10.3, đơn COD F.10.5, đánh giá (ghi và đọc) F.10.6, hồ sơ khẩu vị F.10.7, tiếp nhận sự kiện tracking F.10.8, dịch vụ/API gợi ý `app/ai/`, thống kê vendor `/vendor/stats`, quản trị người dùng & chất lượng dữ liệu (`/admin/users`, `/admin/data-quality`), và ETL đối soát/kiểm tra chất lượng/KPI (`app/etl/`). Xem [tổng kết Business API & Integration (Commit 40–50)](../../docs/TIEN_DO_TRIEN_KHAI.md#tổng-kết-giai-đoạn-business-api--integration--commit-4050).
+Đã có nền tảng FastAPI: `/health`, `/ready`, tài liệu OpenAPI tại `/docs`, cấu hình môi trường, SQLAlchemy, Alembic (head hiện tại `007` gồm 18 bảng và 8 regular BI views), middleware request ID/CORS/logging và định dạng lỗi thống nhất. Đã có models F.5, auth F.8, API hồ sơ/duyệt quán F.10.1, thực đơn/món chuẩn/nguyên liệu F.10.2, tìm kiếm F.10.3, đơn COD F.10.5, đánh giá (ghi và đọc) F.10.6, hồ sơ khẩu vị F.10.7, tiếp nhận sự kiện tracking F.10.8, dịch vụ/API gợi ý `app/ai/`, thống kê vendor `/vendor/stats`, quản trị người dùng & chất lượng dữ liệu (`/admin/users`, `/admin/data-quality`), và ETL đối soát/kiểm tra chất lượng/KPI (`app/etl/`). Xem [tổng kết Business API & Integration (Commit 40–50)](../../docs/TIEN_DO_TRIEN_KHAI.md#tổng-kết-giai-đoạn-business-api--integration--commit-4050).
 
 ## Auth backend
 
@@ -221,7 +221,13 @@ Với Git Bash đã kích hoạt môi trường Python, có thể chạy `make b
 
 Kết quả JSON có `latency_ms`, `samples_ms` (mỗi hàng là một đợt, mỗi cột là một khách), `errors` và `matched_impressions`. Mã thoát bằng 0 khi p95 dưới 2 giây và kiểm tra toàn vẹn đạt. Thiếu phản hồi, mã yêu cầu trùng hoặc sai dữ liệu đã ghi đều khiến phép thử thất bại.
 
+## Gợi ý món tự nấu
+
+Sau `python -m alembic upgrade head`, dùng `python -m scripts.load_recipes <foods.csv> --dry-run` rồi bỏ `--dry-run` để nhập. Xem [nguồn dữ liệu và cách chạy](../../docs/GOI_Y_TU_NAU.md). Khách dùng `POST /api/v1/recipes/suggestions`, quản trị viên xem số lượt tìm tại `GET /api/v1/admin/recipes/stats`.
+
 ## Đánh giá mù gợi ý
+
+Xem [hướng dẫn điều phối 30 người và 5 tình huống mỗi người](../../docs/DANH_GIA_MU.md). Thêm `--markdown` sau `--blind` hoặc `--preview` để in báo cáo tổng hợp. Mặc định hai lệnh này trả JSON. Khi chưa cấu hình đợt, `--blind` vẫn thống kê nguồn món và tài khoản khách có khẩu vị trong `study_inputs`.
 
 Từ `src/backend`, chạy `python -m alembic upgrade head`. Mở ứng dụng với tài khoản khách hàng, khai báo khẩu vị rồi vào **Tài khoản → Đánh giá gợi ý** (`/evaluation`). Chọn vị trí và bán kính, bấm **Bắt đầu đánh giá**. Chọn **Phù hợp** hoặc **Không phù hợp** cho từng món rồi gửi. Nếu có nguyên liệu cần tránh, hệ thống tiếp tục loại các món chưa xác minh đủ nguyên liệu.
 
@@ -236,10 +242,13 @@ Mặc định, giữ dòng `EVALUATION_CUTOFF` trong `.env` ở dạng chú thí
 ### Tổ chức một đợt chính thức
 
 1. Kiểm tra tài khoản, quán, món chuẩn và thực đơn thật. Chốt phiên bản thuật toán, tham số và mốc bắt đầu có múi giờ. Đặt `EVALUATION_CUTOFF` trong `.env` theo định dạng ISO 8601 như `2026-12-14T08:00:00+07:00` rồi khởi động lại backend. Dùng đúng thời điểm của đợt khảo sát. Trước mốc này API từ chối tạo phiếu.
-2. Giữ nguyên cấu hình và dữ liệu lịch sử trong cả đợt. Mỗi người dùng tài khoản riêng. Theo [kế hoạch](../../docs/KE_HOACH_THUC_HIEN.md), nhóm điều phối 30 người, mỗi người 5 tình huống. Ứng dụng cho phép tạo nhiều lượt và không tự áp hạn mức này. Phiếu đã chấm được lưu độc lập với dữ liệu huấn luyện và BI.
+2. Giữ nguyên cấu hình và dữ liệu lịch sử trong cả đợt. Mỗi người dùng tài khoản riêng. Trang đánh giá dừng mời tạo phiếu khi đã gửi 5 lượt chính thức. API vẫn nhận được lượt vượt kế hoạch, chẳng hạn khi mở nhiều tab. Phiếu đã chấm được lưu độc lập với dữ liệu huấn luyện và BI.
 3. Kiểm tra số người và số lượt thực tế trước khi báo cáo. Giữ riêng kết quả chạy thử. Nếu đổi mô hình hoặc đối chứng, cập nhật phiên bản trong mã và chọn mốc mới cho đợt tiếp theo.
 
 ### API và cách đọc kết quả
+
+- `GET /api/v1/recommendations/evaluations/progress` trả tiến độ cá nhân theo phiên bản và mốc hiện hành. Chỉ những phiếu đã nộp mới tăng `submitted`. Khi chạy thử, `target` là `null`.
+- `collection` đếm tài khoản nộp thiếu, đủ và vượt kế hoạch. `targets.met` là `null` cho tới khi đúng 30 tài khoản × 5 lượt và có phiếu đủ 5 món mỗi bên. Khi đó, kiểm tra đồng thời ngưỡng Precision@5 và chênh lệch. `identical_top5` đếm các phiếu hai bên chọn cùng 5 món, kể cả khi khác thứ tự. Báo cáo chạy thử không có `collection` và `targets`.
 
 - `POST /api/v1/recommendations/evaluations/` nhận `latitude`, `longitude`, `radius_km` (mặc định 5). Hai thuật toán dùng chung tập ứng viên. Đợt chính thức loại dữ liệu mô phỏng. Đối chứng đếm số đơn thật có lịch sử hoàn tất trước mốc, mỗi đơn tính một lần cho mỗi món. Khi hòa, ưu tiên mã món nhỏ hơn. Nếu không có lịch sử cho các ứng viên, trường `fixed_order_submissions` đếm lượt đã nộp dùng thứ tự cố định. AI chỉ dùng phản hồi thật đã xảy ra và được tiếp nhận trước mốc.
 - Máy chủ lưu hai Top 5, loại trùng theo mã món bán rồi xáo trộn phiếu chung. Trình duyệt chỉ nhận mã phiếu, cờ chạy thử và thông tin món. `POST /api/v1/recommendations/evaluations/{evaluation_id}/ratings` nhận `{"ratings":[{"menu_item_id":1,"relevant":true}]}` cho ví dụ phiếu một món. Nộp lại giống hệt được trả 204, thay đổi phiếu đã nộp trả 409.
@@ -258,7 +267,7 @@ python -m alembic current
 python -m alembic check
 ```
 
-`current` cần báo `006 (head)`. Chuỗi `001 → 002 → 003 → 004 → 005` tạo 15 bảng OLTP, bổ sung cột ảnh món và 8 view BI. Revision `005` cập nhật cách quy thuộc từng dòng đơn, lọc mô phỏng và chờ đủ thời gian quan sát. Revision `006` bổ sung `blind_evaluations`. `check` phát hiện các thay đổi schema/model mà Alembic hỗ trợ so sánh. Chạy `python -m app.etl.run_etl` để đối soát dữ liệu và kiểm tra view.
+`current` cần báo `007 (head)`. Chuỗi `001 → 002 → 003 → 004 → 005` tạo 15 bảng OLTP, bổ sung cột ảnh món và 8 view BI. Revision `005` cập nhật cách quy thuộc từng dòng đơn, lọc mô phỏng và chờ đủ thời gian quan sát. Revision `006` bổ sung `blind_evaluations`. Revision `007` tạo `cooking_recipes` và `recipe_search_daily`. `check` phát hiện các thay đổi schema/model mà Alembic hỗ trợ so sánh. Chạy `python -m app.etl.run_etl` để đối soát dữ liệu và kiểm tra view.
 
 `alembic.ini` dùng đường dẫn theo vị trí file cấu hình, nên cũng có thể gọi từ thư mục nhóm với `python -m alembic -c src/backend/alembic.ini upgrade head`. URL kết nối được truyền nguyên dạng đã mã hóa từ Settings, không escape `%` hai lần. SQLite bật kiểm tra FK trong migration; mặc định Boolean được viết bằng biểu thức SQLAlchemy để sinh đúng SQL theo từng hệ quản trị.
 
@@ -297,7 +306,7 @@ Các kiểm thử thông thường trong `tests/` chủ yếu dùng SQLite tạm
   - `tests/test_postgresql_readiness.py`: `check_database_readiness()`, `GET /ready` (`200`), kiểm tra không rò rỉ connection qua các lần gọi tuần tự, lỗi xác thực thật (`503`) bằng temporary engine và khôi phục engine. *(Lưu ý: negative authentication test có thể ghi log xác thực thất bại trong PostgreSQL local.)*
 - **Nhóm B – Isolated Backend Core PostgreSQL tests (8 modules, tạo/migrate/ghi/xóa trên DB tạm cô lập):**
   - `tests/test_postgresql_fixture.py`: xác minh fixture cô lập PostgreSQL 16 rỗng và dọn DB tạm sau thoát bình thường hoặc exception.
-  - `tests/test_postgresql_migrations.py`: `alembic upgrade head` tới revision `006`, đối chiếu reflection 16 bảng và 8 regular BI views (`dim_date`, `dim_user`, `dim_restaurant`, `dim_dish`, `fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`), ẩn danh `dim_user`, `alembic check` (gồm JSON defaults), phát hiện drift cố ý, ORM persistence, `upgrade head` lặp và `downgrade base` → `upgrade head`.
+  - `tests/test_postgresql_migrations.py`: `alembic upgrade head` tới revision `007`, đối chiếu reflection 18 bảng và 8 regular BI views (`dim_date`, `dim_user`, `dim_restaurant`, `dim_dish`, `fact_order_item`, `fact_rec_impression`, `fact_session`, `fact_review`), ẩn danh `dim_user`, `alembic check` (gồm JSON defaults), phát hiện drift cố ý, ORM persistence, `upgrade head` lặp và `downgrade base` → `upgrade head`.
   - `tests/test_postgresql_constraints.py`: thực thi PK/UNIQUE (`23505`), FK đơn và đủ 3 composite FK (`23503`), CHECK (`23514`), NOT NULL (`23502`), `ON DELETE RESTRICT`, đủ 2 `ON DELETE CASCADE` và rollback/phục hồi transaction.
   - `tests/test_postgresql_order_idempotency.py`: cạnh tranh tạo đơn cùng khách/cùng key/cùng payload, khác payload, khác khách (kích hoạt `23505` recovery), đảo thứ tự món và rollback nguyên tử khi ghi lịch sử lỗi.
   - `tests/test_postgresql_order_transitions.py`: cạnh tranh hủy/xác nhận/từ chối/xác nhận trùng, chuyển trạng thái tương thích tuần tự, làm mới stale ORM state (`populate_existing=True`) và rollback nguyên tử trạng thái/lịch sử.

@@ -2,6 +2,7 @@ import { apiClient } from "./client";
 import type { ReadOptions } from "./query";
 import type {
   BlindRating,
+  EvaluationProgress,
   EvaluationSheet,
   RecommendationRequest,
   RecommendationResponse,
@@ -20,6 +21,15 @@ export function getRecommendations(
     method: "POST",
     body: JSON.stringify(payload),
     signal,
+  });
+}
+
+export function getEvaluationProgress(
+  signal: AbortSignal,
+): Promise<EvaluationProgress> {
+  return apiClient.request("/recommendations/evaluations/progress", {
+    signal,
+    cache: "no-store",
   });
 }
 

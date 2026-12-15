@@ -11,6 +11,7 @@ from app.menu.router import router as menu_router
 from app.middleware import setup_middleware
 from app.orders.router import router as orders_router
 from app.preferences.router import router as preferences_router
+from app.recipes.router import router as recipes_router
 from app.restaurants.router import router as restaurants_router
 from app.reviews.router import router as reviews_router
 from app.search.router import router as search_router
@@ -33,6 +34,7 @@ app.include_router(search_router, prefix="/api/v1")
 app.include_router(orders_router, prefix="/api/v1")
 app.include_router(reviews_router, prefix="/api/v1")
 app.include_router(preferences_router, prefix="/api/v1")
+app.include_router(recipes_router, prefix="/api/v1")
 app.include_router(tracking_router, prefix="/api/v1")
 app.include_router(ai_router, prefix="/api/v1")
 

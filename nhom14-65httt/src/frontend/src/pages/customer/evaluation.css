@@ -5,6 +5,32 @@
 .evaluation-page h1 {
   text-wrap: balance;
 }
+.eval-progress {
+  background: var(--vv-soft);
+  border-radius: 20px;
+  padding: 18px 22px;
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+.eval-steps {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.eval-steps span {
+  flex: 1;
+  border-radius: 8px;
+  height: 8px;
+  background: var(--vv-line);
+}
+.eval-steps .filled {
+  background: var(--vv-brand);
+}
+.eval-progress p {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
 .eval-setup,
 .eval-list {
   display: grid;

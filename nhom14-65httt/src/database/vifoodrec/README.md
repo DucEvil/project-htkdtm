@@ -4,7 +4,7 @@
 
 ## Nguồn và kết quả đối chiếu ngày 14/12/2026
 
-Dùng [foods.csv ở commit 126caa3](https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System/blob/126caa3a8b58708a09b2b2e119ff4923b6f06d82/Data/Clean%20Dataset/foods.csv) từ bộ dữ liệu được giới thiệu trong [bài báo PACLIC 2024](https://aclanthology.org/2024.paclic-1.4/). Tệp gốc nằm ngoài Git. Không đưa ảnh, mô tả, hướng dẫn nấu, tài khoản hay đánh giá của bộ dữ liệu vào ứng dụng.
+Dùng [foods.csv ở commit 126caa3](https://github.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System/blob/126caa3a8b58708a09b2b2e119ff4923b6f06d82/Data/Clean%20Dataset/foods.csv) từ bộ dữ liệu được giới thiệu trong [bài báo PACLIC 2024](https://aclanthology.org/2024.paclic-1.4/). Tệp gốc nằm ngoài Git. Lệnh `load_vifoodrec` chọn 100 món chuẩn. Lệnh [load_recipes](../../../docs/GOI_Y_TU_NAU.md) nạp riêng 4.000 công thức kèm hướng dẫn nấu. Cả hai đều bỏ qua ảnh, tài khoản và đánh giá của bộ dữ liệu.
 
 | Chỉ tiêu | Kết quả |
 | --- | ---: |

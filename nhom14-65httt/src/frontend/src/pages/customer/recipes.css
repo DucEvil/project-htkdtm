@@ -1,0 +1,515 @@
+.cook-page {
+  max-width: 1160px;
+  padding: 0 24px;
+  margin: 26px auto 64px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.cook-page :is(button, input, select),
+.cook-dialog button {
+  font: inherit;
+  color: inherit;
+  background: var(--vv-white);
+  border: 1px solid var(--vv-line);
+  min-height: 48px;
+  border-radius: 14px;
+  padding: 0 14px;
+}
+.cook-page button,
+.cook-dialog button {
+  cursor: pointer;
+  transition:
+    border-color 160ms,
+    background 160ms,
+    box-shadow 160ms;
+}
+.cook-page button:hover:not(:disabled) {
+  border-color: var(--vv-brand);
+}
+.cook-page :is(button, input, select):focus-visible,
+.cook-dialog :is(button, a):focus-visible {
+  outline: 3px solid var(--vv-navy);
+  outline-offset: 2px;
+}
+.cook-page button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.cook-hero {
+  display: grid;
+  grid-template-columns: 58% 42%;
+  color: white;
+  background: var(--vv-navy);
+  border-radius: 26px;
+  overflow: hidden;
+}
+.cook-hero > div {
+  padding: 36px 40px 62px;
+}
+.cook-hero img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  max-height: 280px;
+}
+#vv-storefront .vv-page .cook-hero h1 {
+  font-size: clamp(28px, 4vw, 44px);
+  margin: 14px 0 8px;
+  color: white;
+}
+.cook-hero p {
+  max-width: 440px;
+  margin: 0;
+  font-size: 15px;
+  color: #e4ebf5;
+}
+.cook-form {
+  position: relative;
+  border-radius: 22px;
+  margin: -32px 24px 0;
+  background: white;
+  padding: 22px 26px 24px;
+  border: 1px solid var(--vv-line);
+  box-shadow: 0 6px 24px #1026490a;
+}
+.cook-form fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.cook-label,
+.cook-label label,
+.cook-chips,
+.cook-input,
+.cook-idea,
+.cook-link,
+.cook-meta,
+.cook-chips button,
+.cook-dialog header,
+.cook-have {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cook-label {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.cook-label label {
+  font-weight: 700;
+  font-size: 17px;
+  margin: 0;
+}
+.cook-label button {
+  font-size: 13px;
+  border: none;
+  font-weight: 600;
+  text-decoration: underline;
+  padding: 0 6px;
+}
+.cook-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+}
+.cook-input {
+  position: relative;
+}
+.cook-input input {
+  width: 100%;
+  padding-right: 50px;
+  margin: 0;
+  min-width: 0;
+  min-height: 52px;
+}
+.cook-input button,
+.cook-dialog button {
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+}
+.cook-input button {
+  position: absolute;
+  right: 2px;
+}
+.cook-input button:hover:not(:disabled),
+.cook-dialog button:hover {
+  background: var(--vv-soft);
+}
+.cook-controls select {
+  font-weight: 500;
+  margin: 0;
+}
+.cook-controls .button {
+  padding: 0 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#cook-tip,
+.cook-section > p,
+.cook-source {
+  font-size: 13px;
+  color: var(--vv-muted);
+}
+#cook-tip {
+  margin: 12px 0 8px;
+}
+.cook-chips {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cook-chips button {
+  min-height: 40px;
+  border-radius: 30px;
+  font-weight: 500;
+  font-size: 13px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.cook-chips button:hover:not(:disabled) {
+  background: var(--vv-soft);
+}
+.cook-chips.chosen {
+  margin-bottom: 12px;
+}
+.cook-chips.chosen button {
+  background: var(--vv-soft);
+  border-color: var(--vv-brand);
+  font-weight: 600;
+}
+.cook-page svg,
+.cook-dialog svg {
+  flex: none;
+}
+.cook-section {
+  margin: 34px 0 0;
+}
+.cook-section h2 {
+  font-size: 22px;
+  margin: 0 0 12px;
+  letter-spacing: -0.03em;
+  outline: none;
+  scroll-margin-top: 135px;
+}
+.cook-section > p {
+  margin: 0 0 16px;
+}
+.cook-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.cook-grid button {
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  background: var(--vv-white);
+  border-radius: 18px;
+  box-shadow: var(--vv-shadow);
+}
+.cook-grid button:hover {
+  box-shadow: 0 6px 20px #10264914;
+}
+.cook-grid .cook-idea {
+  padding: 10px 14px 10px 10px;
+  gap: 12px;
+  font-weight: 600;
+}
+.cook-idea img {
+  height: 74px;
+  width: 74px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.cook-idea svg,
+.cook-link svg:last-child {
+  margin-left: auto;
+}
+.cook-card {
+  display: flex;
+  flex-direction: column;
+}
+.cook-photo {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 168px;
+  overflow: hidden;
+  container-type: size;
+}
+.cook-photo > i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(102%, 153cqh);
+  aspect-ratio: 3 / 2;
+  transform: translate(-50%, -50%);
+  background-image: url("/images/dishes/recipe-illustrations.jpg");
+  background-size: 300% 300%;
+}
+.cook-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cook-photo > span,
+.cook-photo > strong {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  border-radius: 50px;
+  padding: 4px 10px;
+  color: white;
+  background: #0a1c3dcc;
+  font-size: 11px;
+}
+.cook-photo > strong {
+  bottom: auto;
+  right: auto;
+  top: 14px;
+  left: 14px;
+  background: var(--vv-brand);
+  color: var(--vv-navy);
+  font-size: 13px;
+}
+.cook-content {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  width: 100%;
+  flex: 1;
+}
+.cook-content > strong {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.cook-meta {
+  color: var(--vv-muted);
+  font-size: 13px;
+  margin: 8px 0;
+}
+.cook-meta svg:nth-child(2) {
+  margin-left: 8px;
+}
+.cook-have {
+  font-size: 14px;
+  font-weight: 700;
+  color: #176443;
+}
+.cook-missing {
+  font-size: 13px;
+  color: var(--vv-muted);
+  margin: 4px 0 16px;
+}
+.cook-link {
+  margin-top: auto;
+  border-top: 1px solid var(--vv-line);
+  padding-top: 12px;
+  font-weight: 700;
+}
+.cook-dialog {
+  background: white;
+  color: var(--vv-navy);
+  width: min(660px, calc(100% - 24px));
+  max-width: none;
+  max-height: 90dvh;
+  border: none;
+  border-radius: 22px;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.cook-dialog::backdrop {
+  background: #061b3e99;
+}
+.cook-dialog header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  padding: 16px 24px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--vv-line);
+}
+.cook-dialog h2 {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.4;
+}
+.cook-dialog .cook-meta {
+  margin: 5px 0 0;
+}
+.cook-dialog button {
+  background: var(--vv-page);
+}
+.cook-body {
+  padding: 0 24px 24px;
+}
+.cook-body .cook-photo {
+  height: 208px;
+  overflow: hidden;
+  border-radius: 14px;
+  margin-top: 16px;
+}
+.cook-body h3 {
+  font-size: 18px;
+  margin: 22px 0 10px;
+}
+.cook-body ul,
+.cook-body ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.cook-body li {
+  margin: 6px 0;
+  padding-left: 5px;
+}
+.cook-body li::marker {
+  color: var(--vv-navy);
+  font-weight: 700;
+}
+.cook-body ul {
+  columns: 2;
+  column-gap: 28px;
+}
+.cook-body ul li {
+  break-inside: avoid;
+  margin-top: 0;
+}
+.cook-source {
+  background: var(--vv-soft);
+  padding: 14px;
+  border-radius: 12px;
+  margin: 20px 0;
+}
+.cook-nearby a {
+  display: grid;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  color: var(--vv-navy);
+  text-decoration: none;
+  border: 1px solid var(--vv-line);
+  border-radius: 14px;
+}
+.cook-nearby a:hover {
+  border-color: var(--vv-brand);
+}
+.cook-nearby :is(span, small) {
+  color: var(--vv-muted);
+  font-size: 13px;
+}
+.cook-body .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+}
+@media (max-width: 900px) {
+  .cook-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cook-hero > div {
+    padding: 30px 26px 56px;
+  }
+  .cook-hero img {
+    max-height: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: cover;
+  }
+  .cook-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .cook-input {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 630px) {
+  .cook-page {
+    padding: 0 15px;
+    margin: 16px auto 28px;
+  }
+  .cook-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .cook-hero {
+    display: block;
+    border-radius: 20px 20px 0 0;
+  }
+  .cook-hero > div {
+    padding: 20px;
+  }
+  .cook-hero img {
+    display: none;
+  }
+  .cook-hero p {
+    font-size: 13px;
+  }
+  .cook-form {
+    padding: 16px;
+    margin: 0;
+    border-top: 0;
+    border-radius: 0 0 20px 20px;
+  }
+  .cook-label label {
+    font-size: 15px;
+  }
+  .cook-label button {
+    font-size: 12px;
+  }
+  .cook-controls {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .cook-controls .button,
+  .cook-controls select {
+    padding: 0 8px;
+    font-size: 13px;
+    min-width: 0;
+  }
+  .cook-controls .button svg {
+    display: none;
+  }
+  .cook-input input {
+    font-size: 16px;
+  }
+  .cook-section {
+    margin-top: 24px;
+  }
+  .cook-chips button {
+    padding: 0 11px;
+    min-height: 44px;
+  }
+  .cook-dialog header {
+    padding: 12px 16px;
+  }
+  .cook-body {
+    padding: 0 16px 18px;
+  }
+  .cook-body .cook-photo {
+    height: 144px;
+  }
+  .cook-body ul {
+    columns: 1;
+  }
+  .cook-body .button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cook-page button {
+    transition: none;
+  }
+}

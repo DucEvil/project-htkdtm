@@ -904,7 +904,7 @@ request_id:  uuid4()               // mỗi lần gọi /recommendations/
 | Lọc cộng tác (collaborative filtering) | ai/collaborative.py 📌 | Cần đủ dữ liệu tương tác |
 | Thanh toán trực tuyến | orders/payment.py 📌 | Yêu cầu tích hợp cổng thanh toán |
 | Điều phối tài xế | — | Ngoài phạm vi |
-| Công thức tự nấu | — | Ngoài phạm vi |
+| Công thức tự nấu | [Hôm nay nấu gì?](GOI_Y_TU_NAU.md) · `app/recipes/`, `RecipesPage.tsx` | Đã triển khai theo yêu cầu bổ sung ngày 15/12/2026 |
 | CI/CD pipeline | .github/workflows/ 📌 | Tiện nhưng không bắt buộc cho MVP |
 | Thông báo realtime (WebSocket) | — 📌 | Có thể dùng polling trong MVP |
 

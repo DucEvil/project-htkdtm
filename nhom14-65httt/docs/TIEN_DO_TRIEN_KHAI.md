@@ -1,22 +1,22 @@
 # Tiến độ triển khai theo từng phần
 
-## Nghiệm thu Hiệu năng API, Live E2E, ETL/Superset và Kiểm toán Toàn dự án – TASK 5.3.14 & 5.3.15 (15/12/2026)
+## Gợi ý món theo nguyên liệu sẵn có (15/12/2026)
 
-- **TASK 5.3.14A – Backend Performance Benchmark (`POST /api/v1/recommendations/`):**
-  - **A1 & A1.1:** Bổ sung công cụ benchmark HTTP bất đồng bộ `src/backend/scripts/benchmark_api_concurrency.py` (`httpx` + `asyncio`, chuẩn bị 10 tài khoản Customer `perf5314-*`, warm-up tách biệt, tính Nearest Rank percentile, chỉ cho phép `localhost`/`127.0.0.1`, không lưu mật khẩu/JWT) và bộ kiểm thử độc lập `src/backend/tests/test_benchmark_api_concurrency.py` (**30/30 passed**, Ruff lint/format PASS); xác minh đường dẫn Backend chính thức nằm tại `nhom14-65httt/src/backend`.
-  - **A2 (chạy thực tế trên FastAPI + PostgreSQL 16.15 cô lập `viviet-e2e-538`, 100 request chính thức, concurrency 10, warm-up 10):** **100/100 HTTP 200**, **Error rate = 0.0%**, **p50 = 383.314 ms**, **p90 = 486.635 ms**, **p95 = 509.27 ms** (đạt mục tiêu `< 2.000 ms`), **p99 = 550.55 ms**, **max_observed_concurrency = 10**, **Throughput = 25.5164 req/s** (`3.9191 s`).
-- **TASK 5.3.14B – Live Full-stack E2E (không mock, React `15173` → FastAPI `18000` → PostgreSQL 16.15 `55432`):**
-  - Kiểm chứng xuyên suốt luồng `Customer Auth → Preferences → Recommendation (content_v1) → Tracking (4 sự kiện: session_start, impression, click, add_to_cart) → Order COD (id=101, 69.000 đ) → Vendor Complete (đủ 5 trạng thái pending → confirmed → preparing → delivering → completed) → Review (id=72, 5 sao; chặn trùng 409 Conflict)`. Đối chiếu khớp 100% ở cả 11 bảng PostgreSQL; `0` lỗi Console, `0` lỗi Page, `0` lỗi 5xx.
-- **TASK 5.3.14C & C.1 – ETL Reconciliation, Data Warehouse & Apache Superset 6.1.0:**
-  - Chạy `python -m app.etl.run_etl` (chế độ mặc định loại mô phỏng: `completed_revenue = 0 đ`, `ETL PASS`) và `python -m app.etl.run_etl --include-simulated` (`10,714,000 đ`, đủ **9 KPI**, `ETL PASS`). Cả **6/6 cặp đối soát OLTP ↔ BI** và `attribution_consistency = 0` đều PASS (xác nhận `fact_order_item.order_id = 101` có `is_rec_attributed = 1`, `attributed_impression_id = 1821`).
-  - Xác minh **8 BI Views** (`0` trùng khóa, `0` NULL khóa) và dashboard `vi-viet` trên Apache Superset 6.1.0 (**6/6 charts PASS**, **3/3 Native Filters** `Quán`, `Khoảng thời gian`, `Khoảng giá` lọc đúng SQL và scope, không sai lệch số liệu).
-  - Read-only audit C.1 đã xác minh rõ nguyên nhân 3 cảnh báo mức `warning` trong volume cô lập (1 timestamp lệch `-1975.45 ms` từ script E2E tạm, 1 vendor test cũ từ TASK 5.3.8, 116 món mẫu `ingredients_verified=FALSE`) và xác nhận preset `Last quarter` của Superset 6.1.0 là cửa sổ trượt 3 tháng (`rolling 3 months`, khác `previous calendar quarter`) — không có lỗi production.
-- **TASK 5.3.15 & 5.3.15.1 – Final Project Audit, Đề cương gốc DOCX & Regression mới nhất:**
-  - Đã trích xuất và đối chiếu đủ 227 đoạn văn của [đề cương gốc](De_cuong_Vi_Viet.docx); toàn bộ yêu cầu kỹ thuật cốt lõi đều đã triển khai và kiểm chứng.
-  - **Kết quả kiểm thử hồi quy mới nhất (tách bạch rõ với kết quả lịch sử):**
-    - Backend non-PostgreSQL full suite (`RUN_POSTGRES_TESTS=0 pytest -q`, gồm 30 test benchmark A1): **1.820 passed, 0 failed, 74 skipped (opt-in PostgreSQL)** trong `650.31s` (exit code `0`). Lưu ý: 74 ca PostgreSQL được bỏ qua an toàn trong lượt regression này (bằng chứng PASS PostgreSQL thuộc các đợt chạy cô lập lịch sử ở TASK 5.3.4 và trước đó).
-    - Frontend (`npm test`, `npm run typecheck`, `npm run lint`): **441/441 Vitest passed** (`29/29` file, `193.30s`), TypeScript `0` lỗi, ESLint `0` lỗi, Prettier `--end-of-line crlf` `0` lỗi định dạng thực tế. Tổng cộng **2.261 ca regression mới chạy đều PASS**.
-  - **Hạng mục chưa hoàn thành / thuộc phối hợp nhóm:** Chưa thu thập đủ 150 tình huống đánh giá mù thực tế từ 30 người dùng (mục tiêu thực nghiệm Mục 7.1 đề cương); `danhsachnhom.md` (cập nhật 4 thành viên & tỷ lệ `%`) và `Vi_Viet_Dashboard.pbix` (cập nhật lên revision `005` trên Power BI Desktop) chờ hoàn thiện chung của nhóm.
+- [Hôm nay nấu gì?](GOI_Y_TU_NAU.md) cho phép chọn nguyên liệu, lọc thời gian nấu, xem công thức và tìm món tại quán gần vị trí đã chọn. [Ảnh kết quả](images/demo/hom-nay-nau-gi.png) chụp trên trình duyệt với dữ liệu ViFoodRec.
+- Đã nâng SQLite và PostgreSQL lên revision `007`, nạp 4.000 công thức vào mỗi cơ sở dữ liệu. Kiểm tra nhập lại không phát sinh dòng mới. Trang quản trị thống kê lượt tìm theo ngày, độc lập với 8 view BI.
+- Đã kiểm tra 143 ca backend liên quan, 9 ca migration PostgreSQL, 35 ca giao diện và 3 ca Playwright. Đã thử luồng nhập nguyên liệu và mở công thức qua API thật ở 360 px và 1.360 px. Trên bản sao SQLite của nhóm, trình duyệt tìm được hai kết quả cho cơm rang dưa bò gần trường và mở đúng trang món bán có nhãn thử nghiệm.
+
+## Thu thập và tổng hợp đánh giá mù (15/12/2026)
+
+- Trang `/evaluation` hiển thị tiến độ cá nhân theo đợt, phân biệt lượt chạy thử và dừng mời tạo phiếu sau 5 lần gửi chính thức. Báo cáo Markdown kiểm tra đúng 30 tài khoản × 5 lượt, tách phiếu thiếu món và so sánh hai ngưỡng chất lượng.
+- 227 ca kiểm thử backend về gợi ý, đo tải và đánh giá mù cùng 5 ca trình duyệt về khẩu vị và đánh giá đều đạt. Đã thử luồng 150 phiếu và 30 lần gửi lại trên PostgreSQL tạm. TypeScript, ESLint, Prettier, Ruff và bản dựng Vite đều đạt trên phạm vi kiểm tra.
+- [Hướng dẫn triển khai khảo sát](DANH_GIA_MU.md) ghi nhận **0/150 phiếu thực tế**. Hai cơ sở dữ liệu hiện chỉ có món bán mô phỏng. Cần bổ sung thực đơn thật trước khi mở đợt chính thức.
+
+## Đối soát PostgreSQL, Power BI và Superset (15/12/2026)
+
+- [Báo cáo đối soát](DOI_SOAT_BI.md) ghi riêng dữ liệu nhóm và bộ mẫu. Cả 6 cặp số liệu khớp. Dữ liệu nhóm còn hai cảnh báo về thực đơn và nguyên liệu.
+- Bổ sung mốc `--end-at` để tái lập bộ mẫu Power BI. Đã kiểm tra 9 KPI trên PostgreSQL và SQLite. Tính lại được 8 KPI từ bản PBIX, còn tỷ lệ hoàn tất chung cần lịch sử đơn hàng. Đã chuẩn bị [truy vấn DAX](../src/database/powerbi/kiem_tra_kpi.dax) và [hướng dẫn cập nhật trên Desktop](../src/database/powerbi/README.md).
+- 55 ca kiểm thử ETL và dữ liệu mẫu đạt. Cả 6 biểu đồ và 3 bộ lọc của [dashboard Superset](images/demo/superset-bi.png) đã được kiểm tra qua trình duyệt.
 
 ## Đo hiệu năng API gợi ý (15/12/2026)
 
