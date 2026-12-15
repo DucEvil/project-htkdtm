@@ -1,6 +1,17 @@
 # Từ điển dữ liệu Vị Việt
 
-Tài liệu mô tả 18 bảng gồm 15 bảng gốc (`001`), phiếu đánh giá mù (`006`) và hai bảng phục vụ gợi ý tự nấu (`007`). Xem [ERD](ERD.md) và [các view BI](../src/database/bi/README.md). Bảng kỹ thuật `alembic_version` do Alembic quản lý.
+Tài liệu mô tả 19 bảng gồm 15 bảng gốc (`001`), phiếu đánh giá mù (`006`), hai bảng phục vụ gợi ý tự nấu (`007`) và hạn mức trợ lý (`008`). Xem [ERD](ERD.md) và [các view BI](../src/database/bi/README.md). Bảng kỹ thuật `alembic_version` do Alembic quản lý.
+
+## recipe_ai_usage
+
+Bộ đếm [trợ lý Gemini](GOI_Y_TU_NAU.md#trợ-lý-gemini). Khóa ghép gồm tài khoản và loại phân tích. Các cột bắt buộc, không có mặc định. Bảng không chứa ảnh, mô tả, kết quả hoặc khóa API.
+
+| Cột | Kiểu | Ý nghĩa |
+| :--- | :--- | :--- |
+| user_id | INTEGER | PK, FK tới users.id, ON DELETE CASCADE |
+| kind | VARCHAR(5) | PK, ứng dụng ghi `image` hoặc `text` |
+| day | DATE | Ngày ghi lượt gần nhất, UTC+7 |
+| used | INTEGER | Số lượt trong ngày, tính cả lượt đang xử lý. Hoàn lượt nếu dịch vụ báo lỗi |
 
 ## cooking_recipes
 

@@ -22,7 +22,7 @@ from app.main import app
 from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient
 from app.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from app.preferences.models import Preference
-from app.recipes.models import Recipe, RecipeSearchDaily  # noqa: F401
+from app.recipes.models import Recipe, RecipeAIUsage, RecipeSearchDaily  # noqa: F401
 from app.restaurants.models import Restaurant, RestaurantMembership
 from app.reviews.models import Review
 from app.tracking.models import (
@@ -53,6 +53,7 @@ EXPECTED_OLTP_TABLES = frozenset(
         "blind_evaluations",
         "cooking_recipes",
         "recipe_search_daily",
+        "recipe_ai_usage",
         "users",
         "preferences",
         "restaurants",
@@ -70,7 +71,7 @@ EXPECTED_OLTP_TABLES = frozenset(
         "interaction_events",
     }
 )
-EXPECTED_HEAD_REVISION = "007"
+EXPECTED_HEAD_REVISION = "008"
 EXPECTED_REVISION_003_VIEWS = frozenset(
     {
         "fact_order_item",

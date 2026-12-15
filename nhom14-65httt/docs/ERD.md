@@ -8,6 +8,21 @@ Sơ đồ dùng tên bảng thật. `||` là đúng một, `o|` là không hoặ
 
 Các sơ đồ của revision `001` mô tả 15 bảng gốc. Các view BI được mô tả trong [hướng dẫn BI](../src/database/bi/README.md).
 
+## Hạn mức trợ lý ở revision `008`
+
+Mỗi tài khoản có tối đa hai bộ đếm, mỗi loại giữ ngày sử dụng gần nhất. Xóa tài khoản sẽ xóa các bộ đếm tương ứng.
+
+```mermaid
+erDiagram
+    users ||--o{ recipe_ai_usage : "sử dụng"
+    recipe_ai_usage {
+        int user_id PK, FK
+        string kind PK
+        date day
+        int used
+    }
+```
+
 ## Công thức và thống kê tìm món ở revision `007`
 
 Hai bảng độc lập. Mã công thức đến từ ViFoodRec. Bộ đếm chỉ ghi tổng theo ngày, không gắn mã món, tài khoản hoặc địa chỉ.

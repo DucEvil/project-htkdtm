@@ -15,7 +15,7 @@ Mô hình dữ liệu (fact, dimension, grain, quy tắc quy thuộc) được m
 
 ## Yêu cầu trước khi dựng
 
-1. PostgreSQL đang chạy (`make dev-db`). Dùng `make migrate` để cập nhật đến revision `007`, trong đó các view BI dùng quy tắc từ `005`.
+1. PostgreSQL đang chạy (`make dev-db`). Dùng `make migrate` để cập nhật đến revision `008`, trong đó các view BI dùng quy tắc từ `005`.
 2. Có dữ liệu: dữ liệu thử thật, hoặc dữ liệu mẫu từ `make seed-bi`. Lệnh này tạo 14 quán, 30 khách, 300 phiên, 100 đơn và lượt gợi ý, đánh giá; mọi bản ghi đều có `is_simulated = TRUE`. `make seed` chỉ chạy trên SQLite nên không dùng được với PostgreSQL.
 3. `make etl` in ra `ETL PASS`. Với dữ liệu mẫu, dùng `make etl-all` để KPI tính cả dữ liệu mô phỏng. Nếu ETL báo lỗi thì xử lý dữ liệu trước, đừng dựng dashboard trên dữ liệu đang lệch.
 4. Tạo tài khoản PostgreSQL **chỉ đọc** cho Power BI:

@@ -2,7 +2,7 @@
 
 Xem [hướng dẫn Docker và Superset](../../docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset) để mở dashboard trực tiếp trên PostgreSQL. Superset dùng cùng 8 view với Power BI, có database riêng để lưu dashboard và tài khoản quản trị.
 
-Alembic quản lý schema tại `src/backend/alembic/versions/`. Revision `007` có 18 bảng gồm 15 bảng giao dịch gốc, `blind_evaluations`, `cooking_recipes`, `recipe_search_daily` và giữ nguyên 8 view phân tích. Xem [hướng dẫn ETL và định nghĩa KPI](bi/README.md) cùng [hướng dẫn Power BI](powerbi/README.md).
+Alembic quản lý schema tại `src/backend/alembic/versions/`. Revision `008` có 19 bảng gồm 15 bảng giao dịch gốc, `blind_evaluations`, `cooking_recipes`, `recipe_search_daily` và `recipe_ai_usage`. Nhóm giữ nguyên 8 view phân tích. Xem [hướng dẫn ETL và định nghĩa KPI](bi/README.md) cùng [hướng dẫn Power BI](powerbi/README.md).
 
 ## Dữ liệu giao dịch hiện có
 
@@ -40,7 +40,7 @@ Các chiều dùng chung: ngày, người dùng đã ẩn danh, quán và món; 
 ## Tài liệu và vận hành
 
 - ERD/từ điển dữ liệu F.7 đã có theo revision `001`; cần cập nhật cùng mỗi revision mở rộng.
-- Xem [hướng dẫn cài đặt](../../docs/HUONG_DAN_CAI_DAT.md) để nâng schema lên `007`.
+- Xem [hướng dẫn cài đặt](../../docs/HUONG_DAN_CAI_DAT.md) để nâng schema lên `008`.
 - Seed có phân biệt dữ liệu mô phỏng và dữ liệu thật.
 - Xem [hướng dẫn nạp dữ liệu](seed/README.md).
 - Chạy `python -m app.etl.run_etl` trong `src/backend` để đối soát và xem 9 KPI.

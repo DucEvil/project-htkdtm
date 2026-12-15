@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.auth.dependencies import require_role
 from app.database import get_db
-from app.exceptions import AppError
+from app.images import FORMATS, MAX_BYTES, read_image
 from app.menu.schemas import MenuItemDetail, MenuItemPage
 from app.restaurants.schemas import RestaurantDetail
 from app.restaurants.service import detail_data
@@ -36,8 +36,8 @@ def image_config(db: Database, user: Vendor):
     service.get_profile(db, user)
     return {
         "configured": image_upload.configured(),
-        "max_bytes": image_upload.MAX_BYTES,
-        "content_types": list(image_upload.FORMATS),
+        "max_bytes": MAX_BYTES,
+        "content_types": list(FORMATS),
     }
 
 
@@ -45,16 +45,9 @@ def image_config(db: Database, user: Vendor):
 async def upload_menu_image(request: Request, db: Database, user: Vendor, response: Response):
     restaurant = service.get_profile(db, user)
     image_upload.check_configuration()
-    content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-    if content_type not in image_upload.FORMATS:
-        raise AppError("IMAGE_TYPE_INVALID", "Chỉ nhận ảnh JPEG, PNG hoặc WebP.", 415)
-    content = bytearray()
-    async for chunk in request.stream():
-        if len(content) + len(chunk) > image_upload.MAX_BYTES:
-            raise AppError("IMAGE_SIZE_INVALID", "Dung lượng ảnh tối đa là 5 MB.", 413)
-        content.extend(chunk)
+    content, content_type = await read_image(request)
     result = await run_in_threadpool(
-        image_upload.upload_image, bytes(content), content_type, restaurant.id
+        image_upload.upload_image, content, content_type, restaurant.id
     )
     response.headers["Cache-Control"] = "no-store"
     return result

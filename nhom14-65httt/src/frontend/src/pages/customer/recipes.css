@@ -125,7 +125,7 @@
   min-height: 52px;
 }
 .cook-input button,
-.cook-dialog button {
+.cook-dialog header button {
   display: grid;
   place-items: center;
   min-width: 48px;
@@ -138,7 +138,7 @@
   right: 2px;
 }
 .cook-input button:hover:not(:disabled),
-.cook-dialog button:hover {
+.cook-dialog header button:hover {
   background: var(--vv-soft);
 }
 .cook-controls select {
@@ -350,7 +350,7 @@
 .cook-dialog .cook-meta {
   margin: 5px 0 0;
 }
-.cook-dialog button {
+.cook-dialog header button {
   background: var(--vv-page);
 }
 .cook-body {
