@@ -199,6 +199,28 @@ Việc tạo dòng RecommendationImpression khi trả danh sách chưa chứng m
 
 `occurred_at` là thời điểm phát sinh do client gửi kèm múi giờ; `received_at` do máy chủ/ORM cấp mặc định. Thời điểm gán qua ORM được chuẩn hóa UTC. Service F.10.8 kiểm tra cửa sổ tiếp nhận, thứ tự hiển thị trước click/feedback, người gửi và xử lý HTTP khi gửi lại. Model chỉ bảo vệ cấu trúc dữ liệu; chưa kiểm tra cặp bắt đầu/kết thúc phiên hoặc quy thuộc đơn hàng.
 
+## Kiểm thử hiệu năng API gợi ý
+
+Chế độ `--api` chạy 10 yêu cầu làm nóng và 100 yêu cầu đo qua HTTP với 10 khách đồng thời. Xem [báo cáo và 100 số đo gốc](../../docs/BAO_CAO_HIEU_NANG_AI.md).
+
+Chuẩn bị môi trường Python có cả `requirements.txt` và `requirements-dev.txt`. Khởi động PostgreSQL 16 cục bộ theo [hướng dẫn kiểm thử tích hợp](#postgresql-integration-tests). Nếu dùng Docker, chạy `docker compose up -d --wait db` tại thư mục nhóm. Công cụ đọc các biến `POSTGRES_*` trong môi trường hoặc `.env` và cần quyền tạo cơ sở dữ liệu tạm. Có thể giữ nguyên `DATABASE_URL` của ứng dụng đang dùng SQLite.
+
+Trong PowerShell tại `src/backend`, chạy các lệnh sau.
+
+```powershell
+$previous = $env:RUN_POSTGRES_TESTS
+try {
+    $env:RUN_POSTGRES_TESTS = '1'
+    .\.venv\Scripts\python.exe -m scripts.benchmark_recommendation --api
+} finally {
+    $env:RUN_POSTGRES_TESTS = $previous
+}
+```
+
+Với Git Bash đã kích hoạt môi trường Python, có thể chạy `make benchmark-api` tại thư mục nhóm. Công cụ tự tạo cơ sở dữ liệu `viviet_test_*`, chạy migration, nạp dữ liệu mô phỏng và mở một tiến trình Uvicorn trên cổng cục bộ trống. Sau khi đo, công cụ dừng tiến trình và dọn cơ sở dữ liệu tạm. Dịch vụ PostgreSQL do người dùng khởi động vẫn chạy.
+
+Kết quả JSON có `latency_ms`, `samples_ms` (mỗi hàng là một đợt, mỗi cột là một khách), `errors` và `matched_impressions`. Mã thoát bằng 0 khi p95 dưới 2 giây và kiểm tra toàn vẹn đạt. Thiếu phản hồi, mã yêu cầu trùng hoặc sai dữ liệu đã ghi đều khiến phép thử thất bại.
+
 ## Đánh giá mù gợi ý
 
 Từ `src/backend`, chạy `python -m alembic upgrade head`. Mở ứng dụng với tài khoản khách hàng, khai báo khẩu vị rồi vào **Tài khoản → Đánh giá gợi ý** (`/evaluation`). Chọn vị trí và bán kính, bấm **Bắt đầu đánh giá**. Chọn **Phù hợp** hoặc **Không phù hợp** cho từng món rồi gửi. Nếu có nguyên liệu cần tránh, hệ thống tiếp tục loại các món chưa xác minh đủ nguyên liệu.
@@ -209,7 +231,7 @@ Mặc định, giữ dòng `EVALUATION_CUTOFF` trong `.env` ở dạng chú thí
 | --- | --- |
 | `python -m scripts.benchmark_recommendation --preview` | Tất cả phiếu chạy thử của phiên bản hiện tại, kể cả tài khoản mô phỏng |
 | `python -m scripts.benchmark_recommendation --blind` | Phiếu chính thức có cùng mốc khóa lịch sử và phiên bản thuật toán |
-| `python -m scripts.benchmark_recommendation` | Đo offline với nhãn theo quy tắc từ dữ liệu mẫu, gồm p50 và p95 xử lý trong bộ nhớ. Cần đo tải API riêng để đánh giá hiệu năng thực tế |
+| `python -m scripts.benchmark_recommendation` | Đo offline với nhãn theo quy tắc từ dữ liệu mẫu, gồm p50 và p95 xử lý trong bộ nhớ. Xem [phép đo qua HTTP](#kiểm-thử-hiệu-năng-api-gợi-ý) để đánh giá độ trễ API. |
 
 ### Tổ chức một đợt chính thức
 

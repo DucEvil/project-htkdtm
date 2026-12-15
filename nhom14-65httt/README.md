@@ -8,6 +8,8 @@ Website đặt món trực tuyến tích hợp trí tuệ nhân tạo gợi ý �
 
 Vị Việt đã chạy trên Docker với PostgreSQL 16 và Apache Superset. Nhóm đã kiểm tra luồng từ tạo quán, duyệt quán, đăng món và đặt đơn COD đến hoàn tất giao hàng, chấm sao và đối soát doanh thu. Bài thử dùng dữ liệu mô phỏng riêng. Nhóm còn cần thu thập đánh giá mù từ người dùng thực tế.
 
+Trong [bài đo API gợi ý](docs/BAO_CAO_HIEU_NANG_AI.md) trên máy phát triển với 10 khách đồng thời, 100/100 yêu cầu trả về đủ 5 món. Thời gian phản hồi p95 đạt **972,22 ms**, dưới mục tiêu 2 giây.
+
 **[Chạy dự án](#lấy-tài-liệu-và-chạy-dự-án)** · **[Demo ba vai trò](docs/HUONG_DAN_DEMO.md)** · **[Sơ đồ kiến trúc](docs/KIEN_TRUC.md)** · **[Kết quả kiểm thử](docs/TIEN_DO_TRIEN_KHAI.md)**
 
 | Vai trò | Luồng sử dụng |

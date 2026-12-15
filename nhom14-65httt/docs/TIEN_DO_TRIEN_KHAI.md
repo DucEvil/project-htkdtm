@@ -1,5 +1,11 @@
 # Tiến độ triển khai theo từng phần
 
+## Đo hiệu năng API gợi ý (15/12/2026)
+
+- Sau 10 yêu cầu làm nóng, 10 khách mô phỏng gửi 100 yêu cầu đến `POST /api/v1/recommendations/`. Trung bình 832,42 ms, p95 đạt 972,22 ms và cả 100 yêu cầu thành công. Đã đối chiếu đủ 500 vị trí gợi ý trong PostgreSQL 16.15.
+- Xem [báo cáo, cấu hình và số đo gốc](BAO_CAO_HIEU_NANG_AI.md) và [cách chạy lại](../src/backend/README.md#kiểm-thử-hiệu-năng-api-gợi-ý). Cần thu thập riêng 150 tình huống đánh giá mù để đo chất lượng gợi ý.
+- Đã chạy thành công 300 ca kiểm thử liên quan đến gợi ý, đánh giá mù, công cụ đo và điều kiện an toàn PostgreSQL, gồm 11 ca mới. Ruff kiểm tra thành công 154 tệp Python.
+
 ## Chuẩn hóa mã nguồn và kiểm thử backend (15/12/2026)
 
 - Đã xử lý 18 lỗi Ruff và định dạng lại 7 tệp. Ruff 0.17.6 kiểm tra thành công cả 152 tệp Python với cấu hình hiện có. Đã bỏ import thừa và hàm khởi động rỗng để FastAPI dùng cơ chế mặc định. Các chuỗi SQL và ràng buộc dữ liệu giữ nguyên.
