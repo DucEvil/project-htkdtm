@@ -1,5 +1,11 @@
 # Tiến độ triển khai theo từng phần
 
+## Đối soát PostgreSQL, Power BI và Superset (15/12/2026)
+
+- [Báo cáo đối soát](DOI_SOAT_BI.md) ghi riêng dữ liệu nhóm và bộ mẫu. Cả 6 cặp số liệu khớp. Dữ liệu nhóm còn hai cảnh báo về thực đơn và nguyên liệu.
+- Bổ sung mốc `--end-at` để tái lập bộ mẫu Power BI. Đã kiểm tra 9 KPI trên PostgreSQL và SQLite. Tính lại được 8 KPI từ bản PBIX, còn tỷ lệ hoàn tất chung cần lịch sử đơn hàng. Đã chuẩn bị [truy vấn DAX](../src/database/powerbi/kiem_tra_kpi.dax) và [hướng dẫn cập nhật trên Desktop](../src/database/powerbi/README.md).
+- 55 ca kiểm thử ETL và dữ liệu mẫu đạt. Cả 6 biểu đồ và 3 bộ lọc của [dashboard Superset](images/demo/superset-bi.png) đã được kiểm tra qua trình duyệt.
+
 ## Đo hiệu năng API gợi ý (15/12/2026)
 
 - Sau 10 yêu cầu làm nóng, 10 khách mô phỏng gửi 100 yêu cầu đến `POST /api/v1/recommendations/`. Trung bình 832,42 ms, p95 đạt 972,22 ms và cả 100 yêu cầu thành công. Đã đối chiếu đủ 500 vị trí gợi ý trong PostgreSQL 16.15.

@@ -1,0 +1,199 @@
+// Dùng trong DAX Query View sau khi làm mới các view BI và tạo bảng
+// 'Chế độ dữ liệu' theo dax_measures.md. Khi chạy, so sánh cả hai bảng kết quả với ETL.
+DEFINE
+    // Chế độ dữ liệu
+    MEASURE '_Measures'[Include Simulated] =
+        SELECTEDVALUE('Chế độ dữ liệu'[Dữ liệu], "Chỉ dữ liệu thật") = "Gồm dữ liệu mô phỏng"
+
+    // Đơn hàng và doanh thu
+    MEASURE '_Measures'[Completed Revenue] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                COALESCE(SUM(fact_order_item[line_total]), 0),
+                fact_order_item[is_completed] = 1,
+                fact_order_item[is_simulated] = FALSE() || IncludeSim
+            )
+
+    MEASURE '_Measures'[Completed Orders] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                DISTINCTCOUNT(fact_order_item[order_id]),
+                fact_order_item[is_completed] = 1,
+                fact_order_item[is_simulated] = FALSE() || IncludeSim
+            )
+
+    MEASURE '_Measures'[Valid Orders] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                DISTINCTCOUNT(fact_order_item[order_id]),
+                fact_order_item[is_valid_order] = 1,
+                fact_order_item[is_simulated] = FALSE() || IncludeSim
+            )
+
+    MEASURE '_Measures'[Orders] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                DISTINCTCOUNT(fact_order_item[order_id]),
+                fact_order_item[is_simulated] = FALSE() || IncludeSim
+            )
+
+    MEASURE '_Measures'[Average Order Value] =
+        DIVIDE([Completed Revenue], [Completed Orders])
+
+    MEASURE '_Measures'[Closed Orders] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                DISTINCTCOUNT(fact_order_item[order_id]),
+                fact_order_item[status] IN { "completed", "cancelled", "rejected" },
+                fact_order_item[is_simulated] = FALSE() || IncludeSim
+            )
+
+    MEASURE '_Measures'[Completion Rate] =
+        DIVIDE(COALESCE([Completed Orders], 0), [Closed Orders])
+
+    MEASURE '_Measures'[Overall Completion Rate] =
+        CALCULATE(
+            DIVIDE(COALESCE([Completed Orders], 0), [Orders]),
+            fact_order_item[is_completion_eligible] = 1
+        )
+
+    MEASURE '_Measures'[Units Sold] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                SUM(fact_order_item[quantity]),
+                fact_order_item[is_valid_order] = 1,
+                fact_order_item[is_simulated] = FALSE() || IncludeSim
+            )
+
+    // Hiệu quả gợi ý
+    MEASURE '_Measures'[Displayed Impressions] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                COUNTROWS(fact_rec_impression),
+                NOT ISBLANK(fact_rec_impression[displayed_at]),
+                fact_rec_impression[is_simulated] = FALSE() || IncludeSim
+            )
+
+    MEASURE '_Measures'[Clicked Impressions] =
+        CALCULATE([Displayed Impressions], fact_rec_impression[was_clicked] = 1)
+
+    MEASURE '_Measures'[Carted Impressions] =
+        CALCULATE([Displayed Impressions], fact_rec_impression[was_added_to_cart] = 1)
+
+    MEASURE '_Measures'[Recommendation CTR] =
+        DIVIDE(COALESCE([Clicked Impressions], 0), [Displayed Impressions])
+
+    MEASURE '_Measures'[Add To Cart Rate] =
+        DIVIDE(COALESCE([Carted Impressions], 0), [Displayed Impressions])
+
+    MEASURE '_Measures'[Sessions With Rec] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                COUNTROWS(fact_session),
+                fact_session[has_rec_impression] = 1,
+                fact_session[is_observation_complete] = 1,
+                fact_session[is_simulated] = 0 || IncludeSim
+            )
+
+    MEASURE '_Measures'[Rec Session Conversion] =
+        DIVIDE(
+            COALESCE(CALCULATE([Sessions With Rec], fact_session[has_attributed_order] = 1), 0),
+            [Sessions With Rec]
+        )
+
+    MEASURE '_Measures'[Attributed Revenue] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                [Completed Revenue],
+                fact_order_item[is_rec_attributed] = 1,
+                fact_order_item[is_attribution_simulated] = 0 || IncludeSim
+            )
+
+    MEASURE '_Measures'[Attributed Revenue Share] =
+        DIVIDE(COALESCE([Attributed Revenue], 0), [Completed Revenue])
+
+    // Đánh giá
+    MEASURE '_Measures'[Average Rating] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                AVERAGE(fact_review[rating]),
+                fact_review[is_simulated] = FALSE() || IncludeSim
+            )
+
+    MEASURE '_Measures'[Review Count] =
+        VAR IncludeSim = [Include Simulated]
+        RETURN
+            CALCULATE(
+                COUNTROWS(fact_review),
+                fact_review[is_simulated] = FALSE() || IncludeSim
+            )
+
+    // So sánh theo thời gian
+    MEASURE '_Measures'[Revenue Previous Period] =
+        VAR PeriodDays = COUNTROWS(dim_date)
+        RETURN CALCULATE([Completed Revenue], DATEADD(dim_date[full_date], -PeriodDays, DAY))
+
+    MEASURE '_Measures'[Revenue Growth] =
+        DIVIDE([Completed Revenue] - [Revenue Previous Period], [Revenue Previous Period])
+
+    // Đối soát toàn bộ dữ liệu, kể cả mô phỏng
+    MEASURE '_Measures'[Rows Order Item] =
+        COALESCE(COUNTROWS(fact_order_item), 0)
+
+    MEASURE '_Measures'[Rows Displayed Impression] =
+        COALESCE(
+            CALCULATE(COUNTROWS(fact_rec_impression), NOT ISBLANK(fact_rec_impression[displayed_at])),
+            0
+        )
+
+    MEASURE '_Measures'[Rows Session] =
+        COALESCE(COUNTROWS(fact_session), 0)
+
+    MEASURE '_Measures'[Rows Review] =
+        COALESCE(COUNTROWS(fact_review), 0)
+
+    MEASURE '_Measures'[All Completed Revenue] =
+        COALESCE(CALCULATE(SUM(fact_order_item[line_total]), fact_order_item[is_completed] = 1), 0)
+
+    MEASURE '_Measures'[All Valid Orders] =
+        COALESCE(
+            CALCULATE(DISTINCTCOUNT(fact_order_item[order_id]), fact_order_item[is_valid_order] = 1),
+            0
+        )
+
+// Mỗi dòng tương ứng với một lần chạy ETL. Tỷ lệ ở dạng số từ 0 đến 1.
+EVALUATE
+    SUMMARIZECOLUMNS(
+        'Chế độ dữ liệu'[Dữ liệu],
+        "rec_ctr", [Recommendation CTR],
+        "rec_add_to_cart_rate", [Add To Cart Rate],
+        "rec_session_conversion", [Rec Session Conversion],
+        "attributed_revenue_share", [Attributed Revenue Share],
+        "completion_rate", [Completion Rate],
+        "overall_completion_rate", [Overall Completion Rate],
+        "completed_revenue", [Completed Revenue],
+        "average_order_value", [Average Order Value],
+        "average_rating", [Average Rating]
+    )
+ORDER BY 'Chế độ dữ liệu'[Dữ liệu]
+
+// Các cặp đối soát dùng toàn bộ dữ liệu, độc lập với chế độ hiển thị KPI.
+EVALUATE
+    ROW(
+        "order_items", [Rows Order Item],
+        "displayed_impressions", [Rows Displayed Impression],
+        "sessions", [Rows Session],
+        "reviews", [Rows Review],
+        "completed_revenue", [All Completed Revenue],
+        "valid_orders", [All Valid Orders]
+    )

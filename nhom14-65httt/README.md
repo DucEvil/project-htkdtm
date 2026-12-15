@@ -51,7 +51,7 @@ Danh mục ViFoodRec gồm 100 công thức được chọn từ 4.000 dòng g�
 | API nghiệp vụ và dịch vụ gợi ý | FastAPI/Python | Có auth, hồ sơ/duyệt quán, thực đơn vendor, catalog admin, tìm món/quán theo chữ và khoảng cách, đơn COD, khẩu vị, tracking và API gợi ý, ETL đối soát và 9 KPI |
 | Cơ sở dữ liệu | PostgreSQL và SQLite | Alembic `006` gồm 16 bảng và 8 view BI. Đã thử bản `006` trên PostgreSQL 16 và SQLite |
 | Xử lý đặc trưng và gợi ý | Python, NumPy | Có xếp hạng, giải thích và [đánh giá mù theo Precision@5](src/backend/README.md#đánh-giá-mù-gợi-ý) tại `/evaluation` |
-| Báo cáo phân tích | Power BI, Apache Superset | [Dashboard Superset](docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset) đọc 8 view PostgreSQL. Có [báo cáo mẫu và hướng dẫn cập nhật DAX](src/database/powerbi/README.md) cho revision `005` |
+| Báo cáo phân tích | Power BI, Apache Superset | [Dashboard Superset](docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset) đọc 8 view PostgreSQL. Xem [đối soát 9 KPI](docs/DOI_SOAT_BI.md) và [cách cập nhật báo cáo mẫu](src/database/powerbi/README.md) |
 
 Yêu cầu Python >=3.11; Node.js 20.19+, 22.12+ hoặc 24+ theo `engines` frontend. Frontend có `package-lock.json`; phụ thuộc backend nằm trong `src/backend/requirements*.txt`.
 

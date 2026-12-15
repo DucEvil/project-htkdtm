@@ -16,22 +16,80 @@ from app.users.models import User
 from scripts import seed_bi_sample, seed_hanoi
 
 END = datetime(2026, 12, 5, 10, tzinfo=UTC)
+REPORT_END = "2026-12-05T13:42:52+07:00"
 
 
 @pytest.fixture
-def sample_db(restaurant_api, monkeypatch):
+def sample_db(restaurant_api, monkeypatch, request):
     # PBKDF2 thật rất chậm; nội dung mật khẩu không ảnh hưởng dữ liệu BI.
     monkeypatch.setattr(seed_bi_sample, "hash_password", lambda value: f"test:{value}")
     monkeypatch.setattr(seed_hanoi, "hash_password", lambda value: f"test:{value}")
     _, engine = restaurant_api
+    args = seed_bi_sample._parse_args(END, getattr(request, "param", ["--seed", "7"]))
     with Session(engine) as db:
-        created, accounts = seed_bi_sample.generate(db, 7, END)
+        created, accounts = seed_bi_sample.generate(db, args.seed, args.end_at)
         db.commit()
     return engine, created, accounts
 
 
 def _count(db, model, *where):
     return db.scalar(select(func.count()).select_from(model).where(*where))
+
+
+def test_sample_cutoff_is_utc_and_preserves_date_mode():
+    parse = seed_bi_sample._parse_args
+    assert parse(END, []).end_at == END
+    assert parse(END, ["--end-date", "2026-12-05"]).end_at == END
+    assert parse(END, ["--end-date", "2026-12-04"]).end_at == datetime(2026, 12, 4, 16, tzinfo=UTC)
+    assert parse(END, ["--end-at", REPORT_END]).end_at == datetime(
+        2026, 12, 5, 6, 42, 52, tzinfo=UTC
+    )
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--end-at", "2026-12-05T13:42:52"],
+        ["--end-at", "2026-12-05T10:00:01Z"],
+        ["--end-at", REPORT_END, "--end-date", "2026-12-05"],
+    ],
+)
+def test_invalid_cutoff_is_rejected_before_seed(argv):
+    with pytest.raises(SystemExit) as exc:
+        seed_bi_sample._parse_args(END, argv)
+    assert exc.value.code == 2
+
+
+@pytest.mark.parametrize("sample_db", [["--seed", "2026", "--end-at", REPORT_END]], indirect=True)
+def test_powerbi_snapshot_kpis(sample_db):
+    """Đối chiếu với dữ liệu trong PBIX ngày 05/12 và lịch sử trạng thái đơn."""
+    engine, _, _ = sample_db
+    expected = {
+        "rec_ctr": 276 / 1128,
+        "rec_add_to_cart_rate": 162 / 1128,
+        "rec_session_conversion": 53 / 257,
+        "attributed_revenue_share": 4_621_000 / 10_603_000,
+        "completion_rate": 84 / (84 + 6 + 5),
+        "overall_completion_rate": 84 / (100 - 5),
+        "completed_revenue": 10_603_000,
+        "average_order_value": 10_603_000 / 84,
+        "average_rating": 255 / 64,
+    }
+    with Session(engine) as db:
+        result = reconcile(db)
+        assert result.passed
+        assert {c.name: c.fact for c in result.checks} == {
+            "order_items": 139,
+            "displayed_impressions": 1128,
+            "sessions": 300,
+            "reviews": 64,
+            "completed_revenue": 10_603_000,
+            "valid_orders": 89,
+        }
+        real = {k.name: k.value for k in compute_kpis(db)}
+        all_data = {k.name: k.value for k in compute_kpis(db, include_simulated=True)}
+    assert real == {key: 0 if key == "completed_revenue" else None for key in expected}
+    assert all_data == pytest.approx(expected)
 
 
 def test_generates_planned_volume_all_simulated(sample_db):

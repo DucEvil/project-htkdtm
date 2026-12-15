@@ -29,7 +29,8 @@ Các ô trên để nhóm xác nhận sau khi duyệt bản Word; không phải 
 - [x] Đã chạy Alembic đến `006`, kiểm tra 16 bảng nghiệp vụ, 8 view BI và dữ liệu thử. Có [mô tả nguồn dữ liệu](NGUON_DU_LIEU.md).
 - [x] Có mô hình gợi ý, phương án đối chứng và [quy trình đánh giá mù](../src/backend/README.md#đánh-giá-mù-gợi-ý).
 - [ ] Thu thập đủ 150 tình huống đánh giá mù từ người dùng thực tế và báo cáo kết quả so sánh.
-- [x] Có [ghi sự kiện](EVENT_CATALOG.md), dashboard Superset và [kết quả đối soát trên PostgreSQL](TIEN_DO_TRIEN_KHAI.md).
+- [x] Có [ghi sự kiện](EVENT_CATALOG.md), dashboard Superset và [kết quả đối soát trên PostgreSQL](DOI_SOAT_BI.md).
+- [ ] [Cập nhật báo cáo Power BI](../src/database/powerbi/README.md) và xác nhận 9 thẻ KPI trên Desktop ở cả hai chế độ dữ liệu.
 - [x] Có [kiến trúc](KIEN_TRUC.md), [kết quả và giới hạn kiểm thử](TIEN_DO_TRIEN_KHAI.md), hướng dẫn cài đặt và [demo ba vai trò](HUONG_DAN_DEMO.md).
 
 ## 4. Kiểm tra thay đổi trước commit và PR

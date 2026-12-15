@@ -11,7 +11,7 @@ Chạy được trên PostgreSQL và SQLite::
     python -m scripts.seed_bi_sample            # nạp lần đầu
     python -m scripts.seed_bi_sample --reset    # xóa bộ mẫu cũ rồi sinh lại
 
-Kết quả xác định theo ``--seed`` (mặc định 2026) và ngày kết thúc ``--end-date``.
+Để tái lập báo cáo, dùng cùng danh mục, ``--seed`` và ``--end-at`` có múi giờ.
 Mật khẩu ngẫu nhiên của tài khoản được ghi vào ``.runtime/local/``, không vào Git.
 """
 
@@ -548,25 +548,42 @@ def generate(db: Session, seed: int, end: datetime) -> tuple[dict, list[dict]]:
     return dict(restaurants_seed=restaurants, **generator.counts), accounts
 
 
-def main() -> None:
+def _parse_args(now: datetime, argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--reset", action="store_true", help="Xóa bộ mẫu BI cũ trước khi sinh.")
     parser.add_argument("--seed", type=int, default=2026, help="Hạt giống ngẫu nhiên.")
-    parser.add_argument(
+    cutoff = parser.add_mutually_exclusive_group()
+    cutoff.add_argument(
         "--end-date",
         type=date.fromisoformat,
-        default=None,
-        help="Ngày cuối (YYYY-MM-DD, giờ Việt Nam); mặc định là hôm nay.",
+        help="Ngày cuối (YYYY-MM-DD) lúc 23 giờ Việt Nam, tối đa đến hiện tại.",
     )
-    args = parser.parse_args()
+    cutoff.add_argument(
+        "--end-at",
+        type=datetime.fromisoformat,
+        help="Mốc kết thúc có múi giờ, ví dụ 2026-12-05T13:42:52+07:00.",
+    )
+    args = parser.parse_args(argv)
+    if args.end_at is not None:
+        if args.end_at.tzinfo is None:
+            parser.error("--end-at cần có múi giờ, ví dụ +07:00 hoặc Z.")
+        args.end_at = args.end_at.astimezone(UTC)
+        if args.end_at > now:
+            parser.error("--end-at không được ở tương lai.")
+    elif args.end_date is not None:
+        args.end_at = min(now, datetime.combine(args.end_date, time(23, 0), VN).astimezone(UTC))
+    else:
+        args.end_at = now
+    return args
+
+
+def main() -> None:
     now = datetime.now(UTC).replace(microsecond=0)
-    end = now
-    if args.end_date is not None:
-        end = min(now, datetime.combine(args.end_date, time(23, 0), VN).astimezone(UTC))
+    args = _parse_args(now)
 
     with SessionLocal.begin() as db:
         removed = reset_sample(db) if args.reset else {}
-        created, accounts = generate(db, args.seed, end)
+        created, accounts = generate(db, args.seed, args.end_at)
 
     folder = ROOT / ".runtime/local"
     folder.mkdir(parents=True, exist_ok=True)
@@ -575,6 +592,8 @@ def main() -> None:
         json.dumps(
             dict(
                 data_kind="simulated_bi_sample",
+                seed=args.seed,
+                end_at=args.end_at.isoformat(),
                 warning="Dữ liệu mô phỏng (is_simulated = TRUE), không phải giao dịch thật.",
                 removed=removed,
                 created=created,
