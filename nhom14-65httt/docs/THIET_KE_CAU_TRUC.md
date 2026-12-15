@@ -23,7 +23,7 @@
 ```
 
 **Lý do chọn monolith chia module:**
-- Nhóm 5 người, 8 tuần – không đủ nhân lực vận hành nhiều service.
+- Với 4 thành viên và 8 tuần thực hiện, nhóm chọn triển khai chung các module để giảm công việc vận hành.
 - AI (scikit-learn) và ETL (Python scripts) nằm trong cùng codebase backend, chia thành `app/ai/` và `app/etl/`. Chúng dùng chung kết nối DB và models.
 - Power BI kết nối trực tiếp tới PostgreSQL qua views/materialized views đã chuẩn bị sẵn trong migration; không cần data warehouse riêng.
 - Migration là **nguồn schema duy nhất** – quản lý bởi Alembic trong `src/backend/`. Thư mục `src/database/` chứa tài liệu thiết kế (ERD, từ điển dữ liệu), seed data, truy vấn BI, và tài liệu Power BI – không chứa migration hay schema cạnh tranh.
@@ -407,8 +407,8 @@ nhom14-65httt/                                    ✅
 | `KE_HOACH_THUC_HIEN.md` | Lộ trình 8 tuần, milestone, tiêu chí | — | Đinh Văn Mạnh |
 | `CHECKLIST_NOP_BAI.md` | Danh sách kiểm tra trước PR nộp bài | — | Đinh Văn Mạnh |
 | `KIEN_TRUC.md` | Sơ đồ kiến trúc, luồng dữ liệu, quyết định thiết kế | — | Đinh Văn Mạnh |
-| `ERD.md` | Sơ đồ quan hệ thực thể (Mermaid hoặc hình) | Models backend | Phạm Trọng Sang |
-| `TU_DIEN_DU_LIEU.md` | Mô tả từng bảng, cột, kiểu, ràng buộc, quan hệ | ERD | Phạm Trọng Sang |
+| `ERD.md` | Sơ đồ quan hệ thực thể (Mermaid hoặc hình) | Models backend | Đinh Văn Mạnh |
+| `TU_DIEN_DU_LIEU.md` | Mô tả từng bảng, cột, kiểu, ràng buộc, quan hệ | ERD | Đinh Văn Mạnh |
 | `API_CONTRACT.md` | Danh sách endpoint, method, request/response schema, mã lỗi | Schemas backend | Phạm Hồng Thái |
 | `EVENT_CATALOG.md` | Danh sách event_type, payload, quy tắc ghi, session/request ID | Tracking module | Đỗ Đình Đức |
 | `HUONG_DAN_CAI_DAT.md` | Bước cài đặt đã kiểm chứng: clone, env, docker, migrate, seed, chạy | docker-compose | Đinh Văn Mạnh |
@@ -449,9 +449,9 @@ Mỗi module có cấu trúc: `models.py` (SQLAlchemy), `schemas.py` (Pydantic),
 | `orders/state_machine.py` | Quy tắc chuyển trạng thái hợp lệ, kiểm tra quyền theo vai trò | Enum OrderStatus | Đinh Văn Mạnh |
 | `reviews/` | Đánh giá món sau đơn hoàn tất, phân biệt với feedback gợi ý | Review | Phạm Hồng Thái |
 | `search/` | Tìm món/quán theo text, lọc khoảng cách (Haversine), phạm vi phục vụ | Restaurant, MenuItem | Phạm Hồng Thái |
-| `tracking/` | Ghi sự kiện: impression, click, add_to_cart, feedback, session; chống trùng event_id | RecommendationRequest, RecommendationImpression, InteractionEvent | Đỗ Đình Đức |
+| `tracking/` | Ghi sự kiện: impression, click, add_to_cart, feedback, session; chống trùng event_id | RecommendationRequest, RecommendationImpression, InteractionEvent | Phạm Hồng Thái |
 | `vendor/` | Endpoint riêng chủ quán: quản lý thực đơn, nhận/từ chối đơn, thống kê quán mình | — (dùng models từ restaurants, menu, orders) | Phạm Hồng Thái |
-| `admin/` | Duyệt quán, quản lý tài khoản, danh mục món chuẩn, nhãn, chất lượng dữ liệu | — (dùng models từ các module khác) | Phạm Trọng Sang |
+| `admin/` | Duyệt quán, quản lý tài khoản, danh mục món chuẩn, nhãn, chất lượng dữ liệu | — (dùng models từ các module khác) | Phạm Hồng Thái |
 
 ### C.6 Backend – AI (`src/backend/app/ai/`)
 
@@ -472,10 +472,10 @@ Mỗi module có cấu trúc: `models.py` (SQLAlchemy), `schemas.py` (Pydantic),
 
 | Đường dẫn | Trách nhiệm | Phụ thuộc chính | Người phụ trách |
 |:---|:---|:---|:---|
-| `run_etl.py` | Entry point CLI: `python -m app.etl.run_etl`; chạy lặp an toàn (idempotent) | fact_builders, attribution | Phạm Trọng Sang |
-| `attribution.py` | Quy thuộc click→order: cùng MenuItem, ≤30 phút, cùng session; loại đơn hủy/từ chối; đợi cửa sổ quan sát | InteractionEvent, Order | Phạm Trọng Sang |
-| `fact_builders.py` | Xây dựng/cập nhật Fact_OrderItem, Fact_RecImpression, Fact_Session và dimensions | Tracking models, Order | Phạm Trọng Sang |
-| `validation.py` | Đối soát: so khớp số đơn, số sự kiện giữa OLTP và bảng fact; báo lỗi chênh lệch | Fact tables, OLTP tables | Phạm Trọng Sang |
+| `run_etl.py` | Entry point CLI: `python -m app.etl.run_etl`; chạy lặp an toàn (idempotent) | fact_builders, attribution | Phạm Hồng Thái |
+| `attribution.py` | Quy thuộc click→order: cùng MenuItem, ≤30 phút, cùng session; loại đơn hủy/từ chối; đợi cửa sổ quan sát | InteractionEvent, Order | Phạm Hồng Thái |
+| `fact_builders.py` | Xây dựng/cập nhật Fact_OrderItem, Fact_RecImpression, Fact_Session và dimensions | Tracking models, Order | Phạm Hồng Thái |
+| `validation.py` | Đối soát: so khớp số đơn, số sự kiện giữa OLTP và bảng fact; báo lỗi chênh lệch | Fact tables, OLTP tables | Phạm Hồng Thái |
 
 ### C.8 Backend – Scripts & Tests
 
@@ -488,12 +488,12 @@ Mỗi module có cấu trúc: `models.py` (SQLAlchemy), `schemas.py` (Pydantic),
 | `tests/test_orders.py` | 30 ca giao dịch: tạo đơn, snapshot, gửi lặp, luồng trạng thái | orders module | Đinh Văn Mạnh |
 | `tests/test_order_state_machine.py` | Chuyển trạng thái hợp lệ/không hợp lệ cho từng vai trò | state_machine | Đinh Văn Mạnh |
 | `tests/test_recommendations.py` | Lọc cứng, loại nguyên liệu tránh, danh sách ngắn, thiếu ứng viên | ai module | Nguyễn Mạnh Đức |
-| `tests/test_tracking.py` | Ghi sự kiện, chống trùng event_id, đúng loại | tracking module | Đỗ Đình Đức |
+| `tests/test_tracking.py` | Ghi sự kiện, chống trùng event_id, đúng loại | tracking module | Phạm Hồng Thái |
 | `tests/test_vendor_access.py` | Chủ quán chỉ truy cập quán mình, không xem/sửa quán khác | vendor, auth | Phạm Hồng Thái |
 | `tests/test_search.py` | Tìm kiếm, lọc khoảng cách, phạm vi phục vụ | search module | Phạm Hồng Thái |
 | `tests/test_idempotency.py` | Gửi lặp tạo đơn không sinh đơn trùng | orders module | Đinh Văn Mạnh |
 | `tests/test_constraints.py` | 100 ca ràng buộc: giá thay đổi, món hết, quán đóng, ngoài phạm vi | orders, menu, restaurants | Đinh Văn Mạnh |
-| `tests/test_etl.py` | ETL idempotent, quy thuộc đúng, đối soát khớp | etl module | Phạm Trọng Sang |
+| `tests/test_etl.py` | ETL idempotent, quy thuộc đúng, đối soát khớp | etl module | Phạm Hồng Thái |
 
 ### C.9 Frontend – Lõi (`src/frontend/src/`)
 
@@ -533,8 +533,8 @@ Mỗi module có cấu trúc: `models.py` (SQLAlchemy), `schemas.py` (Pydantic),
 |:---|:---|:---|:---|
 | `auth/` | LoginPage, RegisterPage | Đăng nhập, đăng ký | Đỗ Đình Đức |
 | `customer/` | HomePage, PreferencePage, SearchPage, RestaurantPage, DishDetailPage, CartPage, CheckoutPage, OrderListPage, OrderDetailPage, EvaluationPage | Toàn bộ luồng khách hàng | Đỗ Đình Đức |
-| `vendor/` | DashboardPage, ProfilePage, MenuManagePage, IngredientPage, OrderManagePage, StatsPage | Toàn bộ luồng chủ quán | Phạm Trọng Sang |
-| `admin/` | DashboardPage, RestaurantApprovalPage, DishCatalogPage, UserManagePage, DataQualityPage | Toàn bộ luồng admin | Phạm Trọng Sang |
+| `vendor/` | DashboardPage, ProfilePage, MenuManagePage, IngredientPage, OrderManagePage, StatsPage | Toàn bộ luồng chủ quán | Đỗ Đình Đức |
+| `admin/` | DashboardPage, RestaurantApprovalPage, DishCatalogPage, UserManagePage, DataQualityPage | Toàn bộ luồng admin | Đỗ Đình Đức |
 | — | NotFoundPage | Trang 404 | Đỗ Đình Đức |
 
 ### C.12 Database (`src/database/`)
@@ -545,15 +545,17 @@ Mỗi module có cấu trúc: `models.py` (SQLAlchemy), `schemas.py` (Pydantic),
 | `seed/*.json` | Dữ liệu mẫu: 100 món chuẩn, 20 quán, 200 menu items, 30 users, 100 đơn | ViFoodRec | Nguyễn Mạnh Đức |
 | `vifoodrec/README.md` | Quy trình nhập, loại trùng, bổ sung nhãn | ViFoodRec repo | Nguyễn Mạnh Đức |
 | `vifoodrec/mapping.json` | Ánh xạ ID gốc ViFoodRec → CanonicalDish ID, nhãn bổ sung | — | Nguyễn Mạnh Đức |
-| `bi/views_fact_*.sql` | Định nghĩa views/materialized views cho 3 bảng fact | OLTP schema | Phạm Trọng Sang |
-| `bi/views_dimensions.sql` | Dim_Date, Dim_User (ẩn danh), Dim_Restaurant, Dim_Dish | OLTP schema | Phạm Trọng Sang |
-| `bi/kpi_queries.sql` | Truy vấn CTR, tỷ lệ phiên đặt từ gợi ý, tỷ lệ hoàn tất | Fact views | Phạm Trọng Sang |
-| `bi/reconciliation.sql` | Đối soát: đếm đơn, đếm sự kiện OLTP vs fact | Fact + OLTP | Phạm Trọng Sang |
-| `bi/data_quality_checks.sql` | Kiểm tra null, orphan, trùng, khoảng thời gian bất thường | All tables | Phạm Trọng Sang |
-| `powerbi/README.md` | Hướng dẫn kết nối PostgreSQL, cập nhật data source | — | Phạm Trọng Sang |
-| `powerbi/Vi_Viet_Dashboard.pbix` | File Power BI (nhị phân, tạo bằng công cụ) | BI views | Phạm Trọng Sang |
-| `powerbi/dax_measures.md` | Công thức DAX cho các KPI | — | Phạm Trọng Sang |
-| `powerbi/dashboard_guide.md` | Mô tả từng trang dashboard, ý nghĩa, cách đọc | — | Phạm Trọng Sang |
+| `bi/views_fact_*.sql` | Định nghĩa views/materialized views cho 3 bảng fact | OLTP schema | Đinh Văn Mạnh |
+| `bi/views_dimensions.sql` | Dim_Date, Dim_User (ẩn danh), Dim_Restaurant, Dim_Dish | OLTP schema | Đinh Văn Mạnh |
+| `bi/kpi_queries.sql` | Truy vấn CTR, tỷ lệ phiên đặt từ gợi ý, tỷ lệ hoàn tất | Fact views | Nguyễn Mạnh Đức |
+| `bi/reconciliation.sql` | Đối soát: đếm đơn, đếm sự kiện OLTP vs fact | Fact + OLTP | Phạm Hồng Thái |
+| `bi/data_quality_checks.sql` | Kiểm tra null, orphan, trùng, khoảng thời gian bất thường | All tables | Phạm Hồng Thái |
+| `powerbi/README.md` | Hướng dẫn kết nối PostgreSQL, cập nhật data source | — | Nguyễn Mạnh Đức |
+| `powerbi/Vi_Viet_Dashboard.pbix` | File Power BI (nhị phân, tạo bằng công cụ) | BI views | Nguyễn Mạnh Đức |
+| `powerbi/dax_measures.md` | Công thức DAX cho các KPI | — | Nguyễn Mạnh Đức |
+| `powerbi/dashboard_guide.md` | Mô tả từng trang dashboard, ý nghĩa, cách đọc | — | Nguyễn Mạnh Đức |
+| `superset/Dockerfile`, `superset_config.py`, `bootstrap.py` | Cấu hình và khởi tạo Superset | Docker, PostgreSQL | Đinh Văn Mạnh |
+| `superset/dashboard.py` | Tạo biểu đồ và bảng điều khiển theo các KPI | BI views, Superset | Nguyễn Mạnh Đức |
 
 ---
 
@@ -913,13 +915,11 @@ request_id:  uuid4()               // mỗi lần gọi /recommendations/
 
 ## Tổng kết phân công theo người
 
-| Thành viên | Module chính | Số file ước tính |
-|:---|:---|:---|
-| **Đinh Văn Mạnh** | Backend lõi, auth, orders, state_machine, DevOps, docs tổng hợp | ~35 |
-| **Đỗ Đình Đức** | Frontend toàn bộ (customer pages, components, hooks, tracking client) | ~55 |
-| **Phạm Hồng Thái** | Backend restaurants, menu, search, reviews, vendor endpoints, API docs | ~25 |
-| **Nguyễn Mạnh Đức** | AI module, ViFoodRec xử lý, seed data, preferences, benchmark | ~25 |
-| **Phạm Trọng Sang** | Frontend vendor/admin pages, ETL, BI views, Power BI, DB docs | ~25 |
+Phân công dự kiến của [4 thành viên Nhóm 14](../danhsachnhom.md) được tổng hợp từ mục C.
 
-> [!TIP]
-> Đỗ Đình Đức có nhiều file frontend nhất nhưng nhiều component có cấu trúc lặp (CRUD pages). Phạm Trọng Sang phụ trách cả frontend vendor/admin lẫn BI để hiểu end-to-end luồng dữ liệu từ giao diện → ETL → dashboard.
+| Thành viên | Phát triển ứng dụng | Dữ liệu, vận hành và báo cáo |
+|:---|:---|:---|
+| **Đinh Văn Mạnh** | Backend lõi, xác thực, phân quyền, đơn hàng và quy tắc chuyển trạng thái | Docker, PostgreSQL, cấu hình Superset, ERD, từ điển dữ liệu, các view BI theo lược đồ hình sao và tài liệu tổng hợp |
+| **Đỗ Đình Đức** | Giao diện React cho khách hàng, chủ quán và quản trị viên, các thành phần dùng chung và tích hợp API | Ghi nhận sự kiện trên trình duyệt và lập danh mục sự kiện |
+| **Phạm Hồng Thái** | API quán, thực đơn, tìm kiếm theo vị trí, đánh giá, quản trị, tiếp nhận sự kiện và tài liệu API | Xây dựng và kiểm thử quy trình ETL, kiểm tra chất lượng và đối soát dữ liệu |
+| **Nguyễn Mạnh Đức** | Hồ sơ khẩu vị, thuật toán gợi ý, mô hình đối chứng và đánh giá hiệu năng | Chuẩn hóa ViFoodRec, khởi tạo dữ liệu, tính KPI bằng SQL và DAX, xây dựng báo cáo Power BI và Superset |

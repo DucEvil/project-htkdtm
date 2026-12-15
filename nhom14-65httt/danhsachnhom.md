@@ -13,17 +13,16 @@
 
 ## 2. Danh sách thành viên
 
-Danh sách dưới đây ghi nhận phân công dự kiến. Nhóm cần đối chiếu với [đề cương](docs/De_cuong_Vi_Viet.docx) và xác nhận tỷ lệ đóng góp theo công việc đã hoàn thành.
+Nhóm 14 gồm 4 thành viên theo [đề cương](docs/De_cuong_Vi_Viet.docx). Xem [bảng phân công chi tiết](docs/THIET_KE_CAU_TRUC.md#c-bảng-trách-nhiệm-từng-nhóm-file) để tra cứu người phụ trách từng phần.
 
 | STT | Họ và tên | Mã sinh viên | Lớp sinh hoạt | Vai trò | Nhiệm vụ phân công dự kiến | Tỷ lệ đóng góp (%) | Email |
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | Đinh Văn Mạnh | 2351106536 | 65HTTT | Nhóm trưởng | Backend Core, DB & DevOps: File docker-compose.yml, schema 14 bảng PostgreSQL, API Auth & Order |   | 2351106536@e.tlu.edu.vn |
-| 2 | Đỗ Đình Đức | 2351106510 | 65HTTT | Thành viên | Frontend Khách hàng: React base project + toàn bộ luồng Khách hàng & Event Tracking SDK |   | 2351106510@e.tlu.edu.vn |
-| 3 | Phạm Hồng Thái | 2351160551 | 65HTTT | Thành viên | Backend Catalog, Geo & Tracking: OpenAPI/Swagger cho API Quán, Menu, Tìm kiếm 5km, Log sự kiện |   | 2351106551@e.tlu.edu.vn |
-| 4 | Nguyễn Mạnh Đức | 2351106511 | 65HTTT | Thành viên | AI Service & Seed Data: REST API /recommend & /baseline trả Top 5 + lý do; script seed 100 món/20 quán |   | 2351106511@e.tlu.edu.vn |
-| 5 | Phạm Trọng Sang | 2351106545 | 65HTTT | Thành viên | Frontend Admin/Quán & BI: Các route /merchant/*, /admin/*; script ETL, Star Schema & file .pbix Power BI |   | 2351106545@e.tlu.edu.vn |
+| 1 | Đinh Văn Mạnh | 2351106536 | 65HTTT | Nhóm trưởng | Điều phối nhóm, phát triển backend lõi, xác thực và đơn hàng. Phụ trách Docker, PostgreSQL, sơ đồ dữ liệu, từ điển dữ liệu và các view BI. |   | 2351106536@e.tlu.edu.vn |
+| 2 | Đỗ Đình Đức | 2351106510 | 65HTTT | Thành viên | Xây dựng giao diện React cho khách hàng, chủ quán và quản trị viên. Tích hợp API và ghi nhận sự kiện trên trình duyệt. |   | 2351106510@e.tlu.edu.vn |
+| 3 | Phạm Hồng Thái | 2351160551 | 65HTTT | Thành viên | Phát triển API quản lý quán, thực đơn, tìm kiếm theo vị trí, đánh giá, quản trị và tiếp nhận sự kiện. Phụ trách ETL, kiểm tra và đối soát dữ liệu. |   | 2351106551@e.tlu.edu.vn |
+| 4 | Nguyễn Mạnh Đức | 2351106511 | 65HTTT | Thành viên | Chuẩn hóa ViFoodRec, chuẩn bị dữ liệu ban đầu, xây dựng và đánh giá hệ thống gợi ý. Phụ trách tính KPI và lập báo cáo trên Power BI và Superset. |   | 2351106511@e.tlu.edu.vn |
 
-Các ô tỷ lệ đóng góp đang chờ nhóm xác nhận.
+Nhóm sẽ xác nhận tỷ lệ đóng góp của từng thành viên dựa trên công việc đã hoàn thành.
 
 ## 3. Cấu trúc mã nguồn và tài liệu
 
