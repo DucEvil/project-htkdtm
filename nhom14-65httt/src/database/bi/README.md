@@ -19,6 +19,7 @@ Trong Power BI, các bảng chiều lọc một chiều tới bảng fact. Bản
 | `fact_rec_impression` | một món trong một lần gợi ý | `request_date_key`, `user_id`, `menu_item_id` | `displayed_at`, `rank`, `was_clicked`, `was_added_to_cart`, `algorithm_version` |
 | `fact_session` | một phiên `(session_id, user_id)` | `user_id` | `has_rec_impression`, `has_rec_click`, `has_add_to_cart`, `has_valid_order`, `has_attributed_order`, `is_observation_complete`, `order_count` |
 | `fact_review` | một đánh giá | `review_date_key`, `user_id`, `menu_item_id`, `restaurant_id` | `rating` |
+| `fact_review_aspect` | một khía cạnh trong một nhận xét | `review_date_key`, `menu_item_id`, `restaurant_id` | `aspect`, `sentiment`, `source`, `rating` |
 | `dim_date` | một ngày 2025-01-01 → 2028-12-31 | `date_key` (YYYYMMDD) | `month`, `quarter`, `year`, `iso_weekday`, `is_weekend` |
 | `dim_user` | một tài khoản | `user_id` | `role`, `signup_date_key`, `has_preference` — **không có email, họ tên, tọa độ** |
 | `dim_restaurant` | một quán | `restaurant_id` | `status`, `accepting_orders`, `delivery_radius_km`, giờ mở cửa |
