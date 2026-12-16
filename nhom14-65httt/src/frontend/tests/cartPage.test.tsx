@@ -36,6 +36,7 @@ beforeAll(() => {
   };
 });
 beforeEach(() => {
+  localStorage.clear();
   vi.mocked(menu.getMenuItem).mockReset().mockResolvedValue(dish);
   vi.mocked(menu.getRestaurantMenu).mockReset().mockResolvedValue([dish]);
   vi.mocked(restaurants.getRestaurant)
@@ -52,7 +53,10 @@ beforeEach(() => {
     this.open = false;
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 function mount(path = "/menu-items/9", auth = anonymous) {
   return render(
     <AuthContext.Provider value={auth}>
@@ -213,4 +217,65 @@ it("guest đăng nhập giữ giỏ, khôi phục phiên giữ giỏ, đăng xu�
   expect(screen.getByLabelText("Quán trong giỏ").textContent).toBe("Bếp Việt");
   result.rerender(harness(anonymous));
   expect(screen.getByLabelText("Quán trong giỏ").textContent).toBe("Trống");
+});
+
+it("tải lại trang vẫn giữ nguyên món trong giỏ khi quán mở và món còn bán", async () => {
+  const first = mount();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Thêm vào giỏ" }),
+  );
+  first.unmount();
+
+  mount("/cart");
+  expect(
+    await screen.findByRole("heading", { name: dish.name }),
+  ).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Giỏ hàng (1)" })).toBeTruthy();
+});
+
+it("tải lại trang thông báo và gỡ món khi quán đã đóng cửa", async () => {
+  const first = mount();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Thêm vào giỏ" }),
+  );
+  first.unmount();
+
+  vi.mocked(restaurants.getRestaurant).mockResolvedValue({
+    ...restaurant,
+    is_open: false,
+    can_receive_orders: false,
+  });
+
+  mount("/cart");
+  const alerts = await screen.findAllByRole("alert");
+  expect(alerts.some((el) => el.textContent?.includes("đóng cửa"))).toBe(true);
+  expect(
+    await screen.findByRole("heading", { name: "Giỏ hàng đang trống" }),
+  ).toBeTruthy();
+});
+
+it("tải lại trang thông báo và gỡ riêng món đã hết bán", async () => {
+  const first = mount();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Thêm vào giỏ" }),
+  );
+  first.unmount();
+
+  vi.mocked(menu.getMenuItem).mockResolvedValue({
+    ...dish,
+    is_available: false,
+  });
+
+  mount("/cart");
+  const alerts = await screen.findAllByRole("alert");
+  expect(
+    alerts.some(
+      (el) =>
+        el.textContent?.includes(dish.name) &&
+        el.textContent?.includes("đã hết hoặc ngừng bán"),
+    ),
+  ).toBe(true);
+  expect(
+    await screen.findByRole("heading", { name: "Giỏ hàng đang trống" }),
+  ).toBeTruthy();
 });

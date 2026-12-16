@@ -1,5 +1,6 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ShoppingBag, X } from "lucide-react";
+import { AlertTriangle, ShoppingBag, X } from "lucide-react";
 import ModalDialog from "../storefront/ModalDialog";
 import CartItem from "./CartItem";
 import "./drawer.css";
@@ -16,6 +17,10 @@ export default function CartDrawer({
 }) {
   const cart = useCart();
   const empty = cart.items.length === 0;
+  const { refreshAvailability } = cart;
+  useEffect(() => {
+    if (!empty) void refreshAvailability();
+  }, [empty, refreshAvailability]);
   return (
     <ModalDialog
       onClose={onClose}
@@ -47,6 +52,27 @@ export default function CartDrawer({
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
+
+        {cart.availabilityAlert && (
+          <div
+            role="alert"
+            className="mx-5 mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs text-amber-950"
+          >
+            <AlertTriangle
+              className="mt-0.5 h-4 w-4 shrink-0 text-amber-600"
+              aria-hidden
+            />
+            <p className="flex-1 leading-relaxed">{cart.availabilityAlert}</p>
+            <button
+              type="button"
+              onClick={cart.dismissAlert}
+              aria-label="Đóng thông báo giỏ hàng"
+              className="rounded-full p-1 text-amber-800 transition hover:bg-amber-100"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </div>
+        )}
 
         {empty ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
@@ -131,8 +157,8 @@ export default function CartDrawer({
                 {innerPage ? "Xem giỏ và đặt hàng" : "Xem giỏ chi tiết"}
               </Link>
               <p className="text-xs text-muted">
-                Giỏ chỉ được giữ trong lần mở trang này. Tải lại hoặc đóng trang
-                sẽ làm trống giỏ.
+                Giỏ hàng được lưu trên trình duyệt này và tự kiểm tra tình trạng
+                món, giờ mở cửa của quán khi tải lại trang.
               </p>
             </div>
           </>

@@ -1,5 +1,6 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ShoppingBag, ArrowRight } from "lucide-react";
+import { AlertTriangle, ShoppingBag, ArrowRight, X } from "lucide-react";
 import { useCart } from "../../hooks/useCart";
 import CartItem from "../../components/cart/CartItem";
 import { formatPrice } from "../../utils/catalog";
@@ -7,12 +8,30 @@ import { formatPrice } from "../../utils/catalog";
 export default function CartPage() {
   const cart = useCart();
   const restaurant = cart.items[0];
+  const { refreshAvailability } = cart;
+  const hasItems = cart.items.length > 0;
+  useEffect(() => {
+    if (hasItems) void refreshAvailability();
+  }, [hasItems, refreshAvailability]);
   return (
     <section className="cart-page" aria-labelledby="cart-heading">
       <span className="eyebrow">
         <ShoppingBag size={15} aria-hidden /> BỮA NGON BẠN ĐÃ CHỌN
       </span>
       <h1 id="cart-heading">Giỏ hàng của bạn</h1>
+      {cart.availabilityAlert && (
+        <div role="alert" className="cart-availability-alert">
+          <AlertTriangle size={18} aria-hidden />
+          <p>{cart.availabilityAlert}</p>
+          <button
+            type="button"
+            onClick={cart.dismissAlert}
+            aria-label="Đóng thông báo giỏ hàng"
+          >
+            <X size={16} aria-hidden />
+          </button>
+        </div>
+      )}
       {!restaurant ? (
         <div className="cart-empty">
           <ShoppingBag size={70} aria-hidden className="empty-icon" />
@@ -81,8 +100,8 @@ export default function CartPage() {
         </>
       )}
       <p className="cart-storage-note">
-        Giỏ chỉ được giữ trong lần mở trang này; tải lại hoặc đóng trang sẽ làm
-        trống giỏ.
+        Giỏ hàng được lưu trên trình duyệt này và tự kiểm tra tình trạng món,
+        giờ mở cửa của quán khi tải lại trang.
       </p>
     </section>
   );

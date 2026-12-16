@@ -178,7 +178,7 @@ test("thêm/xóa/đổi số lượng và xác nhận đổi quán với bàn ph
   ).toBeVisible();
 });
 
-test("giỏ responsive và tải lại làm trống giỏ trong bộ nhớ", async ({
+test("giỏ responsive, tải lại giữ món và thông báo khi quán đóng cửa", async ({
   page,
 }, info) => {
   await page.goto("/menu-items/9");
@@ -201,6 +201,22 @@ test("giỏ responsive và tải lại làm trống giỏ trong bộ nhớ", asy
     });
   }
   await page.reload();
+  await expect(
+    page.getByRole("heading", { name: dish.name, exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Giỏ hàng (2)", exact: true }),
+  ).toBeVisible();
+
+  await page.route("**/api/v1/restaurants/*", (route) =>
+    route.fulfill({
+      json: { ...restaurant, is_open: false, can_receive_orders: false },
+    }),
+  );
+  await page.reload();
+  await expect(page.locator(".cart-availability-alert")).toContainText(
+    "đóng cửa",
+  );
   await expect(
     page.getByRole("heading", { name: "Giỏ hàng đang trống" }),
   ).toBeVisible();

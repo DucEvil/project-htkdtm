@@ -1,6 +1,21 @@
-import { expect, it } from "vitest";
-import { cartReducer, cartTotal, emptyCart } from "../src/utils/cart";
-import type { CartProduct } from "../src/types/cart";
+import { afterEach, expect, it } from "vitest";
+import { ApiError } from "../src/api/client";
+import {
+  CART_STORAGE_KEY,
+  cartReducer,
+  cartTotal,
+  clearStoredCart,
+  emptyCart,
+  readStoredCart,
+  reconcileCartWithCatalog,
+  writeStoredCart,
+} from "../src/utils/cart";
+import type { CartLine, CartProduct } from "../src/types/cart";
+import { dish, restaurant } from "./fixtures/catalog";
+
+afterEach(() => {
+  localStorage.clear();
+});
 
 const product: CartProduct = {
   menu_item_id: 9,
@@ -112,4 +127,97 @@ it.each([0, -1, 35000.5, Infinity, 10000001])("chặn giá %s", (price) => {
       quantity: 1,
     }).items,
   ).toEqual([]);
+});
+
+it("lưu và khôi phục giỏ từ localStorage, bỏ qua dữ liệu hỏng", () => {
+  const line: CartLine = { ...product, quantity: 2 };
+  writeStoredCart(7, [line]);
+  expect(readStoredCart()).toEqual({ ownerId: 7, items: [line] });
+  clearStoredCart();
+  expect(readStoredCart()).toBeNull();
+  localStorage.setItem(CART_STORAGE_KEY, "{invalid-json");
+  expect(readStoredCart()).toBeNull();
+  localStorage.setItem(
+    CART_STORAGE_KEY,
+    JSON.stringify({
+      ownerId: null,
+      items: [line, { ...line, menu_item_id: 11, restaurant_id: 99 }],
+    }),
+  );
+  expect(readStoredCart()?.items).toEqual([line]);
+});
+
+it("đối chiếu giỏ khi quán đóng cửa hoặc tạm ngừng nhận đơn", () => {
+  const items: CartLine[] = [{ ...product, quantity: 2 }];
+  const closed = reconcileCartWithCatalog(
+    items,
+    {
+      status: "fulfilled",
+      value: { ...restaurant, is_open: false, can_receive_orders: false },
+    },
+    [{ status: "fulfilled", value: dish }],
+  );
+  expect(closed.items).toEqual([]);
+  expect(closed.changed).toBe(true);
+  expect(closed.alert).toContain("đóng cửa");
+
+  const paused = reconcileCartWithCatalog(
+    items,
+    {
+      status: "fulfilled",
+      value: {
+        ...restaurant,
+        is_open: true,
+        accepting_orders: false,
+        can_receive_orders: false,
+      },
+    },
+    [{ status: "fulfilled", value: dish }],
+  );
+  expect(paused.items).toEqual([]);
+  expect(paused.alert).toContain("tạm ngừng nhận đơn");
+});
+
+it("gỡ món đã hết hoặc bị xóa, giữ món còn bán và cập nhật giá mới", () => {
+  const items: CartLine[] = [
+    { ...product, menu_item_id: 9, name: "Phở bò", price: 35000, quantity: 1 },
+    { ...product, menu_item_id: 10, name: "Bún chả", price: 40000, quantity: 2 },
+  ];
+  const result = reconcileCartWithCatalog(
+    items,
+    { status: "fulfilled", value: restaurant },
+    [
+      { status: "fulfilled", value: { ...dish, id: 9, is_available: false } },
+      {
+        status: "fulfilled",
+        value: { ...dish, id: 10, name: "Bún chả", price: 45000 },
+      },
+    ],
+  );
+  expect(result.items).toHaveLength(1);
+  expect(result.items[0].menu_item_id).toBe(10);
+  expect(result.items[0].price).toBe(45000);
+  expect(result.alert).toContain("Phở bò");
+  expect(result.alert).toContain("đã hết hoặc ngừng bán");
+  expect(result.alert).toContain("Giá món Bún chả");
+
+  const deleted = reconcileCartWithCatalog(
+    [items[0]],
+    { status: "fulfilled", value: restaurant },
+    [{ status: "rejected", reason: new ApiError("Not found", 404, "NOT_FOUND") }],
+  );
+  expect(deleted.items).toEqual([]);
+  expect(deleted.alert).toContain("Phở bò");
+});
+
+it("lỗi mạng tạm thời vẫn giữ nguyên giỏ đã lưu", () => {
+  const items: CartLine[] = [{ ...product, quantity: 1 }];
+  const networkFail = reconcileCartWithCatalog(
+    items,
+    { status: "rejected", reason: new Error("Network error") },
+    [{ status: "rejected", reason: new Error("Network error") }],
+  );
+  expect(networkFail.items).toEqual(items);
+  expect(networkFail.changed).toBe(false);
+  expect(networkFail.alert).toBe("");
 });
