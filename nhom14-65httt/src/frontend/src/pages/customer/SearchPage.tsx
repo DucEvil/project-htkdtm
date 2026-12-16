@@ -14,6 +14,7 @@ import { errorMessage } from "../../api/client";
 import LocationPicker from "../../components/map/LocationPicker";
 import SearchResultMap from "../../components/map/SearchResultMap";
 import DishImage from "../../components/menu/DishImage";
+import Pagination from "../../components/common/Pagination";
 import { useLocation } from "../../hooks/useLocation";
 import type { Page } from "../../types/common";
 import type {
@@ -433,44 +434,23 @@ export default function SearchPage() {
                     />
                   )}
                   {ready.page.total > 0 && (
-                    <nav
-                      className="search-pagination"
-                      aria-label="Phân trang kết quả"
-                    >
-                      <button
-                        type="button"
-                        disabled={query.offset === 0}
-                        onClick={() =>
-                          setQuery((previous) => ({
-                            ...previous,
-                            offset: Math.max(0, previous.offset - 12),
-                          }))
-                        }
-                      >
-                        Trang trước
-                      </button>
-                      <span>
-                        {ready.page.items.length
+                    <Pagination
+                      offset={ready.page.offset}
+                      limit={ready.page.limit}
+                      total={ready.page.total}
+                      ariaLabel="Phân trang kết quả"
+                      summary={`${
+                        ready.page.items.length
                           ? `${ready.page.offset + 1}–${ready.page.offset + ready.page.items.length}`
-                          : "0"}{" "}
-                        / {ready.page.total}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={
-                          ready.page.offset + ready.page.limit >=
-                          ready.page.total
-                        }
-                        onClick={() =>
-                          setQuery((previous) => ({
-                            ...previous,
-                            offset: previous.offset + 12,
-                          }))
-                        }
-                      >
-                        Trang sau
-                      </button>
-                    </nav>
+                          : "0"
+                      } / ${ready.page.total}`}
+                      onChange={(nextOffset) =>
+                        setQuery((previous) => ({
+                          ...previous,
+                          offset: nextOffset,
+                        }))
+                      }
+                    />
                   )}
                 </>
               )

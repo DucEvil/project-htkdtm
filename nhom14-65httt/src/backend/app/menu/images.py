@@ -1,29 +1,29 @@
 """Ảnh minh họa được đóng gói với frontend; không nhận đường dẫn local tùy ý."""
 
-import unicodedata
+import re
 
 CATEGORIES = ("rice", "bun", "snacks", "fish", "hotpot", "korean", "drinks", "ricepaper")
 ILLUSTRATION_URLS = frozenset(f"/images/dishes/{key}-illustration.jpg" for key in CATEGORIES)
 
 
 def illustration_for(name: str) -> str:
-    text = "".join(
-        c for c in unicodedata.normalize("NFD", name.lower()) if unicodedata.category(c) != "Mn"
-    ).replace("đ", "d")
-    if any(word in text for word in ("nuoc ep", "nuoc cam", "tra ")):
+    text = " ".join(name.lower().split())
+    if re.search(r"\b(nước ép|nước cam|trà|sữa đậu|sữa ngô)\b", text):
         category = "drinks"
-    elif "banh trang" in text:
+    elif "bánh tráng" in text:
         category = "ricepaper"
-    elif any(word in text for word in ("ga ran", "ghimbap", "gimbap", "tokbokki")):
+    elif any(word in text for word in ("gà rán", "ghimbap", "gimbap", "tokbokki")):
         category = "korean"
-    elif any(word in text for word in ("lau ", "canh ")):
+    elif re.search(r"\b(lẩu|canh)\b", text):
         category = "hotpot"
-    elif "com" in text or "suon xao" in text or "thit kho" in text or "rau xanh" in text:
-        category = "rice"
-    elif "cha ca" in text or "long ca" in text:
+    elif any(word in text for word in ("chả cá", "lòng cá")):
         category = "fish"
-    elif "bun" in text or "pho" in text:
+    elif any(word in text for word in ("bánh bao", "bánh gối", "bánh tôm", "bánh gà")):
+        category = "snacks"
+    elif re.search(r"\b(bún|phở|miến|mì|mỳ)\b", text):
         category = "bun"
+    elif re.search(r"\b(cơm|sườn xào|thịt kho|rau xanh)\b", text):
+        category = "rice"
     else:
         category = "snacks"
     return f"/images/dishes/{category}-illustration.jpg"

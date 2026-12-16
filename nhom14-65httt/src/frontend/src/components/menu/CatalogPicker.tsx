@@ -4,6 +4,7 @@ import { errorMessage } from "../../api/client";
 import { usePublicData as useRemoteData } from "../../hooks/usePublicData";
 import type { IngredientPublic } from "../../types/menu";
 import type { Page } from "../../types/common";
+import Pagination from "../common/Pagination";
 
 export default function CatalogPicker({
   kind,
@@ -123,30 +124,18 @@ export default function CatalogPicker({
               </div>
             )}
             {(result.data.total > 10 || offset > 0) && (
-              <nav
-                className="vendor-menu-pagination"
-                aria-label={
+              <Pagination
+                offset={offset}
+                limit={result.data.limit}
+                total={result.data.total}
+                ariaLabel={
                   kind === "dish"
                     ? "Phân trang món chuẩn"
                     : "Phân trang nguyên liệu"
                 }
-              >
-                <button
-                  type="button"
-                  disabled={!offset}
-                  onClick={() => setOffset((value) => Math.max(0, value - 10))}
-                >
-                  Trang trước
-                </button>
-                <span>Trang {offset / 10 + 1}</span>
-                <button
-                  type="button"
-                  disabled={offset + result.data.limit >= result.data.total}
-                  onClick={() => setOffset((value) => value + 10)}
-                >
-                  Trang sau
-                </button>
-              </nav>
+                summary={`Trang ${offset / 10 + 1}`}
+                onChange={setOffset}
+              />
             )}
           </>
         )

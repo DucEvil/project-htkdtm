@@ -10,6 +10,7 @@ import {
 import { errorMessage } from "../../api/client";
 import { useAuth } from "../../hooks/useAuth";
 import { usePublicData } from "../../hooks/usePublicData";
+import Pagination from "../../components/common/Pagination";
 import type {
   RestaurantDetail,
   RestaurantStatus,
@@ -250,37 +251,20 @@ function RestaurantList() {
               </div>
             )}
             {(query.offset > 0 || result.data.total > 12) && (
-              <nav
-                className="admin-restaurant-pagination"
-                aria-label="Phân trang danh sách quán"
-              >
-                <button
-                  disabled={!query.offset || busy}
-                  onClick={() =>
-                    setQuery((previous) => ({
-                      ...previous,
-                      offset: Math.max(0, previous.offset - 12),
-                    }))
-                  }
-                >
-                  Trang trước
-                </button>
-                <span>Trang {query.offset / 12 + 1}</span>
-                <button
-                  disabled={
-                    busy ||
-                    query.offset + result.data.limit >= result.data.total
-                  }
-                  onClick={() =>
-                    setQuery((previous) => ({
-                      ...previous,
-                      offset: previous.offset + 12,
-                    }))
-                  }
-                >
-                  Trang sau
-                </button>
-              </nav>
+              <Pagination
+                offset={query.offset}
+                limit={result.data.limit}
+                total={result.data.total}
+                disabled={busy}
+                ariaLabel="Phân trang danh sách quán"
+                summary={`Trang ${query.offset / 12 + 1}`}
+                onChange={(nextOffset) =>
+                  setQuery((previous) => ({
+                    ...previous,
+                    offset: nextOffset,
+                  }))
+                }
+              />
             )}
           </>
         )

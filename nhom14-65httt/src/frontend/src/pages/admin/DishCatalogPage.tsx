@@ -1,4 +1,5 @@
 import { Notice } from "../../components/common/Feedback";
+import Pagination from "../../components/common/Pagination";
 import { useNotify } from "../../hooks/useNotify";
 import { Utensils } from "lucide-react";
 import {
@@ -351,32 +352,18 @@ function Catalog() {
               ))}
             </div>
             {(offset > 0 || result.data.total > 12) && (
-              <nav
-                className="admin-restaurant-pagination"
-                aria-label="Phân trang món chuẩn"
-              >
-                <button
-                  disabled={busy || !offset}
-                  onClick={() => {
-                    setDeleting(null);
-                    setOffset((value) => Math.max(0, value - 12));
-                  }}
-                >
-                  Trang trước
-                </button>
-                <span>Trang {offset / 12 + 1}</span>
-                <button
-                  disabled={
-                    busy || offset + result.data.limit >= result.data.total
-                  }
-                  onClick={() => {
-                    setDeleting(null);
-                    setOffset((value) => value + 12);
-                  }}
-                >
-                  Trang sau
-                </button>
-              </nav>
+              <Pagination
+                offset={offset}
+                limit={result.data.limit}
+                total={result.data.total}
+                disabled={busy}
+                ariaLabel="Phân trang món chuẩn"
+                summary={`Trang ${offset / 12 + 1}`}
+                onChange={(nextOffset) => {
+                  setDeleting(null);
+                  setOffset(nextOffset);
+                }}
+              />
             )}
           </>
         )

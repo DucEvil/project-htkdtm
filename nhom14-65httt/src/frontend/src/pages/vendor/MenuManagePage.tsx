@@ -3,6 +3,7 @@ import { Utensils } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import DishImage from "../../components/menu/DishImage";
+import Pagination from "../../components/common/Pagination";
 import {
   listVendorMenuItems,
   stopSellingVendorMenuItem,
@@ -174,26 +175,15 @@ function MenuList() {
               </div>
             )}
             {(result.data.total > 12 || offset > 0) && (
-              <nav
-                className="vendor-menu-pagination"
-                aria-label="Phân trang thực đơn quản lý"
-              >
-                <button
-                  disabled={!offset || busy}
-                  onClick={() => setOffset((value) => Math.max(0, value - 12))}
-                >
-                  Trang trước
-                </button>
-                <span>Trang {offset / 12 + 1}</span>
-                <button
-                  disabled={
-                    offset + result.data.limit >= result.data.total || busy
-                  }
-                  onClick={() => setOffset((value) => value + 12)}
-                >
-                  Trang sau
-                </button>
-              </nav>
+              <Pagination
+                offset={offset}
+                limit={result.data.limit}
+                total={result.data.total}
+                disabled={busy}
+                ariaLabel="Phân trang thực đơn quản lý"
+                summary={`Trang ${offset / 12 + 1}`}
+                onChange={setOffset}
+              />
             )}
           </>
         )

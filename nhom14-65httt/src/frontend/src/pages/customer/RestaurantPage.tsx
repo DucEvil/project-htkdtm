@@ -9,6 +9,7 @@ import { routeEntityId } from "../../utils/catalog";
 import DishCard from "../../components/menu/DishCard";
 import RestaurantInfo from "../../components/menu/RestaurantInfo";
 import PublicResourceState from "../../components/common/PublicResourceState";
+import Pagination from "../../components/common/Pagination";
 import "./catalog.css";
 
 export default function RestaurantPage() {
@@ -116,26 +117,14 @@ function RestaurantMenu({ id }: { id: number }) {
               </div>
             )}
             {(offset > 0 || menu.data.length > 12) && (
-              <nav
-                className="catalog-pagination"
-                aria-label="Phân trang thực đơn"
-              >
-                <button
-                  type="button"
-                  disabled={!offset}
-                  onClick={() => setOffset((value) => Math.max(0, value - 12))}
-                >
-                  Trang trước
-                </button>
-                <span>Trang {offset / 12 + 1}</span>
-                <button
-                  type="button"
-                  disabled={menu.data.length <= 12}
-                  onClick={() => setOffset((value) => value + 12)}
-                >
-                  Trang sau
-                </button>
-              </nav>
+              <Pagination
+                offset={offset}
+                limit={12}
+                hasNext={menu.data.length > 12}
+                ariaLabel="Phân trang thực đơn"
+                summary={`Trang ${offset / 12 + 1}`}
+                onChange={setOffset}
+              />
             )}
           </>
         )
