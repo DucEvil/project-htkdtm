@@ -66,12 +66,14 @@ EXPECTED_OLTP_TABLES = frozenset(
         "order_items",
         "order_status_history",
         "reviews",
+        "review_analyses",
+        "review_aspects",
         "recommendation_requests",
         "recommendation_impressions",
         "interaction_events",
     }
 )
-EXPECTED_HEAD_REVISION = "009"
+EXPECTED_HEAD_REVISION = "010"
 EXPECTED_REVISION_003_VIEWS = frozenset(
     {
         "fact_order_item",
@@ -93,6 +95,7 @@ EXPECTED_BI_FACT_VIEWS = frozenset(
         "fact_rec_impression",
         "fact_session",
         "fact_review",
+        "fact_review_aspect",
     }
 )
 EXPECTED_BI_VIEWS = EXPECTED_BI_DIMENSION_VIEWS | EXPECTED_BI_FACT_VIEWS
@@ -177,6 +180,19 @@ EXPECTED_BI_VIEW_REQUIRED_COLUMNS: dict[str, frozenset[str]] = {
             "is_simulated",
         }
     ),
+    "fact_review_aspect": frozenset(
+        {
+            "review_id",
+            "aspect",
+            "sentiment",
+            "source",
+            "menu_item_id",
+            "restaurant_id",
+            "rating",
+            "review_date_key",
+            "is_simulated",
+        }
+    ),
     "fact_review": frozenset(
         {
             "fact_id",
@@ -199,6 +215,7 @@ BI_VIEW_SAMPLE_QUERIES: dict[str, str] = {
     "fact_rec_impression": "SELECT * FROM fact_rec_impression LIMIT 5",
     "fact_session": "SELECT * FROM fact_session LIMIT 5",
     "fact_review": "SELECT * FROM fact_review LIMIT 5",
+    "fact_review_aspect": "SELECT * FROM fact_review_aspect LIMIT 5",
 }
 BIGINT_ORDER_TOTAL = 3_000_000_000  # Exceeds 32-bit signed INTEGER max (2_147_483_647)
 
