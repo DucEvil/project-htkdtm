@@ -232,6 +232,20 @@ def test_settings_data_dir_process_env_overrides_default(tmp_path, monkeypatch, 
 # --- Group E: Database URL configuration ---
 
 
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("postgresql://", "postgresql+psycopg2://"),
+        ("postgresql+psycopg2://", "postgresql+psycopg2://"),
+        ("postgresql+psycopg://", "postgresql+psycopg://"),
+    ],
+)
+def test_postgres_url_keeps_credentials_and_tls(clean_settings_env, source, expected):
+    suffix = "demo:p%40ss@db.example:5432/viviet?sslmode=verify-full&sslrootcert=/test/ca.crt"
+    loaded = Settings(_env_file=None, DATABASE_URL=source + suffix)
+    assert loaded.database_url == expected + suffix
+
+
 def test_database_url_built_from_postgres_components(clean_settings_env):
     loaded = Settings(
         _env_file=None,

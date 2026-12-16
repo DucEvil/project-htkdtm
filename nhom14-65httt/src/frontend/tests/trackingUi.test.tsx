@@ -181,7 +181,14 @@ it("click và phản hồi luôn xếp sau impression, chỉ báo đã ghi nhậ
   render(view());
   await revealSection();
   fireEvent.click(screen.getByRole("button", { name: "Xem thực đơn" }));
-  fireEvent.click(screen.getByRole("button", { name: "Phù hợp" }));
+  const positive = screen.getByRole("button", { name: "Phù hợp" });
+  const negative = screen.getByRole("button", { name: "Chưa phù hợp" });
+  fireEvent.click(positive);
+  expect(positive.getAttribute("aria-pressed")).toBe("true");
+  expect(positive.getAttribute("data-selected")).toBe("true");
+  expect(negative.getAttribute("aria-pressed")).toBe("false");
+  expect(negative.getAttribute("data-selected")).toBe("false");
+  expect(screen.getByText("Đã chọn: Phù hợp.")).toBeTruthy();
   expect(
     screen.getByText("Phản hồi đang chờ gửi khi có kết nối."),
   ).toBeTruthy();
@@ -196,6 +203,20 @@ it("click và phản hồi luôn xếp sau impression, chỉ báo đã ghi nhậ
   expect(await screen.findByText("Đã ghi nhận phản hồi của bạn.")).toBeTruthy();
   expect(openRestaurant).toHaveBeenCalledWith(3);
   expect(events().filter((e) => e.event_type === "feedback")).toHaveLength(1);
+});
+
+it("phân biệt rõ nút Chưa phù hợp khi người dùng chọn phản hồi âm", async () => {
+  render(view());
+  await revealSection();
+  const positive = screen.getByRole("button", { name: "Phù hợp" });
+  const negative = screen.getByRole("button", { name: "Chưa phù hợp" });
+  fireEvent.click(negative);
+  expect(negative.getAttribute("aria-pressed")).toBe("true");
+  expect(negative.getAttribute("data-selected")).toBe("true");
+  expect(positive.getAttribute("aria-pressed")).toBe("false");
+  expect(positive.getAttribute("data-selected")).toBe("false");
+  expect(screen.getByText("Đã chọn: Chưa phù hợp.")).toBeTruthy();
+  expect(await screen.findByText("Đã ghi nhận phản hồi của bạn.")).toBeTruthy();
 });
 
 it("StrictMode không tạo hai session_start; đổi sang vendor không gửi thêm sự kiện", async () => {

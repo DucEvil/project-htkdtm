@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { parsePlaces } from "../src/api/geocoding";
 import LocationPicker from "../src/components/map/LocationPicker";
 import { LocationProvider } from "../src/contexts/LocationContext";
+import { LOCATION_STORAGE_KEY } from "../src/utils/locationValidation";
 
 const place = {
   properties: {
@@ -27,6 +28,7 @@ function mount() {
 }
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -110,4 +112,33 @@ it("lỗi dịch vụ giữ từ khóa và cho nhập tọa độ", async () => 
   await userEvent.type(screen.getByLabelText("Kinh độ"), "105");
   await userEvent.click(screen.getByText("Dùng tọa độ này"));
   expect(screen.getByText("21.00000, 105.00000")).toBeTruthy();
+});
+
+it("giữ lại địa chỉ đã chọn sau khi tải lại trang và xóa sạch khi bấm Xóa vị trí", async () => {
+  const request = vi
+    .fn()
+    .mockResolvedValue(Response.json({ features: [place] }));
+  vi.stubGlobal("fetch", request);
+  const input = mount();
+  await userEvent.type(input, "Ha Noi{Enter}");
+  await userEvent.click(await screen.findByRole("button", { name }));
+  expect(sessionStorage.getItem(LOCATION_STORAGE_KEY)).toContain("21.007");
+
+  // Giả lập tải lại trang bằng cách unmount và mount lại LocationProvider mới.
+  cleanup();
+  mount();
+  expect(screen.getByText(name)).toBeTruthy();
+  expect(screen.getByText("21.00700, 105.82500")).toBeTruthy();
+
+  await userEvent.click(screen.getByText("Xóa vị trí"));
+  expect(sessionStorage.getItem(LOCATION_STORAGE_KEY)).toBeNull();
+  cleanup();
+  mount();
+  expect(screen.queryByText(name)).toBeNull();
+});
+
+it("bỏ qua dữ liệu vị trí lỗi trong sessionStorage", () => {
+  sessionStorage.setItem(LOCATION_STORAGE_KEY, "{invalid-json");
+  mount();
+  expect(screen.queryByText("Xóa vị trí")).toBeNull();
 });

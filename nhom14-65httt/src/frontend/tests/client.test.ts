@@ -272,6 +272,36 @@ describe("API session", () => {
     expect(client.persisted).toBe(false);
   });
 
+  it("chờ Render khởi động rồi dùng lại thời hạn 15 giây", async () => {
+    vi.useFakeTimers();
+    const first = deferred<Response>();
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockReturnValueOnce(first.promise)
+      .mockImplementationOnce(
+        (_url, options) =>
+          new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener("abort", () =>
+              reject(new DOMException("Timeout", "AbortError")),
+            );
+          }),
+      );
+    const client = new ApiClient(
+      "https://viviet-test.onrender.com/api/v1",
+      fetcher,
+    );
+    const loading = client.request("/restaurants/", { authenticated: false });
+    await vi.advanceTimersByTimeAsync(65_000);
+    expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(false);
+    first.resolve(json({ total: 40 }));
+    expect(await loading).toEqual({ total: 40 });
+    const next = client
+      .request("/restaurants/", { authenticated: false })
+      .catch((error) => error);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await next).toMatchObject({ name: "AbortError" });
+  });
+
   it("hủy request sau 15 giây", async () => {
     vi.useFakeTimers();
     const fetcher = vi.fn<typeof fetch>().mockImplementation(

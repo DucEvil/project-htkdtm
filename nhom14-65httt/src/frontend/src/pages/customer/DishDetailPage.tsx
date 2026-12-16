@@ -74,7 +74,7 @@ function DishContent({ id }: { id: number }) {
             <h1>{item.name}</h1>
             <div className="dish-price-row">
               <p className="catalog-price">{formatPrice(item.price)}</p>
-              <DishRatingLink page={reviews.page} />
+              <DishRatingLink page={reviews.page} fallback={item} />
             </div>
             <div className="catalog-tags">
               {!unverifiedTaste && <span>{canonical.region}</span>}

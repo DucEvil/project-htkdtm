@@ -17,6 +17,7 @@ from app.menu.schemas import (
 )
 from app.restaurants.models import Restaurant, RestaurantStatus
 from app.restaurants.service import get_restaurant
+from app.reviews.summary import menu_item_rating_summaries
 
 
 def _loaded_item_query():
@@ -27,7 +28,13 @@ def _loaded_item_query():
     )
 
 
-def menu_data(item: MenuItem, *, private: bool = False) -> MenuItemPublic | MenuItemDetail:
+def menu_data(
+    item: MenuItem,
+    *,
+    private: bool = False,
+    rating_summary: tuple[float | None, int] | None = None,
+) -> MenuItemPublic | MenuItemDetail:
+    average_rating, review_count = rating_summary if rating_summary is not None else (None, 0)
     fields = dict(
         data_notice="Món thử nghiệm local, chưa được quán xác nhận." if item.is_simulated else None,
         id=item.id,
@@ -44,6 +51,8 @@ def menu_data(item: MenuItem, *, private: bool = False) -> MenuItemPublic | Menu
             link.ingredient
             for link in sorted(item.ingredient_links, key=lambda link: link.ingredient_id)
         ],
+        average_rating=average_rating,
+        review_count=review_count,
     )
     return (
         MenuItemDetail(**fields, is_simulated=item.is_simulated)
@@ -64,7 +73,8 @@ def public_item(db: Session, item_id: int) -> MenuItemPublic:
     )
     if item is None:
         raise NotFoundError("Không tìm thấy món bán.")
-    return menu_data(item)
+    ratings = menu_item_rating_summaries(db, (item.id,))
+    return menu_data(item, rating_summary=ratings.get(item.id))
 
 
 def public_menu(
@@ -83,7 +93,8 @@ def public_menu(
         .offset(offset)
         .limit(limit)
     ).all()
-    return [menu_data(item) for item in items]
+    ratings = menu_item_rating_summaries(db, (item.id for item in items))
+    return [menu_data(item, rating_summary=ratings.get(item.id)) for item in items]
 
 
 def owned_item(db: Session, restaurant_id: int, item_id: int, *, lock: bool = False) -> MenuItem:

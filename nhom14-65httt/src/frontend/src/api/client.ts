@@ -51,6 +51,7 @@ function browserStorage(
 
 /** Token chỉ phục vụ gửi API; không dùng dữ liệu localStorage để cấp quyền UI. */
 export class ApiClient {
+  private lastResponseAt = 0;
   private tokens: SessionTokens | null = null;
   private generation = 0;
   private listeners = new Set<(event: SessionEvent) => void>();
@@ -190,7 +191,7 @@ export class ApiClient {
     path: string,
     options: RequestInit,
     token?: string,
-    timeoutMs = 15_000,
+    timeoutMs?: number,
   ): Promise<T> {
     const headers = new Headers(options.headers);
     headers.set("Accept", "application/json");
@@ -200,9 +201,17 @@ export class ApiClient {
     headers.delete("Authorization");
     if (token) headers.set("Authorization", `Bearer ${token}`);
     const controller = new AbortController();
+    // Render Free có thể cần khoảng một phút để khởi động sau thời gian nghỉ.
+    const wakingUp =
+      /^https:\/\/[a-z0-9-]+\.onrender\.com\//i.test(this.baseURL) &&
+      Date.now() - this.lastResponseAt >= 15 * 60_000;
     const timeout = setTimeout(
       () => controller.abort(),
-      Math.min(60_000, Math.max(1000, timeoutMs)),
+      timeoutMs === undefined
+        ? wakingUp
+          ? 90_000
+          : 15_000
+        : Math.min(60_000, Math.max(1000, timeoutMs)),
     );
     const abort = () => controller.abort();
     options.signal?.addEventListener("abort", abort, { once: true });
@@ -215,6 +224,7 @@ export class ApiClient {
         credentials: "omit",
         cache: "no-store",
       });
+      this.lastResponseAt = Date.now();
       const body = await response.json().catch(() => null);
       if (!response.ok) {
         throw new ApiError(
@@ -270,7 +280,7 @@ export class ApiClient {
   }
 
   async request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-    const { authenticated = true, timeoutMs = 15_000, ...init } = options;
+    const { authenticated = true, timeoutMs, ...init } = options;
     if (!authenticated) return this.send<T>(path, init, undefined, timeoutMs);
     const version = this.generation;
     const token = this.tokens?.access_token;

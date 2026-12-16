@@ -3,11 +3,12 @@
 import argparse
 import os
 import subprocess
+from contextlib import closing
 from pathlib import Path
 
 import psycopg2
 from psycopg2 import sql
-from sqlalchemy.engine import URL
+from sqlalchemy.engine import URL, make_url
 
 VIEWS = (
     "dim_date",
@@ -66,11 +67,54 @@ def provision(database, views):
         connection.close()
 
 
+def reporting_url(database, sample):
+    """Chỉ chuyển dashboard tổng quan sang Neon khi đã cấu hình tài khoản đọc."""
+    path = Path("/run/viviet-cloud/reader")
+    if not sample and path.is_file():
+        url = make_url(path.read_text(encoding="ascii").strip())
+        if (
+            url.drivername != "postgresql"
+            or not (url.host or "").endswith(".neon.tech")
+            or url.username != "vv_reader"
+            or not url.password
+            or not url.database
+            or url.query
+        ):
+            raise ValueError("Cấu hình kết nối đọc báo cáo Neon không hợp lệ.")
+        url = url.set(drivername="postgresql+psycopg2").update_query_dict(
+            {
+                "sslmode": "verify-full",
+                "sslrootcert": "/etc/ssl/certs/ca-certificates.crt",
+                "connect_timeout": "15",
+            }
+        )
+        dsn = url.set(drivername="postgresql").render_as_string(hide_password=False)
+        with closing(psycopg2.connect(dsn)) as conn, conn.cursor() as cur:
+            cur.execute(
+                "SELECT 1 FROM pg_class WHERE relnamespace='public'::regnamespace "
+                "AND relkind IN ('r', 'p') AND has_table_privilege("
+                "current_user, oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') LIMIT 1"
+            )
+            if cur.fetchone():
+                raise RuntimeError("Tài khoản báo cáo chỉ được đọc các view BI.")
+            for view in VIEWS:
+                cur.execute(sql.SQL("SELECT * FROM public.{} LIMIT 0").format(sql.Identifier(view)))
+        return url
+    return URL.create(
+        "postgresql+psycopg2",
+        username="vv_reader",
+        password=secret("reader"),
+        host="db",
+        port=5432,
+        database=database,
+    )
+
+
 def register(database, views, sample):
     from superset.app import create_app
 
     with create_app().app_context():
-        from dashboard import CATALOG, CATALOG_SQL, create_dashboard
+        from dashboard import TIME_DATASETS, VIRTUAL, create_dashboard
         from superset.connectors.sqla.models import SqlaTable
         from superset.extensions import db, security_manager
         from superset.models.core import Database
@@ -92,17 +136,10 @@ def register(database, views, sample):
         if source is None:
             source = Database(database_name=name, expose_in_sqllab=True, allow_dml=False)
             db.session.add(source)
-        url = URL.create(
-            "postgresql+psycopg2",
-            username="vv_reader",
-            password=secret("reader"),
-            host="db",
-            port=5432,
-            database=database,
-        )
+        url = reporting_url(database, sample)
         source.set_sqlalchemy_uri(url.render_as_string(hide_password=False))
         db.session.flush()
-        virtual = {CATALOG: CATALOG_SQL}
+        virtual = dict(VIRTUAL)
         if sample:
             from sample_dashboard import VIRTUAL_DATASETS, create_sample_dashboard
 
@@ -110,7 +147,7 @@ def register(database, views, sample):
             create_dashboard = create_sample_dashboard
         datasets = {}
         for name in (*views, *virtual):
-            spec = dict(database_id=source.id, schema="public", table_name=name)
+            spec = {"database_id": source.id, "schema": "public", "table_name": name}
             dataset = db.session.query(SqlaTable).filter_by(**spec).one_or_none()
             if dataset is None:
                 dataset = SqlaTable(database=source, owners=[admin], **spec)
@@ -119,14 +156,22 @@ def register(database, views, sample):
                 db.session.add(dataset)
                 db.session.flush()
                 dataset.fetch_metadata()
-            elif sample and name in virtual and dataset.sql != virtual[name]:
+            elif name in virtual and dataset.sql != virtual[name]:
                 dataset.sql = virtual[name]
                 db.session.flush()
                 dataset.fetch_metadata()
+            if not sample and name in TIME_DATASETS and dataset.main_dttm_col != "created_at":
+                # Cột thời gian mặc định để bộ lọc "Khoảng thời gian" áp dụng được.
+                dataset.main_dttm_col = "created_at"
+                for column in dataset.columns:
+                    if column.column_name == "created_at":
+                        column.is_dttm = True
+                db.session.flush()
             datasets[name] = dataset
         create_dashboard(db.session, datasets, admin)
         db.session.commit()
-        print(f"Đã kết nối {database} với {len(views)} view và {len(virtual)} tập dữ liệu ảo.")
+        target = "Neon" if url.host != "db" else database
+        print(f"Đã kết nối {target} với {len(views)} view và {len(virtual)} tập dữ liệu ảo.")
 
 
 if __name__ == "__main__":

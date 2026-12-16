@@ -12,13 +12,23 @@ import { formatRating } from "../../utils/catalog";
 import RatingStars from "./RatingStars";
 import "./dishReviews.css";
 
-export function DishRatingLink({ page }: { page: PublicReviewPage | null }) {
-  if (!page || page.average_rating === null) return null;
+export function DishRatingLink({
+  page,
+  fallback,
+}: {
+  page: PublicReviewPage | null;
+  fallback?: { average_rating?: number | null; review_count?: number };
+}) {
+  const average = page
+    ? page.average_rating
+    : (fallback?.average_rating ?? null);
+  const total = page ? page.total : (fallback?.review_count ?? 0);
+  if (average === null || total <= 0) return null;
   return (
     <a className="dish-rating-link" href="#dish-reviews">
       <Star size={16} aria-hidden fill="var(--vv-brand)" />
-      <strong>{formatRating(page.average_rating)}/5</strong>
-      <span>{page.total.toLocaleString("vi-VN")} đánh giá</span>
+      <strong>{formatRating(average)}/5</strong>
+      <span>{total.toLocaleString("vi-VN")} đánh giá</span>
     </a>
   );
 }

@@ -1,4 +1,6 @@
 .runtime/
+.vercel/
+*.dump
 .pytest_cache/
 .ruff_cache/
 *.tsbuildinfo

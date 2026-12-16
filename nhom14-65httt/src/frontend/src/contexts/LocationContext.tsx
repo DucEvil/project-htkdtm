@@ -1,10 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LocationContext } from "./locationState";
-import type { SearchLocation } from "../utils/locationValidation";
+import {
+  readStoredLocation,
+  writeStoredLocation,
+  type SearchLocation,
+} from "../utils/locationValidation";
 
-/** Chỉ giữ vị trí trong bộ nhớ, không tự xin quyền khi mở ứng dụng. */
+/** Giữ vị trí trong phiên mở tab (sessionStorage) để tải lại trang không bị mất; không tự xin quyền khi mở ứng dụng. */
 export function LocationProvider({ children }: { children: ReactNode }) {
-  const [location, setLocation] = useState<SearchLocation | null>(null);
+  const [location, setLocation] = useState<SearchLocation | null>(() =>
+    readStoredLocation(),
+  );
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
   const request = useRef(0);
@@ -19,12 +25,14 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     request.current++;
     setLocating(false);
     setError("");
+    writeStoredLocation(point);
     setLocation(point);
   }
   function clear() {
     request.current++;
     setLocating(false);
     setError("");
+    writeStoredLocation(null);
     setLocation(null);
   }
   function locate() {

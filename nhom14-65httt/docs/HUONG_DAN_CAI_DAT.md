@@ -254,6 +254,49 @@ Khi không có GNU Make, có thể chạy trực tiếp các bộ kiểm thử h
   - *Lỗi cleanup `DROP DATABASE`:* dừng lại kiểm tra session đang giữ kết nối thay vì dùng `DROP DATABASE ... WITH (FORCE)` hoặc `pg_terminate_backend`.
 - **Ghi chú tùy chọn cho Windows Antigravity:** nếu môi trường sandbox chặn PostgreSQL TCP, Docker Engine hoặc GNU Make, sử dụng cơ chế phê duyệt lệnh chính thức (command approval) cho đúng lệnh kiểm thử đã rà soát thay vì tắt sandbox toàn cục. Thành viên không dùng Antigravity chạy bình thường qua Git Bash hoặc PowerShell.
 
+## Triển khai phiên bản dùng chung
+
+**Bản trực tuyến.** [Vị Việt](https://viviet-nhom14.vercel.app) kết nối API Render với PostgreSQL trên Neon. Thành viên nhóm có thể [tạo tài khoản](https://viviet-nhom14.vercel.app/register) hoặc [đăng nhập](https://viviet-nhom14.vercel.app/login). Khi thử đặt món, hãy dùng thông tin giao hàng mẫu.
+
+Lần triển khai đầu tiên ngày 16/12/2026 đã chuyển 40 quán, 428 món, 180 nguyên liệu và 4.000 công thức. Tài khoản cá nhân, đơn hàng, lịch sử tương tác và liên kết giữa chủ quán với quán cũ vẫn ở máy local. Muốn xử lý đơn của một quán đã chuyển, cần liên kết quán với tài khoản chủ quán trực tuyến tương ứng. Tài khoản kỹ thuật PostgreSQL không dùng để đăng nhập giao diện quản trị.
+
+Nhóm dùng một giao diện trên Vercel, một API FastAPI trên Render và một PostgreSQL trên Neon. Việc kéo mã từ GitHub không đồng bộ các bản ghi. Docker trên từng máy vẫn có database riêng trong volume `pgdata`.
+
+| Thành phần | Cấu hình triển khai |
+| --- | --- |
+| Vercel | Thư mục `nhom14-65httt/src/frontend`, Vite, Node 24, `npm run build`, đầu ra `dist`. Tệp `vercel.json` hỗ trợ mở trực tiếp các đường dẫn React. |
+| Render | Docker, thư mục build `./nhom14-65httt`, Dockerfile `./nhom14-65httt/src/backend/Dockerfile`, cổng 8000. Dùng lệnh khởi chạy trong Dockerfile. |
+| Neon | PostgreSQL 16 tại Singapore. Dùng kết nối trực tiếp có TLS khi di chuyển dữ liệu. Sao lưu và kiểm tra phiên bản Alembic trước khi cập nhật schema. |
+
+### Kết nối các dịch vụ
+
+1. Trên Render, đặt `DATABASE_URL` cho tài khoản ứng dụng `viviet_web` theo dạng `postgresql+psycopg2://viviet_web:<mật-khẩu-đã-mã-hóa-URL>@<máy-chủ>.neon.tech:5432/viviet?sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt`. Dùng tài khoản riêng khi chạy migration. Tạo `SECRET_KEY` riêng cho môi trường dùng chung và đặt `BACKEND_CORS_ORIGINS` thành `["https://viviet-nhom14.vercel.app"]`.
+2. Nếu dùng chức năng tải ảnh hoặc phân tích nguyên liệu bằng AI, cấu hình các biến `CLOUDINARY_*` và `GEMINI_API_KEY` riêng trên Render. Không đưa chuỗi kết nối hoặc khóa bí mật vào biến bắt đầu bằng `VITE_`, Git hoặc ảnh chụp báo cáo.
+3. Trên Vercel, đặt `VITE_API_BASE_URL=https://viviet-nhom14-api.onrender.com/api/v1` cho môi trường Production. Build lại khi đổi địa chỉ API.
+4. Kiểm tra API trước khi gắn tên miền. `/health` xác nhận tiến trình FastAPI đang chạy. `/ready` phải trả HTTP 200 để xác nhận kết nối database. Sau đó kiểm tra danh sách quán, thực đơn, đăng nhập và quy trình tạo đơn bằng dữ liệu thử của nhóm.
+
+Lần triển khai này dùng Vercel CLI từ thư mục frontend và triển khai thủ công backend từ GitHub. Khi cập nhật, kiểm tra đúng commit trên Render và đúng dự án Vercel trước khi phát hành. Đẩy mã lên GitHub chưa tự động cập nhật hai dịch vụ.
+
+```powershell
+$api = "https://viviet-nhom14-api.onrender.com"
+Invoke-RestMethod "$api/ready"
+(Invoke-RestMethod "$api/api/v1/restaurants/?limit=1").total
+```
+
+[Render Free](https://render.com/docs/free) có thể tạm dừng dịch vụ khi không có lưu lượng. Lần truy cập sau thời gian nghỉ có thể mất khoảng một phút. Xem thêm hướng dẫn [định tuyến Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite) và [khôi phục PostgreSQL trên Neon](https://neon.com/docs/import/migrate-from-postgres).
+
+### Chọn nguồn dữ liệu cho dashboard tổng quan
+
+Mặc định Superset đọc PostgreSQL trong Docker. Để đọc Neon, lưu chuỗi kết nối của tài khoản `vv_reader` trong `.runtime/superset/cloud/reader` theo mẫu `postgresql://vv_reader:<mat-khau-da-ma-hoa-URL>@<may-chu>.neon.tech:5432/viviet`. Không thêm tham số truy vấn. Tác vụ khởi tạo tự cấu hình kiểm tra chứng chỉ TLS, kiểm tra quyền đọc 8 view BI và từ chối tài khoản có quyền thao tác trực tiếp trên các bảng nghiệp vụ.
+
+Chạy từ thư mục nhóm sau khi đổi nguồn. Để trở lại dữ liệu local, di chuyển tệp `reader` ra ngoài thư mục `cloud` rồi chạy lại lệnh này.
+
+```powershell
+docker compose --profile bi up -d --build --wait --wait-timeout 240
+```
+
+Dashboard 100 đơn luôn dùng `viviet_bi_sample` tại máy local. Tài khoản Superset và cấu hình dashboard vẫn được lưu trong database metadata riêng.
+
 ## Kiểm tra
 
 Mốc F.12.13: danh sách quán admin ở /admin/restaurants, mở từ tài khoản admin đã được cấp hợp lệ. Thử lọc chờ duyệt/đã duyệt/tạm ngừng, phân trang và mở thông tin quán. Chưa có nút duyệt/tạm ngừng trong mốc này. 366 kiểm thử frontend và một Playwright adminRestaurants đạt, TypeScript/lint/build đạt. Chạy `npx playwright test e2e/adminRestaurants.spec.ts` với frontend dev server và E2E_BASE_URL/E2E_BROWSER_CHANNEL như các mốc trước; test chặn API, chưa kiểm chứng backend/PostgreSQL thật.

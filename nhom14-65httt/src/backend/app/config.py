@@ -80,6 +80,9 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> str:
+        # Neon trả URI PostgreSQL không chỉ định driver. Dùng psycopg2 như cấu hình Docker.
+        if self.DATABASE_URL.startswith("postgresql://"):
+            return self.DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
         if self.DATABASE_URL:
             return self.DATABASE_URL
         return URL.create(

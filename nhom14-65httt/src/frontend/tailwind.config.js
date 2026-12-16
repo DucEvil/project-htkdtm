@@ -9,6 +9,7 @@
 export default {
   content: [
     "./src/components/storefront/**/*.{ts,tsx}",
+    "./src/components/recommendation/**/*.{ts,tsx}",
     "./src/components/cart/CartDrawer.tsx",
     "./src/pages/HomePage.tsx",
   ],

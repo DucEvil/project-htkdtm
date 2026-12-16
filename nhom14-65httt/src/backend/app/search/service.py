@@ -15,6 +15,10 @@ from app.menu import service as menu
 from app.menu.models import MenuItem, MenuItemIngredient
 from app.restaurants import service as restaurants
 from app.restaurants.models import Restaurant, RestaurantStatus
+from app.reviews.summary import (
+    dish_and_restaurant_rating_summaries,
+    restaurant_rating_summaries,
+)
 from app.search.schemas import (
     DishSearchPage,
     DishSearchResult,
@@ -99,13 +103,18 @@ def search_restaurants(db: Session, params: SearchParams) -> RestaurantSearchPag
         if distance is not None and _matches(tokens, restaurant.name, restaurant.address):
             matches.append((distance, restaurant))
     matches.sort(key=lambda match: (match[0], match[1].id))
+    page = matches[params.offset : params.offset + params.limit]
+    ratings = restaurant_rating_summaries(db, (row.id for _, row in page))
     now = restaurants.utcnow()
     return RestaurantSearchPage(
         items=[
             RestaurantSearchResult(
-                **restaurants.public_data(row, now).model_dump(), distance_km=dist
+                **restaurants.public_data(
+                    row, now, rating_summary=ratings.get(row.id)
+                ).model_dump(),
+                distance_km=dist,
             )
-            for dist, row in matches[params.offset : params.offset + params.limit]
+            for dist, row in page
         ],
         total=len(matches),
         offset=params.offset,
@@ -143,13 +152,18 @@ def search_dishes(db: Session, params: SearchParams) -> DishSearchPage:
                 selectinload(MenuItem.ingredient_links).joinedload(MenuItemIngredient.ingredient)
             )
         ).all()
+    item_ratings, rest_ratings = dish_and_restaurant_rating_summaries(
+        db, (row.restaurant_id for _, row in page)
+    )
     now = restaurants.utcnow()
     return DishSearchPage(
         items=[
             DishSearchResult(
-                **menu.menu_data(row).model_dump(),
+                **menu.menu_data(row, rating_summary=item_ratings.get(row.id)).model_dump(),
                 distance_km=dist,
-                restaurant=restaurants.public_data(row.restaurant, now),
+                restaurant=restaurants.public_data(
+                    row.restaurant, now, rating_summary=rest_ratings.get(row.restaurant_id)
+                ),
             )
             for dist, row in page
         ],

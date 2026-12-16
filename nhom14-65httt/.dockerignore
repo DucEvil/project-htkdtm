@@ -8,6 +8,8 @@
 # Environment and secrets
 **/.env*
 .runtime
+**/.vercel
+**/*.dump
 
 # Python dependencies and cache
 **/.venv

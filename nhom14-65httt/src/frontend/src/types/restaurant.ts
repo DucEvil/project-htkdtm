@@ -17,6 +17,8 @@ export interface RestaurantPublic {
   accepting_orders: boolean;
   is_open: boolean;
   can_receive_orders: boolean;
+  average_rating?: number | null;
+  review_count?: number;
 }
 
 export type RestaurantStatus = "pending" | "approved" | "suspended";

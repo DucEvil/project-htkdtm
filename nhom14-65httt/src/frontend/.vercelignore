@@ -1,0 +1,11 @@
+.env*
+.vercel
+node_modules
+dist
+coverage
+playwright-report
+test-results
+*.log
+*.tsbuildinfo
+*.db
+*.dump
