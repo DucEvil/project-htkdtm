@@ -277,11 +277,34 @@ def test_reconciliation_passes_on_real_data(bi_db):
         result = reconcile(db)
     assert result.passed, result.failures
     assert result.get("order_items").fact == 4
+    assert result.get("orders").fact == result.get("order_statuses").fact == 3
+    assert result.get("matched_impressions").fact == 2
+    assert result.get("clicked_impressions").fact == 2
+    assert result.get("carted_impressions").fact == 1
     assert result.get("completed_revenue").source == Decimal(190000)
     assert result.get("valid_orders").fact == 2
     assert result.get("sessions").fact == 3
     assert result.get("reviews").fact == 1
     validate_reconciliation(result)
+
+
+def test_reconciliation_detects_wrong_status_even_when_order_count_matches(bi_db):
+    with Session(bi_db) as db:
+        # Tạo sai lệch ở một mã đơn trong view tạm của riêng kết nối kiểm thử.
+        db.execute(
+            text(
+                "CREATE TEMP VIEW fact_order_item AS SELECT fact_id, order_id, line_total, "
+                "is_valid_order, is_completed, CASE WHEN order_id=1 THEN 'cancelled' "
+                "ELSE status END AS status FROM main.fact_order_item"
+            )
+        )
+        try:
+            result = reconcile(db)
+            assert result.get("orders").passed
+            assert result.get("order_statuses").fact == 2
+            assert not result.passed
+        finally:
+            db.execute(text("DROP VIEW temp.fact_order_item"))
 
 
 def test_reconciliation_reports_every_failing_pair():

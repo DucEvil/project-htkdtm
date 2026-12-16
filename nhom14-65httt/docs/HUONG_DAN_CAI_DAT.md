@@ -150,6 +150,8 @@ Nếu bản chạy trực tiếp đang dùng 5173 và 8000, đặt `FRONTEND_POR
 - Để kiểm tra bộ lọc, chọn mã quán rồi bấm **Apply filters**. **Quán** áp dụng cho cả sáu biểu đồ (`restaurant_id`). **Khoảng thời gian** lọc riêng hai thẻ đơn và doanh thu thực tế theo `fact_order_item.created_at` (lưu ý preset `Last quarter` trong Superset 6.1.0 là cửa sổ trượt 3 tháng, còn quý trước theo lịch chọn `Previous → previous calendar quarter`). **Khoảng giá** lọc riêng biểu đồ phân bố giá và bảng thực đơn theo quán (`price_band`).
 - Kiểm tra tích hợp bằng `bash scripts/smoke_compose.sh` và `docker compose exec backend python -m app.etl.run_etl`. Kiểm tra Superset bằng `curl --max-time 10 http://127.0.0.1:8088/health` rồi đăng nhập để xác nhận biểu đồ truy vấn được dữ liệu.
 
+**Báo cáo 100 đơn mô phỏng.** Sau khi dịch vụ đã sẵn sàng, chạy [hai lệnh tạo dashboard riêng](DOI_SOAT_BI.md#4-chạy-lại). Mở [Vị Việt BI](http://127.0.0.1:8088/superset/dashboard/vi-viet-bi/) bằng tài khoản Superset hiện có. Giữ bộ lọc thời gian ở `No filter` để xem đủ bộ dữ liệu chốt ngày 05/12/2026. Hai dashboard cùng chạy trên Superset và dùng hai database khác nhau.
+
 Dừng bằng `docker compose --profile bi stop`. Mở lại bằng `docker compose --profile bi up -d --wait --wait-timeout 240`. Dùng `docker compose --profile bi down` để gỡ container mà vẫn giữ volume. Tránh `down -v` khi cần giữ dữ liệu. Cấu hình này dành cho phát triển và demo trên máy cá nhân.
 
 ### Khởi chạy riêng ứng dụng và PostgreSQL

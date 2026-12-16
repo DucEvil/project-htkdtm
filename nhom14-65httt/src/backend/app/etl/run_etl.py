@@ -35,6 +35,12 @@ def main(argv: list[str] | tuple[str, ...] = ()) -> int:
     )
     args = parser.parse_args(list(argv))
     with SessionLocal() as db:
+        # Tất cả truy vấn đối chiếu nhìn cùng một ảnh chụp dù có đơn mới trong lúc chạy.
+        if db.get_bind().dialect.name == "postgresql":
+            db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+            db.connection().exec_driver_sql("SET TRANSACTION READ ONLY")
+        elif db.get_bind().dialect.name == "sqlite":
+            db.connection().exec_driver_sql("BEGIN")
         result = reconcile(db)
         quality = run_quality_checks(db)
         kpis = compute_kpis(db, include_simulated=args.include_simulated)
