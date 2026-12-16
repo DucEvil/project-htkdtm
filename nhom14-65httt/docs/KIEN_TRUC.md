@@ -68,7 +68,7 @@ sequenceDiagram
 2. Việc trả danh sách tạo bản ghi gợi ý. Frontend gửi `impression` khi ít nhất 50% thẻ nằm trong vùng nhìn thấy của tab đang hiện. Các sự kiện nhấp, thêm giỏ và phản hồi dùng chung thông tin phiên. Xem [danh mục sự kiện](EVENT_CATALOG.md).
 3. Với đơn hợp lệ, hệ thống đối chiếu từng dòng món với lần nhấp sau hiển thị gần nhất của cùng người, phiên và món trong 30 phút trước khi đặt. Một đơn có thể chứa cả món được gợi ý và món khách tự tìm.
 4. [Các view BI](../src/database/bi/README.md) gồm bốn chiều ngày, người dùng, quán, món và bốn bảng sự kiện dạng view cho dòng đơn, lượt gợi ý, phiên, đánh giá. Lệnh ETL so sánh nguồn với view, kiểm tra chất lượng và tính 9 KPI trực tiếp trên dữ liệu hiện có.
-5. Superset dùng tài khoản `vv_reader` để đọc 8 view. Cấu hình biểu đồ và tài khoản BI nằm trong cơ sở dữ liệu riêng `vv_superset`. Hai thẻ đơn và doanh thu loại dữ liệu mô phỏng. Các biểu đồ danh mục tính cả dữ liệu mô phỏng.
+5. Superset dùng tài khoản `vv_reader` để đọc 9 view. Cấu hình biểu đồ và tài khoản BI nằm trong cơ sở dữ liệu riêng `vv_superset`. Hai thẻ đơn và doanh thu loại dữ liệu mô phỏng. Các biểu đồ danh mục tính cả dữ liệu mô phỏng.
 
 Đánh giá món sau mua, phản hồi về gợi ý và [đánh giá mù](../src/backend/README.md#đánh-giá-mù-gợi-ý) phục vụ ba mục đích khác nhau. Điểm sao của món không được dùng làm kết quả Precision@5.
 
