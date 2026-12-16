@@ -28,6 +28,12 @@ import type {
 import type { OrderDetail } from "../types/order";
 import type { VendorStats, VendorStatsQuery } from "../types/insights";
 import type {
+  AnalyzeResult,
+  ReviewInsights,
+  VendorReviewPage,
+  VendorReviewQuery,
+} from "../types/reviewInsights";
+import type {
   RestaurantCreate,
   RestaurantDetail,
   RestaurantUpdate,
@@ -156,4 +162,32 @@ export function getVendorStats(
     `/vendor/stats${queryString({ from_date, to_date })}`,
     { signal },
   );
+}
+
+/** Nhận xét của quán, lọc theo khía cạnh và cảm xúc; không có thông tin khách. */
+export function listVendorReviews(
+  { days, sentiment, aspect, offset, limit }: VendorReviewQuery = {},
+  { signal }: ReadOptions = {},
+): Promise<VendorReviewPage> {
+  return apiClient.request(
+    `/vendor/reviews${queryString({ days, sentiment, aspect, offset, limit })}`,
+    { signal },
+  );
+}
+
+export function getReviewInsights(
+  days?: number,
+  { signal }: ReadOptions = {},
+): Promise<ReviewInsights> {
+  return apiClient.request(`/vendor/reviews/insights${queryString({ days })}`, {
+    signal,
+  });
+}
+
+/** Gemini đọc theo lô nên cần thời gian chờ dài hơn mặc định. */
+export function analyzeVendorReviews(): Promise<AnalyzeResult> {
+  return apiClient.request("/vendor/reviews/analyze", {
+    method: "POST",
+    timeoutMs: 45_000,
+  });
 }

@@ -2,6 +2,7 @@ import {
   Carrot,
   ChartColumn,
   ClipboardList,
+  MessageSquareText,
   LayoutDashboard,
   Pencil,
   Sparkles,
@@ -130,6 +131,14 @@ export default function AccountPage() {
           <Link to="/vendor/stats">
             <ChartColumn className="shortcut-icon" size={40} aria-hidden />
             Thống kê quán
+          </Link>
+          <Link to="/vendor/reviews">
+            <MessageSquareText
+              className="shortcut-icon"
+              size={40}
+              aria-hidden
+            />
+            Phân tích đánh giá
           </Link>
         </div>
       )}

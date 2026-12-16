@@ -32,6 +32,7 @@ import IngredientCatalogPage from "./pages/admin/IngredientCatalogPage";
 import DishCatalogPage from "./pages/admin/DishCatalogPage";
 import AdminUserManagePage from "./pages/admin/UserManagePage";
 import AdminDataQualityPage from "./pages/admin/DataQualityPage";
+import VendorReviewsPage from "./pages/vendor/ReviewsPage";
 import VendorStatsPage from "./pages/vendor/StatsPage";
 
 export default function AppRouter() {
@@ -74,6 +75,7 @@ function AppRoutes() {
               />
               <Route path="vendor/profile" element={<VendorProfilePage />} />
               <Route path="vendor/stats" element={<VendorStatsPage />} />
+              <Route path="vendor/reviews" element={<VendorReviewsPage />} />
               <Route path="vendor/orders" element={<VendorOrderManagePage />} />
               <Route
                 path="vendor/orders/:id"
