@@ -196,7 +196,7 @@ test("đánh giá gợi ý trên điện thoại, giữ lựa chọn khi gửi l
     "Chưa có món đủ điều kiện",
   );
   await start.click();
-  await expect(page.getByText(/Phiếu chạy thử/)).toBeVisible();
+  await expect(page.getByText(/chạy thử/i)).toHaveCount(0);
   const submit = page.getByRole("button", { name: "Gửi đánh giá" });
   const yes = page
     .getByRole("group", { name: "Bún chả" })
@@ -225,7 +225,9 @@ test("đánh giá gợi ý trên điện thoại, giữ lựa chọn khi gửi l
   await expect(page.getByRole("alert")).toHaveText("Hãy thử lại.");
   await expect(yes).toBeChecked();
   await submit.click();
-  await expect(page.getByRole("status")).toContainText("Đã lưu phiếu chạy thử");
+  await expect(page.getByRole("status")).toContainText(
+    "Đã ghi nhận đánh giá của bạn.",
+  );
   await page.getByRole("button", { name: "Đánh giá tình huống khác" }).click();
   await expect(start).toBeEnabled();
   expect(starts).toBe(2);

@@ -28,7 +28,7 @@ import {
   restaurantAvailability,
   restaurantHours,
 } from "../../utils/catalog";
-import { dishImageUrl, isDishIllustration } from "../../utils/dishImage";
+import { dishImageUrl } from "../../utils/dishImage";
 import {
   formatDistance,
   itemMatchesQuery,
@@ -317,21 +317,14 @@ export default function RestaurantModal({
                   {/* Ảnh món */}
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-brand-soft/60 sm:h-24 sm:w-24">
                     {imgUrl ? (
-                      <>
-                        <img
-                          src={imgUrl}
-                          alt={item.name}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover"
-                        />
-                        {isDishIllustration(imgUrl) && (
-                          <span className="absolute bottom-1 right-1 rounded bg-black/60 px-1 py-0.5 text-[9px] font-medium text-white">
-                            AI
-                          </span>
-                        )}
-                      </>
+                      <img
+                        src={imgUrl}
+                        alt={item.name}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
                     ) : (
                       <span className="grid h-full w-full place-items-center text-navy/40">
                         <UtensilsCrossed className="h-6 w-6" aria-hidden />

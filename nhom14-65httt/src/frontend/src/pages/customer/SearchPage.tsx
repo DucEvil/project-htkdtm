@@ -135,7 +135,6 @@ export default function SearchPage() {
           alt=""
           className="discovery-cover"
         />
-        <span className="discovery-caption">Ảnh minh họa · AI</span>
       </header>
       <div className="search-layout">
         <LocationPicker />

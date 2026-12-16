@@ -25,7 +25,7 @@ test("ảnh minh họa local tải được, có nhãn và không cần dịch v
   await expect(illustration).toBeVisible();
   await expect(
     page.getByText("Ảnh minh họa · AI", { exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   const sizes = await page.evaluate(async () =>
     Promise.all(
       [

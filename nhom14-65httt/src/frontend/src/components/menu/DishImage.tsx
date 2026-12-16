@@ -32,9 +32,6 @@ function ImageContent({ url, name }: { url: string | null; name: string }) {
             {failed ? "Chưa tải được ảnh món" : "Quán chưa thêm ảnh món"}
           </span>
         )}
-        {url && !failed && isDishIllustration(url) && (
-          <span className="dish-image-caption">Ảnh minh họa · AI</span>
-        )}
       </div>
     </div>
   );

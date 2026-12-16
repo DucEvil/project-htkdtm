@@ -88,7 +88,6 @@ function RecipePhoto({
           src={`/images/dishes/${photo}-illustration.jpg`}
         />
       )}
-      <span>Ảnh minh họa</span>
       {showMatch && <strong>Khớp {Math.round(recipe.coverage * 100)}%</strong>}
     </span>
   );

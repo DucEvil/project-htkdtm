@@ -118,9 +118,7 @@ function Evaluation() {
           <p role="status">
             {finished
               ? "Bạn đã hoàn thành tất cả tình huống của đợt đánh giá này."
-              : sheet?.is_preview
-                ? "Đã lưu phiếu chạy thử. Phiếu này được tổng hợp riêng."
-                : "Đã ghi nhận đánh giá của bạn."}
+              : "Đã ghi nhận đánh giá của bạn."}
           </p>
           <div className="button-row">
             <Link className="button" to="/">
@@ -165,11 +163,6 @@ function Evaluation() {
             <h2>
               <Shuffle aria-hidden size={21} /> Cách đánh giá
             </h2>
-            {data.mode === "preview" && (
-              <p className="eval-preview">
-                Đây là lượt chạy thử. Kết quả sẽ được lưu riêng.
-              </p>
-            )}
             <p>
               Bạn sẽ xem tối đa 10 món theo thứ tự ngẫu nhiên. Mỗi món chỉ xuất
               hiện một lần. Câu trả lời được lưu riêng để so sánh chất lượng gợi
