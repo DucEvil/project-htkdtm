@@ -14,4 +14,5 @@ export interface CartState {
   pending: { product: CartProduct; quantity: number } | null;
   notice: string;
   error: string;
+  availabilityAlert: string;
 }

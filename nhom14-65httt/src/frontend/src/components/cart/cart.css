@@ -16,6 +16,39 @@
   font-weight: 600;
   margin: 14px 0;
 }
+.cart-availability-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  margin: 12px 0 20px;
+  border-radius: 16px;
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+  color: #78350f;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.cart-availability-alert svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #d97706;
+}
+.cart-availability-alert p {
+  margin: 0;
+  flex: 1;
+}
+.cart-availability-alert button {
+  background: transparent;
+  border: 0;
+  color: #92400e;
+  padding: 4px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.cart-availability-alert button:hover {
+  background: #fef3c7;
+}
 .cart-restaurant {
   color: var(--vv-muted);
   font-size: 14px;

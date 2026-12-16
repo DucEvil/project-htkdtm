@@ -11,5 +11,7 @@ export interface CartContextValue extends CartState {
   clear: () => void;
   confirm: () => void;
   cancel: () => void;
+  dismissAlert: () => void;
+  refreshAvailability: () => Promise<void>;
 }
 export const CartContext = createContext<CartContextValue | null>(null);

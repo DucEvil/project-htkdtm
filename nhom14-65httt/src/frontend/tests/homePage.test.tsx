@@ -151,6 +151,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   vi.mocked(restaurantsApi.listRestaurants).mockResolvedValue({
     items: [r1, r2],
     total: 2,
