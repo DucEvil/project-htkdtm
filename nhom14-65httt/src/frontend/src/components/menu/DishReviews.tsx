@@ -10,6 +10,7 @@ import type { PublicReviewPage } from "../../types/review";
 import { orderTime } from "../../utils/orders";
 import { formatRating } from "../../utils/catalog";
 import RatingStars from "./RatingStars";
+import { buildPageTokens } from "../../utils/pagination";
 import "./dishReviews.css";
 
 export function DishRatingLink({
@@ -118,7 +119,46 @@ export default function DishReviews({
                 >
                   <ChevronLeft aria-hidden size={20} />
                 </button>
-                <span aria-live="polite">
+                <div
+                  className="vv-pagination-pages"
+                  role="group"
+                  aria-label="Số trang đánh giá"
+                >
+                  {buildPageTokens(
+                    Math.floor(page.offset / page.limit) + 1,
+                    Math.max(1, Math.ceil(page.total / page.limit)),
+                  ).map((token) =>
+                    typeof token === "number" ? (
+                      <button
+                        key={token}
+                        type="button"
+                        className={`vv-pagination-num${token === Math.floor(page.offset / page.limit) + 1 ? " is-active" : ""}`}
+                        aria-label={`Trang đánh giá ${token}`}
+                        aria-current={
+                          token === Math.floor(page.offset / page.limit) + 1
+                            ? "page"
+                            : undefined
+                        }
+                        disabled={
+                          busy ||
+                          token === Math.floor(page.offset / page.limit) + 1
+                        }
+                        onClick={() => changePage((token - 1) * page.limit)}
+                      >
+                        {token}
+                      </button>
+                    ) : (
+                      <span
+                        key={token}
+                        className="vv-pagination-ellipsis"
+                        aria-hidden="true"
+                      >
+                        …
+                      </span>
+                    ),
+                  )}
+                </div>
+                <span aria-live="polite" className="vv-pagination-summary">
                   Trang {page.offset / page.limit + 1} /{" "}
                   {Math.ceil(page.total / page.limit)}
                 </span>

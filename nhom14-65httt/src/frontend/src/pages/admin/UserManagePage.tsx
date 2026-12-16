@@ -5,6 +5,7 @@ import { listAdminUsers, updateAdminUserRole } from "../../api/admin";
 import { ApiError, errorMessage } from "../../api/client";
 import AccountDialog from "../../components/auth/AccountDialog";
 import { Notice } from "../../components/common/Feedback";
+import Pagination from "../../components/common/Pagination";
 import StatTile from "../../components/charts/StatTile";
 import { useAuth } from "../../hooks/useAuth";
 import { useNotify } from "../../hooks/useNotify";
@@ -255,26 +256,18 @@ function Users({ adminId }: { adminId: number }) {
                 </table>
               </div>
             )}
-            <div className="insights-pagination">
-              <button
-                disabled={offset === 0}
-                onClick={() => setOffset(Math.max(0, offset - LIMIT))}
-              >
-                Trang trước
-              </button>
-              <span>
-                {page.total === 0
+            <Pagination
+              offset={offset}
+              limit={LIMIT}
+              total={page.total}
+              ariaLabel="Phân trang tài khoản"
+              summary={`${
+                page.total === 0
                   ? "0"
-                  : `${offset + 1}–${Math.min(offset + LIMIT, page.total)}`}{" "}
-                / {page.total}
-              </span>
-              <button
-                disabled={offset + LIMIT >= page.total}
-                onClick={() => setOffset(offset + LIMIT)}
-              >
-                Trang sau
-              </button>
-            </div>
+                  : `${offset + 1}–${Math.min(offset + LIMIT, page.total)}`
+              } / ${page.total}`}
+              onChange={setOffset}
+            />
           </div>
         )
       )}

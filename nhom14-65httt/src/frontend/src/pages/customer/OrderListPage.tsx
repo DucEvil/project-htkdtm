@@ -7,6 +7,7 @@ import { useAuth } from "../../hooks/useAuth";
 
 import OrderCard from "../../components/order/OrderCard";
 import OrderError from "../../components/order/OrderError";
+import Pagination from "../../components/common/Pagination";
 import "./orders.css";
 
 export default function OrderListPage() {
@@ -70,24 +71,14 @@ function OrderList() {
               </div>
             )}
             {(offset > 0 || result.data.length > 10) && (
-              <nav
-                className="order-pagination"
-                aria-label="Phân trang đơn hàng"
-              >
-                <button
-                  disabled={!offset}
-                  onClick={() => setOffset((value) => Math.max(0, value - 10))}
-                >
-                  Trang trước
-                </button>
-                <span>Trang {offset / 10 + 1}</span>
-                <button
-                  disabled={result.data.length <= 10}
-                  onClick={() => setOffset((value) => value + 10)}
-                >
-                  Trang sau
-                </button>
-              </nav>
+              <Pagination
+                offset={offset}
+                limit={10}
+                hasNext={result.data.length > 10}
+                ariaLabel="Phân trang đơn hàng"
+                summary={`Trang ${offset / 10 + 1}`}
+                onChange={setOffset}
+              />
             )}
           </>
         )
