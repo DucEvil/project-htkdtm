@@ -22,7 +22,7 @@ export default function LocationPicker({
       <p className="location-privacy">
         {purpose === "delivery"
           ? "Chỉ xin quyền khi bạn bấm định vị. Khi gửi đơn, địa chỉ và tọa độ được lưu tạm trong tab để thử lại cùng yêu cầu nếu mất kết nối."
-          : "Chỉ định vị khi bạn cho phép. Vị trí được giữ trong lần mở trang này."}
+          : "Chỉ định vị khi bạn cho phép. Vị trí được giữ trong phiên mở tab này."}
       </p>
       <button
         type="button"

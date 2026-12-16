@@ -3,55 +3,79 @@ import { listRestaurants } from "../api/restaurants";
 import { searchRestaurants } from "../api/search";
 import { getRestaurantMenu } from "../api/menu";
 import { usePublicData } from "./usePublicData";
+import type { Page } from "../types/common";
+import type { RestaurantPublic } from "../types/restaurant";
 import type { SearchLocation } from "../utils/locationValidation";
 import type { StoreRestaurant } from "../utils/storefront";
 
-/** Bản mẫu khoảng 20 quán; giới hạn để tránh gửi quá nhiều yêu cầu thực đơn. */
-const MAX_RESTAURANTS = 40;
+const PAGE_SIZE = 40;
+const MENU_BATCH_SIZE = 8;
 const SEARCH_RADIUS_KM = 5;
+
+type RestaurantWithDistance = RestaurantPublic & { distance_km?: number };
+
+async function loadRestaurants(
+  latitude: number | null,
+  longitude: number | null,
+  signal: AbortSignal,
+) {
+  const restaurants = new Map<number, RestaurantWithDistance>();
+  let offset = 0;
+  while (true) {
+    signal.throwIfAborted();
+    const page = { offset, limit: PAGE_SIZE };
+    const { items, total }: Page<RestaurantWithDistance> =
+      latitude !== null && longitude !== null
+        ? await searchRestaurants(
+            {
+              lat: latitude,
+              lng: longitude,
+              radius: SEARCH_RADIUS_KM,
+              ...page,
+            },
+            { signal },
+          )
+        : await listRestaurants(page, { signal });
+    const previousSize = restaurants.size;
+    for (const item of items) restaurants.set(item.id, item);
+    offset += items.length;
+    // Dừng nếu máy chủ trả trang rỗng hoặc lặp lại trang trước.
+    if (offset >= total || restaurants.size === previousSize) break;
+  }
+  return [...restaurants.values()];
+}
 
 /**
  * Có vị trí: lấy quán phục vụ được trong bán kính 5 km (kèm khoảng cách).
  * Chưa có vị trí: lấy danh sách quán công khai, không hiển thị khoảng cách.
- * Thực đơn từng quán được tải song song; quán lỗi thực đơn vẫn hiển thị.
+ * Tải thực đơn theo từng đợt để hạn chế số yêu cầu đồng thời.
  */
 export function useStorefrontData(location: SearchLocation | null) {
   const latitude = location?.latitude ?? null;
   const longitude = location?.longitude ?? null;
   const loader = useCallback(
     async (signal: AbortSignal): Promise<StoreRestaurant[]> => {
-      const restaurants =
-        latitude !== null && longitude !== null
-          ? (
-              await searchRestaurants(
-                {
-                  lat: latitude,
-                  lng: longitude,
-                  radius: SEARCH_RADIUS_KM,
-                  limit: MAX_RESTAURANTS,
-                },
-                { signal },
-              )
-            ).items.map(({ distance_km, ...restaurant }) => ({
-              restaurant,
-              distanceKm: distance_km,
-            }))
-          : (
-              await listRestaurants({ limit: MAX_RESTAURANTS }, { signal })
-            ).items.map((restaurant) => ({ restaurant, distanceKm: null }));
-      const menus = await Promise.allSettled(
-        restaurants.map(({ restaurant }) =>
-          getRestaurantMenu(restaurant.id, { limit: 100 }, { signal }),
-        ),
-      );
-      return restaurants.map((entry, index) => {
-        const result = menus[index];
-        return {
-          ...entry,
-          menu: result.status === "fulfilled" ? result.value : [],
-          menuLoaded: result.status === "fulfilled",
-        };
-      });
+      const restaurants = await loadRestaurants(latitude, longitude, signal);
+      const results: StoreRestaurant[] = [];
+      for (let i = 0; i < restaurants.length; i += MENU_BATCH_SIZE) {
+        signal.throwIfAborted();
+        const batch = restaurants.slice(i, i + MENU_BATCH_SIZE);
+        const menus = await Promise.allSettled(
+          batch.map((restaurant) =>
+            getRestaurantMenu(restaurant.id, { limit: 100 }, { signal }),
+          ),
+        );
+        batch.forEach(({ distance_km, ...restaurant }, index) => {
+          const result = menus[index];
+          results.push({
+            restaurant,
+            distanceKm: distance_km ?? null,
+            menu: result.status === "fulfilled" ? result.value : [],
+            menuLoaded: result.status === "fulfilled",
+          });
+        });
+      }
+      return results;
     },
     [latitude, longitude],
   );

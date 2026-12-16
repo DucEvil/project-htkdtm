@@ -358,6 +358,17 @@
   margin: 4px 0 8px;
   color: var(--search-primary);
 }
+.result-rating {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0 0 6px;
+  color: var(--vv-muted);
+}
+.result-rating strong {
+  color: var(--vv-navy);
+}
 .result-restaurant {
   color: var(--vv-muted);
 }

@@ -87,6 +87,7 @@ async function choose(latitude = "0", longitude = "0") {
   );
 }
 beforeEach(() => {
+  sessionStorage.clear();
   vi.mocked(search.searchDishes)
     .mockReset()
     .mockResolvedValue(page([dish]));

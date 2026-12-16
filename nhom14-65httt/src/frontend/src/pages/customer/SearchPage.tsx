@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   Search,
   MapPin,
+  Star,
   Store,
   Utensils,
   Navigation,
@@ -19,7 +20,11 @@ import type {
   DishSearchResult,
   RestaurantSearchResult,
 } from "../../types/search";
-import { restaurantAvailability, restaurantHours } from "../../utils/catalog";
+import {
+  formatRating,
+  restaurantAvailability,
+  restaurantHours,
+} from "../../utils/catalog";
 import "./search.css";
 
 type Mode = "dishes" | "restaurants";
@@ -278,6 +283,41 @@ export default function SearchPage() {
                               <p className="result-price">
                                 {price.format(item.price)}
                               </p>
+                              <p className="result-rating">
+                                <Star
+                                  size={14}
+                                  aria-hidden
+                                  fill={
+                                    item.average_rating != null &&
+                                    (item.review_count ?? 0) > 0
+                                      ? "var(--vv-brand)"
+                                      : "none"
+                                  }
+                                  color={
+                                    item.average_rating != null &&
+                                    (item.review_count ?? 0) > 0
+                                      ? "#965a00"
+                                      : "var(--vv-muted)"
+                                  }
+                                />
+                                {item.average_rating != null &&
+                                (item.review_count ?? 0) > 0 ? (
+                                  <>
+                                    <strong>
+                                      {formatRating(item.average_rating)}/5
+                                    </strong>{" "}
+                                    <span>
+                                      (
+                                      {(item.review_count ?? 0).toLocaleString(
+                                        "vi-VN",
+                                      )}{" "}
+                                      đánh giá)
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span>Chưa có đánh giá</span>
+                                )}
+                              </p>
                               <p className="result-restaurant">
                                 <Link to={`/restaurants/${item.restaurant_id}`}>
                                   {item.restaurant_name}
@@ -330,6 +370,42 @@ export default function SearchPage() {
                                 </Link>
                               </h2>
                               <p>{restaurant.address}</p>
+                              <p className="result-rating">
+                                <Star
+                                  size={14}
+                                  aria-hidden
+                                  fill={
+                                    restaurant.average_rating != null &&
+                                    (restaurant.review_count ?? 0) > 0
+                                      ? "var(--vv-brand)"
+                                      : "none"
+                                  }
+                                  color={
+                                    restaurant.average_rating != null &&
+                                    (restaurant.review_count ?? 0) > 0
+                                      ? "#965a00"
+                                      : "var(--vv-muted)"
+                                  }
+                                />
+                                {restaurant.average_rating != null &&
+                                (restaurant.review_count ?? 0) > 0 ? (
+                                  <>
+                                    <strong>
+                                      {formatRating(restaurant.average_rating)}
+                                      /5
+                                    </strong>{" "}
+                                    <span>
+                                      (
+                                      {(
+                                        restaurant.review_count ?? 0
+                                      ).toLocaleString("vi-VN")}{" "}
+                                      đánh giá)
+                                    </span>
+                                  </>
+                                ) : (
+                                  <span>Chưa có đánh giá</span>
+                                )}
+                              </p>
                               <p
                                 className={
                                   restaurant.can_receive_orders

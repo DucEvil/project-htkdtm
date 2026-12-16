@@ -265,6 +265,17 @@
   color: var(--vv-muted);
   font-size: 12px;
 }
+.catalog-rating-inline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--vv-muted);
+}
+.catalog-rating-inline strong {
+  color: var(--vv-navy);
+}
 .catalog-caution {
   padding: 16px;
   border-radius: 16px;

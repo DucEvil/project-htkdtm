@@ -254,7 +254,11 @@ function CheckoutContent({ userId }: { userId: number }) {
         <ShoppingBag size={15} aria-hidden /> XÁC NHẬN BỮA NGON
       </span>
       <h1 id="checkout-heading">Đặt hàng, thanh toán khi nhận</h1>
-      <p>Kiểm tra món, địa chỉ và điểm giao trước khi gửi đơn tới quán.</p>
+      <p>
+        {import.meta.env.PROD
+          ? "Bản thực hành của Nhóm 14. Đơn hàng sẽ không được giao. Vui lòng dùng địa chỉ và số điện thoại mẫu."
+          : "Kiểm tra món, địa chỉ và điểm giao trước khi gửi đơn tới quán."}
+      </p>
       {message && (
         <Notice tone="error" reveal>
           {message}

@@ -56,8 +56,14 @@ def get_restaurant(
     return restaurant
 
 
-def public_data(restaurant: Restaurant, at: datetime | None = None) -> RestaurantPublic:
+def public_data(
+    restaurant: Restaurant,
+    at: datetime | None = None,
+    *,
+    rating_summary: tuple[float | None, int] | None = None,
+) -> RestaurantPublic:
     opened = is_open(restaurant, at)
+    average_rating, review_count = rating_summary if rating_summary is not None else (None, 0)
     return RestaurantPublic(
         reference=reference_for(restaurant),
         data_notice=(
@@ -81,6 +87,8 @@ def public_data(restaurant: Restaurant, at: datetime | None = None) -> Restauran
             and restaurant.accepting_orders
             and restaurant.status == RestaurantStatus.APPROVED
         ),
+        average_rating=average_rating,
+        review_count=review_count,
     )
 
 

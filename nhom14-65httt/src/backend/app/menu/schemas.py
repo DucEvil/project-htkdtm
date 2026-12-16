@@ -167,6 +167,8 @@ class MenuItemPublic(BaseModel):
     ingredients_verified: bool
     canonical_dish: CanonicalDishPublic
     ingredients: list[IngredientPublic]
+    average_rating: float | None = None
+    review_count: int = 0
 
 
 class MenuItemDetail(MenuItemPublic):

@@ -61,6 +61,8 @@ class RestaurantPublic(BaseModel):
     accepting_orders: bool
     is_open: bool
     can_receive_orders: bool
+    average_rating: float | None = None
+    review_count: int = 0
 
 
 class RestaurantDetail(RestaurantPublic):

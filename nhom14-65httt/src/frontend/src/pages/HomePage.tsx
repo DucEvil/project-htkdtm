@@ -170,10 +170,11 @@ function HomeContent({
               className="mt-1 text-xl font-extrabold text-navy sm:text-2xl"
             >
               {hasActiveFilter
-                ? `Kết quả phù hợp (${filtered.length} quán)`
+                ? "Kết quả phù hợp"
                 : location
                   ? "Quán ngon gần bạn"
                   : "Khám phá quán ngon"}
+              {data && !loading && !error && ` (${filtered.length} quán)`}
             </h2>
           </div>
 

@@ -150,6 +150,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  sessionStorage.clear();
   vi.mocked(restaurantsApi.listRestaurants).mockResolvedValue({
     items: [r1, r2],
     total: 2,
@@ -203,6 +204,42 @@ afterEach(() => {
 });
 
 describe("Trang chủ Vị Việt (Storefront)", () => {
+  it("hiển thị cả quán và thực đơn ở trang sau khi có hơn 40 quán", async () => {
+    const firstPage = Array.from({ length: 40 }, (_, i) => ({
+      ...r1,
+      id: i + 10,
+      name: `Quán ${i + 1}`,
+    }));
+    vi.mocked(restaurantsApi.listRestaurants)
+      .mockResolvedValueOnce({
+        items: firstPage,
+        total: 41,
+        offset: 0,
+        limit: 40,
+      })
+      .mockResolvedValueOnce({ items: [r2], total: 41, offset: 40, limit: 40 });
+    vi.mocked(menuApi.getRestaurantMenu).mockImplementation(async (id) =>
+      id === r2.id ? [m2] : [],
+    );
+
+    mountHome();
+    expect(
+      await screen.findByText("Khám phá quán ngon (41 quán)"),
+    ).toBeTruthy();
+    expect(restaurantsApi.listRestaurants).toHaveBeenCalledWith(
+      expect.objectContaining({ offset: 40 }),
+      expect.anything(),
+    );
+    expect(
+      screen.getByRole("button", { name: `Xem thực đơn quán ${r2.name}` }),
+    ).toBeTruthy();
+    expect(menuApi.getRestaurantMenu).toHaveBeenCalledWith(
+      r2.id,
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
   it("cho phép đặt món theo trạng thái quán và không hiện nhãn nguồn", async () => {
     const user = userEvent.setup();
     const active = {
@@ -324,6 +361,19 @@ describe("Trang chủ Vị Việt (Storefront)", () => {
 
   it("chọn địa chỉ giao hàng gọi searchRestaurants và hiển thị Top 5 gợi ý cho khách đã đăng nhập", async () => {
     const user = userEvent.setup();
+    vi.mocked(searchApi.searchRestaurants)
+      .mockResolvedValueOnce({
+        items: [{ ...r1, distance_km: 0.8 }],
+        total: 2,
+        offset: 0,
+        limit: 1,
+      })
+      .mockResolvedValueOnce({
+        items: [{ ...r2, distance_km: 1.4 }],
+        total: 2,
+        offset: 1,
+        limit: 1,
+      });
     mountHome(customerAuth);
 
     expect(
@@ -349,8 +399,14 @@ describe("Trang chủ Vị Việt (Storefront)", () => {
     expect(await screen.findByText("Top #1")).toBeTruthy();
     expect(screen.getByText("Bạn từng đặt món cùng loại.")).toBeTruthy();
     expect(screen.getByText("Hợp vị Miền Bắc")).toBeTruthy();
+    expect(await screen.findByText("Quán ngon gần bạn (2 quán)")).toBeTruthy();
     expect(searchApi.searchRestaurants).toHaveBeenCalledWith(
-      expect.objectContaining({ lat: 21.0074, lng: 105.8245, radius: 5 }),
+      expect.objectContaining({
+        lat: 21.0074,
+        lng: 105.8245,
+        radius: 5,
+        offset: 1,
+      }),
       expect.anything(),
     );
     expect(recApi.getRecommendations).toHaveBeenCalledWith(
@@ -361,5 +417,44 @@ describe("Trang chủ Vị Việt (Storefront)", () => {
       }),
       expect.anything(),
     );
+  });
+
+  it("hiển thị số sao trung bình của quán trên trang chủ và điểm sao từng món trong modal", async () => {
+    const user = userEvent.setup();
+    vi.mocked(restaurantsApi.listRestaurants).mockResolvedValue({
+      items: [
+        { ...r1, average_rating: 4.75, review_count: 12 },
+        { ...r2, average_rating: null, review_count: 0 },
+      ],
+      total: 2,
+      offset: 0,
+      limit: 40,
+    });
+    vi.mocked(menuApi.getRestaurantMenu).mockImplementation(async (id) =>
+      id === 1
+        ? [{ ...m1, average_rating: 4.8, review_count: 5 }]
+        : [{ ...m2, average_rating: null, review_count: 0 }],
+    );
+    mountHome();
+
+    expect(await screen.findByText("Phở Gia Truyền Hà Nội")).toBeTruthy();
+    const card1 = screen
+      .getByRole("button", { name: /Phở Gia Truyền Hà Nội/ })
+      .closest("article")!;
+    expect(within(card1).getByText("4,75")).toBeTruthy();
+    expect(within(card1).getByText("(12)")).toBeTruthy();
+
+    const card2 = screen
+      .getByRole("button", { name: /Cơm Tấm Sài Gòn 68/ })
+      .closest("article")!;
+    expect(within(card2).getByText("Chưa có đánh giá")).toBeTruthy();
+
+    await user.click(
+      screen.getByRole("button", { name: /Phở Gia Truyền Hà Nội/ }),
+    );
+    const modal = screen.getByRole("dialog");
+    expect(within(modal).getByText("4,75/5")).toBeTruthy();
+    expect(within(modal).getByText(/12 đánh giá/)).toBeTruthy();
+    expect(within(modal).getByText(/4,8 \(5\)/)).toBeTruthy();
   });
 });

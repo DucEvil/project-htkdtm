@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Search,
   ShoppingBag,
+  Star,
   UtensilsCrossed,
   X,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useCart } from "../../hooks/useCart";
 import {
   formatPrice,
+  formatRating,
   restaurantAvailability,
   restaurantHours,
 } from "../../utils/catalog";
@@ -142,6 +144,26 @@ export default function RestaurantModal({
                 {formatDistance(initial.distanceKm)}
               </span>
             )}
+            {restaurant &&
+              (restaurant.average_rating != null &&
+              (restaurant.review_count ?? 0) > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-navy">
+                  <Star
+                    className="h-3 w-3 fill-amber-400 text-amber-500"
+                    aria-hidden
+                  />
+                  {formatRating(restaurant.average_rating)}/5
+                  <span className="font-medium text-muted">
+                    ({(restaurant.review_count ?? 0).toLocaleString("vi-VN")}{" "}
+                    đánh giá)
+                  </span>
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-page px-2.5 py-0.5 text-xs font-medium text-muted">
+                  <Star className="h-3 w-3 text-gray-400" aria-hidden />
+                  Chưa có đánh giá
+                </span>
+              ))}
           </div>
 
           <h2
@@ -336,6 +358,25 @@ export default function RestaurantModal({
                       </div>
 
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                        {item.average_rating != null &&
+                        (item.review_count ?? 0) > 0 ? (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 font-semibold text-navy">
+                            <Star
+                              className="h-3 w-3 fill-amber-400 text-amber-500"
+                              aria-hidden
+                            />
+                            {formatRating(item.average_rating)} (
+                            {(item.review_count ?? 0).toLocaleString("vi-VN")})
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-0.5 rounded bg-page px-1.5 py-0.5 text-muted">
+                            <Star
+                              className="h-3 w-3 text-gray-400"
+                              aria-hidden
+                            />
+                            Chưa có đánh giá
+                          </span>
+                        )}
                         {hasTaste && item.canonical_dish?.region && (
                           <span className="rounded bg-page px-1.5 py-0.5 font-medium text-ink">
                             {item.canonical_dish.region}

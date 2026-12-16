@@ -1,12 +1,15 @@
 import { Link } from "react-router-dom";
+import { Star } from "lucide-react";
 import type { MenuItemPublic } from "../../types/menu";
-import { formatPrice } from "../../utils/catalog";
+import { formatPrice, formatRating } from "../../utils/catalog";
 import DishImage from "./DishImage";
 
 export default function DishCard({ item }: { item: MenuItemPublic }) {
   const unverifiedTaste = item.canonical_dish.labels.includes(
     "Chưa xác minh khẩu vị",
   );
+  const reviewCount = item.review_count ?? 0;
+  const hasRating = item.average_rating != null && reviewCount > 0;
   return (
     <article className="catalog-dish-card">
       <Link
@@ -23,6 +26,22 @@ export default function DishCard({ item }: { item: MenuItemPublic }) {
         <Link to={`/menu-items/${item.id}`}>{item.name}</Link>
       </h3>
       <p className="catalog-price">{formatPrice(item.price)}</p>
+      <p className="catalog-rating-inline">
+        <Star
+          size={15}
+          aria-hidden
+          fill={hasRating ? "var(--vv-brand)" : "none"}
+          color={hasRating ? "#965a00" : "var(--vv-muted)"}
+        />
+        {hasRating ? (
+          <>
+            <strong>{formatRating(item.average_rating!)}/5</strong>
+            <span>({reviewCount.toLocaleString("vi-VN")} đánh giá)</span>
+          </>
+        ) : (
+          <span>Chưa có đánh giá</span>
+        )}
+      </p>
       <p>
         {!unverifiedTaste && `${item.canonical_dish.method} · `}
         {item.ingredients_verified

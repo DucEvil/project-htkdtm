@@ -1,5 +1,10 @@
+import { Star } from "lucide-react";
 import type { RestaurantPublic } from "../../types/restaurant";
-import { restaurantAvailability, restaurantHours } from "../../utils/catalog";
+import {
+  formatRating,
+  restaurantAvailability,
+  restaurantHours,
+} from "../../utils/catalog";
 import MapView from "../map/MapView";
 
 export default function RestaurantInfo({
@@ -7,6 +12,8 @@ export default function RestaurantInfo({
 }: {
   restaurant: RestaurantPublic;
 }) {
+  const reviewCount = restaurant.review_count ?? 0;
+  const hasRating = restaurant.average_rating != null && reviewCount > 0;
   return (
     <>
       <p
@@ -15,6 +22,25 @@ export default function RestaurantInfo({
         {restaurantAvailability(restaurant)}
       </p>
       <dl className="catalog-facts">
+        <div>
+          <dt>Đánh giá</dt>
+          <dd className="catalog-rating-inline">
+            <Star
+              size={15}
+              aria-hidden
+              fill={hasRating ? "var(--vv-brand)" : "none"}
+              color={hasRating ? "#965a00" : "var(--vv-muted)"}
+            />
+            {hasRating ? (
+              <>
+                <strong>{formatRating(restaurant.average_rating!)}/5</strong>
+                <small>{reviewCount.toLocaleString("vi-VN")} đánh giá</small>
+              </>
+            ) : (
+              <span>Chưa có đánh giá</span>
+            )}
+          </dd>
+        </div>
         <div>
           <dt>Địa chỉ</dt>
           <dd>{restaurant.address}</dd>

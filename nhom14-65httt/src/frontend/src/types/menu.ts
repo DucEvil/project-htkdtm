@@ -27,6 +27,8 @@ export interface MenuItemPublic {
   ingredients_verified: boolean;
   canonical_dish: CanonicalDishPublic;
   ingredients: IngredientPublic[];
+  average_rating?: number | null;
+  review_count?: number;
 }
 
 export interface MenuItemDetail extends MenuItemPublic {

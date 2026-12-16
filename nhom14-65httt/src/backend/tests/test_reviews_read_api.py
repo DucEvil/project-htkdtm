@@ -182,3 +182,58 @@ def test_hidden_or_missing_item_reviews_return_404(read_api, item_id):
 @pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 101}, {"offset": -1}])
 def test_invalid_pagination_is_validation_error(read_api, params):
     assert read_api.get(ITEM.format(1), params=params).status_code == 422
+
+
+def test_public_restaurants_menu_and_search_include_average_ratings(read_api):
+    # Quán 1 có 3 đánh giá thuộc các món của quán: món 1 (4, 5) và món 2 (2) -> TB 3.67.
+    # Món 5 thuộc quán khác hoặc chưa công khai; món 6 chưa có đánh giá nào.
+    rest_detail = read_api.get("/api/v1/restaurants/1").json()
+    assert rest_detail["review_count"] == 3
+    assert rest_detail["average_rating"] == 3.67
+
+    rest_list = read_api.get("/api/v1/restaurants/").json()["items"]
+    by_id = {entry["id"]: entry for entry in rest_list}
+    assert by_id[1]["average_rating"] == 3.67
+    assert by_id[1]["review_count"] == 3
+
+    item_detail = read_api.get("/api/v1/menu-items/1").json()
+    assert item_detail["average_rating"] == 4.5
+    assert item_detail["review_count"] == 2
+
+    item_unrated = read_api.get("/api/v1/menu-items/6").json()
+    assert item_unrated["average_rating"] is None
+    assert item_unrated["review_count"] == 0
+
+    menu_items = {entry["id"]: entry for entry in read_api.get("/api/v1/restaurants/1/menu").json()}
+    assert menu_items[1]["average_rating"] == 4.5
+    assert menu_items[1]["review_count"] == 2
+    menu_other = {
+        entry["id"]: entry
+        for entry in read_api.get(
+            f"/api/v1/restaurants/{item_unrated['restaurant_id']}/menu"
+        ).json()
+    }
+    assert menu_other[6]["average_rating"] is None
+    assert menu_other[6]["review_count"] == 0
+
+    lat, lng = rest_detail["latitude"], rest_detail["longitude"]
+    rest_search = {
+        entry["id"]: entry
+        for entry in read_api.get(
+            "/api/v1/search/restaurants", params={"lat": lat, "lng": lng, "radius": 5}
+        ).json()["items"]
+    }
+    assert rest_search[1]["average_rating"] == 3.67
+    assert rest_search[1]["review_count"] == 3
+
+    dish_search = {
+        entry["id"]: entry
+        for entry in read_api.get(
+            "/api/v1/search/dishes", params={"lat": lat, "lng": lng, "radius": 5}
+        ).json()["items"]
+    }
+    assert dish_search[1]["average_rating"] == 4.5
+    assert dish_search[1]["review_count"] == 2
+    assert dish_search[1]["restaurant"]["average_rating"] == 3.67
+    assert dish_search[6]["average_rating"] is None
+    assert dish_search[6]["review_count"] == 0
