@@ -106,7 +106,12 @@ it("lưu đủ năm câu, tách nguyên liệu và dùng hồ sơ chuẩn hóa t
     screen.getByLabelText(/Nguyên liệu nào bạn yêu thích/),
     " Bò, nấm ",
   );
-  await userEvent.click(screen.getByLabelText("Thích khám phá món mới"));
+  const explore = screen.getByLabelText("Thích khám phá món mới");
+  expect(explore.getAttribute("aria-describedby")).toBe(
+    "taste-exploration-hint",
+  );
+  expect(screen.getByText(/đơn đã hoàn tất và phản hồi/)).toBeTruthy();
+  await userEvent.click(explore);
   await userEvent.click(screen.getByLabelText(/Tôi đồng ý lưu/));
   await userEvent.click(screen.getByRole("button", { name: "Lưu khẩu vị" }));
   expect(preferences.savePreference).toHaveBeenCalledWith({

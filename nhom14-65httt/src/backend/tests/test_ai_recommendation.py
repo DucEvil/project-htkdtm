@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.ai.baseline import BaselineRecommender
 from app.ai.candidate_filter import CandidateFilter, haversine_distance
 from app.ai.config import DEFAULT_TOP_K, MAX_TOP_K
+from app.ai.diversifier import Diversifier
 from app.ai.explainer import Explainer
 from app.ai.feature_encoder import FeatureEncoder
 from app.ai.region_normalizer import normalize_region, normalize_regions
@@ -27,9 +28,10 @@ from app.ai.schemas import (
 )
 from app.ai.scorer import RecommendationScorer, ScoredCandidate, compute_distance_score
 from app.ai.service import RecommendationService
+from app.ai.taste_history import TasteHistory
 from app.auth.utils import create_token
 from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredient
-from app.orders.models import Order, OrderItem, OrderStatus
+from app.orders.models import Order, OrderItem, OrderStatus, OrderStatusHistory
 from app.preferences.models import Preference
 from app.restaurants.models import Restaurant
 from app.tracking.models import (
@@ -257,10 +259,12 @@ def test_production_scorer_ranks_matching_vietnamese_region_first():
 
     north_item, south_item = scored
     assert north_item.similarity_score == pytest.approx(1.0, abs=1e-4)
-    assert south_item.similarity_score == pytest.approx(0.0, abs=1e-4)
+    # Hai món cùng mức không cay. Món miền Nam chỉ khớp nhóm độ cay.
+    spice_only = 0.25 / (0.35 + 0.25)
+    assert south_item.similarity_score == pytest.approx(spice_only, abs=1e-4)
     # distance_score = 1 - 1.0/5.0 = 0.8; no feedback -> (0.70*sim + 0.20*dist) / 0.90
     expected_north_total = round((0.70 * 1.0 + 0.20 * 0.8) / 0.90, 4)
-    expected_south_total = round((0.70 * 0.0 + 0.20 * 0.8) / 0.90, 4)
+    expected_south_total = round((0.70 * spice_only + 0.20 * 0.8) / 0.90, 4)
     assert north_item.total_score == pytest.approx(expected_north_total, abs=1e-4)
     assert south_item.total_score == pytest.approx(expected_south_total, abs=1e-4)
     assert north_item.total_score > south_item.total_score
@@ -583,7 +587,7 @@ def test_personalized_recommendations_respect_top_k_and_persist_impressions(
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["algorithm_version"] == "content_v1"
+    assert body["algorithm_version"] == "content_v2"
     assert body["is_personalized"] is True
     assert body["total_candidates_after_filter"] == 7
     assert len(body["items"]) == top_k
@@ -1042,7 +1046,7 @@ def test_http_recommendations_custom_large_radius_for_personalized_and_cold_star
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["algorithm_version"] == ("content_v1" if personalized else "explore_v1")
+    assert body["algorithm_version"] == ("content_v2" if personalized else "explore_v1")
     assert body["is_personalized"] is personalized
 
     by_id = {item["menu_item_id"]: item for item in body["items"]}
@@ -1515,7 +1519,7 @@ def test_http_personalized_with_avoided_ingredients_enforces_strict_verified_pol
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["is_personalized"] is True
-    assert body["algorithm_version"] == "content_v1"
+    assert body["algorithm_version"] == "content_v2"
     assert body["total_candidates_after_filter"] == 1
     assert [item["menu_item_id"] for item in body["items"]] == [401]
     assert any("Có nguyên liệu bạn yêu thích: thịt bò." in r for r in body["items"][0]["reasons"])
@@ -1592,7 +1596,7 @@ def test_http_all_candidates_excluded_by_avoidance_returns_empty_without_relaxat
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["is_personalized"] is True
-    assert body["algorithm_version"] == "content_v1"
+    assert body["algorithm_version"] == "content_v2"
     assert body["total_candidates_after_filter"] == 0
     assert body["items"] == []
     _assert_persisted_tracking(engine, body, user_id=1, session_id=session_id)
@@ -1741,6 +1745,163 @@ def popularity_api(restaurant_api):
             )
         db.commit()
     return client, engine
+
+
+def test_history_personalizes_exploration_in_api(popularity_api):
+    client, engine = popularity_api
+    with Session(engine) as db:
+        db.add(Preference(user_id=1, regions=["Bắc"], spice_level=1, exploration_level=1))
+        order = _seed_order_with_items(
+            db, status=OrderStatus.COMPLETED, items=[(602, 2, 45000), (606, 1, 45000)]
+        )
+        db.add(OrderStatusHistory(order_id=order.id, actor_id=2, status=OrderStatus.COMPLETED))
+        db.commit()
+
+    def results(level):
+        with Session(engine) as db:
+            db.get(Preference, 1).exploration_level = level
+            db.commit()
+        res = client.post(
+            "/api/v1/recommendations/",
+            headers=_auth_headers(1),
+            json={"latitude": 21, "longitude": 105, "session_id": str(uuid4())},
+        )
+        assert res.status_code == 200, res.text
+        assert res.json()["algorithm_version"] == "content_v2"
+        return res.json()["items"]
+
+    familiar, balanced, explore = map(results, [0, 1, 2])
+    assert [i["menu_item_id"] for i in familiar] == [602, 606, 601, 603, 604]
+    assert [i["menu_item_id"] for i in balanced] == [601, 602, 603, 604, 605]
+    assert [i["menu_item_id"] for i in explore] == [601, 603, 604, 605, 602]
+    assert "từng đặt" in familiar[0]["reasons"][0]
+    assert "thử món mới" in explore[0]["reasons"][0]
+    assert "cùng cách chế biến" in explore[0]["reasons"][1].lower()
+    assert familiar[0]["score"] == balanced[1]["score"] == explore[-1]["score"]
+    with Session(engine) as db:
+        assert not TasteHistory.load(db, 2).ordered
+
+
+def test_history_cutoff_and_negative_feedback_override_purchases(popularity_api):
+    _, engine = popularity_api
+    with Session(engine) as db:
+        cutoff = datetime.now(UTC) + timedelta(days=1)
+        for mid, method in ((601, "Nướng"), (602, "Rán"), (603, "Xào"), (604, "Hấp")):
+            db.get(CanonicalDish, mid).method = method
+        for mid in [601, 602, 603]:
+            order = _seed_order_with_items(
+                db, status=OrderStatus.COMPLETED, items=[(mid, 2, 45000)]
+            )
+            db.add(
+                OrderStatusHistory(
+                    order_id=order.id,
+                    actor_id=2,
+                    status=OrderStatus.COMPLETED,
+                    created_at=cutoff if mid == 603 else cutoff - timedelta(hours=1),
+                )
+            )
+        _seed_order_with_items(db, status=OrderStatus.CANCELLED, items=[(604, 1, 45000)])
+        request = _seed_request_with_impressions(db, menu_item_ids=[601, 602, 603, 604, 605])
+        for mid in [601, 602, 603, 604, 605]:
+            event = _seed_interaction(
+                db,
+                event_type=EventType.FEEDBACK,
+                menu_item_id=mid,
+                request=request,
+                value=int(mid != 601),
+                is_simulated=mid == 605,
+            )
+            if mid == 603:
+                event.occurred_at = cutoff
+            if mid == 604:
+                event.received_at = cutoff
+        db.commit()
+        history = TasteHistory.load(db, 1, cutoff)
+        assert history.ordered == {601, 602}
+        assert history.feedback == {601: 0.0, 602: 1.0}
+        assert history.method_vector == {"chiên": 1.0}
+        assert TasteHistory.load(db, 2, cutoff).feedback == {}
+        assert 603 not in TasteHistory.load(db, 1).feedback
+        assert 604 not in TasteHistory.load(db, 1).feedback
+
+
+def test_method_feedback_and_exploration_do_not_override_strong_preference():
+    scorer = RecommendationScorer()
+    candidates = [
+        dict(
+            menu_item_id=i,
+            canonical_dish_id=i,
+            restaurant_id=i,
+            region="Bắc",
+            spiciness_level=0,
+            method=method,
+            distance_km=0.0,
+        )
+        for i, method in enumerate(["chiên", "rán", "hấp", "Chưa xác minh"], 1)
+    ]
+    profile = {"spice_level": 0, "method_vector": {"chiên": 1.0}, "ordered_dishes": {1}}
+    scored = scorer.score_candidates(candidates, profile, feedback_map={1: 0.0})
+    by_id = {c.menu_item_id: c for c in scored}
+    assert by_id[2].similarity_score == by_id[1].similarity_score == 1.0
+    assert by_id[1].total_score == 0.9 and by_id[2].total_score == 1.0
+    assert not by_id[1].familiar and not by_id[1].unseen
+    assert not by_id[4].method_matched
+    assert by_id[2].similarity_score > by_id[3].similarity_score
+    for level in (0, 1, 2):
+        result = Diversifier.diversify(scored, top_k=1, exploration_level=level)
+        assert result.items == [by_id[2]]
+
+
+def test_zero_spice_is_distinct_from_unknown_and_nearby_levels():
+    candidates = [
+        dict(menu_item_id=i, canonical_dish_id=i, restaurant_id=i, spiciness_level=level)
+        for i, level in enumerate([None, 3, 2, 1, 0], 1)
+    ]
+    profile = {"regions": [], "spice_level": 0}
+    scored = RecommendationScorer().score_candidates(candidates, profile)
+    assert [r.similarity_score for r in scored] == [1.0, 0.866, 0.5, 0.0, 0.0]
+    unknown = next(r for r in scored if r.spiciness_level is None)
+    assert all("cay" not in reason for reason in Explainer.explain(unknown, profile))
+
+
+def test_exploration_never_promotes_a_distant_score_over_a_strong_match():
+    good, weaker = _candidate("Bắc"), _candidate("Nam")
+    weaker.menu_item_id = weaker.canonical_dish_id = 2
+    good.total_score, weaker.total_score = 0.94, 0.78
+    for level in (0, 2):
+        good.ordered, weaker.ordered = level == 2, level == 0
+        result = Diversifier.diversify([good, weaker], top_k=1, exploration_level=level)
+        assert result.items == [good]
+
+
+def test_unverified_default_spice_does_not_produce_a_reason(popularity_api):
+    client, engine = popularity_api
+    with Session(engine) as db:
+        dish = db.get(CanonicalDish, 601)
+        dish.labels = ["Chưa xác minh khẩu vị"]
+        dish.spice_level = 0
+        db.get(MenuItem, 601).is_available = True
+        db.add(Preference(user_id=1, regions=["Bắc"], spice_level=0))
+        db.commit()
+    res = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21, "longitude": 105, "session_id": str(uuid4())},
+    )
+    assert res.status_code == 200, res.text
+    # Cùng vùng miền, món có mức cay đã biết lệch một cấp được ưu tiên hơn món thiếu nhãn.
+    assert 601 not in [item["menu_item_id"] for item in res.json()["items"]]
+    with Session(engine) as db:
+        db.get(MenuItem, 606).is_available = False
+        db.commit()
+    res = client.post(
+        "/api/v1/recommendations/",
+        headers=_auth_headers(1),
+        json={"latitude": 21, "longitude": 105, "session_id": str(uuid4())},
+    )
+    assert res.status_code == 200, res.text
+    item = next(item for item in res.json()["items"] if item["menu_item_id"] == 601)
+    assert all("cay" not in reason for reason in item["reasons"])
 
 
 def test_load_popularity_counts_sums_completed_non_simulated_order_quantities(popularity_api):
@@ -2072,7 +2233,7 @@ def test_http_personalized_skips_popularity_query(popularity_api, monkeypatch):
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["algorithm_version"] == "content_v1"
+    assert body["algorithm_version"] == "content_v2"
     assert body["is_personalized"] is True
     assert len(body["items"]) == 5
     assert calls == 0
@@ -2225,7 +2386,7 @@ def test_http_recommendation_inherits_user_simulated_provenance(
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["algorithm_version"] == ("content_v1" if personalized else "explore_v1")
+    assert body["algorithm_version"] == ("content_v2" if personalized else "explore_v1")
     assert body["is_personalized"] is personalized
     assert len(body["items"]) == 5
     assert "is_simulated" not in body

@@ -4,8 +4,7 @@ scorer.py – Tính điểm tổng hợp cho từng candidate (menu item).
 Công thức (cố định theo đề cương):
     total_score = 0.70 * similarity + 0.20 * distance + 0.10 * feedback
 
-Nếu user chưa có feedback history thì feedback_score = 0 và trọng số
-được re-normalise về (0.70+0.20) = 0.90, không thêm bias vào.
+Thiếu phản hồi về món nào thì chuẩn hóa hai trọng số còn lại cho riêng món đó.
 """
 
 from __future__ import annotations
@@ -13,15 +12,14 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-import numpy as np
-
 from app.ai.config import (
+    CONTENT_WEIGHTS,
     DEFAULT_RADIUS_KM,
     WEIGHT_DISTANCE,
     WEIGHT_FEEDBACK,
     WEIGHT_SIMILARITY,
 )
-from app.ai.feature_encoder import FeatureEncoder
+from app.ai.feature_encoder import FeatureEncoder, method_key
 from app.ai.ingredient_names import ingredient_key
 
 
@@ -55,9 +53,21 @@ class ScoredCandidate:
 
     # Metadata gốc từ candidate (để Explainer & Response dùng)
     region: str = ""
-    spiciness_level: int = 0
+    spiciness_level: int | None = None
     ingredients: list[str] = field(default_factory=list)
     restaurant_name: str = ""
+    method: str = ""
+    method_matched: bool = False
+    ordered: bool = False
+    has_feedback: bool = False
+
+    @property
+    def familiar(self) -> bool:
+        return self.feedback_score > 0.5 if self.has_feedback else self.ordered
+
+    @property
+    def unseen(self) -> bool:
+        return not self.ordered and not self.has_feedback
 
 
 class RecommendationScorer:
@@ -66,8 +76,14 @@ class RecommendationScorer:
     đã sắp xếp theo total_score giảm dần.
     """
 
-    def __init__(self, encoder: FeatureEncoder | None = None) -> None:
+    def __init__(
+        self,
+        encoder: FeatureEncoder | None = None,
+        *,
+        weights: tuple[float, float, float] = CONTENT_WEIGHTS,
+    ) -> None:
         self._encoder = encoder or FeatureEncoder()
+        self.weights = weights
 
     # ------------------------------------------------------------------
     # Public API
@@ -77,7 +93,7 @@ class RecommendationScorer:
         self,
         candidates: list[dict],
         user_preference: dict,
-        feedback_map: dict[str, float] | None = None,
+        feedback_map: dict[int | str, float] | None = None,
         *,
         radius_km: float = DEFAULT_RADIUS_KM,
     ) -> list[ScoredCandidate]:
@@ -89,8 +105,8 @@ class RecommendationScorer:
                                dish_name, price, distance_km,
                                region, spiciness_level, ingredients,
                                restaurant_name
-            user_preference: dict với keys: region, spiciness_level,
-                             preferred_ingredients  (đồng dạng UserPreference)
+            user_preference: regions, spice_level, liked_ingredients và hai tín hiệu
+                             lịch sử tùy chọn method_vector, ordered_dishes.
             feedback_map:    dict[canonical_dish_id, float] | None
                              – điểm feedback [0,1] từ InteractionEvent history.
                              Nếu None / empty → feedback bị bỏ qua.
@@ -103,17 +119,35 @@ class RecommendationScorer:
             return []
 
         feedback_map = feedback_map or {}
-        has_feedback = bool(feedback_map)
-
-        # Tính vocab để encode đồng nhất
-        all_ingredients = self._build_ingredient_vocab(candidates)
+        method_vector = user_preference.get("method_vector", {})
+        ordered = user_preference.get("ordered_dishes", set())
+        # Giữ cả nguyên liệu yêu thích chưa có món nào chứa để điểm không phụ thuộc tập lọc.
+        all_ingredients = self._build_ingredient_vocab(
+            [*candidates, {"ingredients": user_preference.get("liked_ingredients") or []}]
+        )
         user_vec = self._encoder.encode_user_preference(user_preference, all_ingredients)
+        if not user_preference.get("regions"):
+            user_vec[:3] = 0
+        weights = self.weights
+        if user_preference.get("spice_level") is None:
+            weights = (weights[0], 0.0, weights[2])
 
         scored: list[ScoredCandidate] = []
         for cand in candidates:
-            sim = self._compute_similarity(cand, user_vec, all_ingredients)
+            dish_id = cand["canonical_dish_id"]
+            method = method_key(cand.get("method"))
+            spice = cand.get("spiciness_level")
+            sim = self._encoder.content_similarity(
+                self._encoder.encode_dish(cand, all_ingredients),
+                user_vec,
+                weights=weights,
+                spice_known=spice is not None,
+                method=method,
+                method_vector=method_vector,
+            )
             dist = compute_distance_score(cand.get("distance_km", 0.0), radius_km)
-            fb = self._compute_feedback_score(cand.get("canonical_dish_id", ""), feedback_map)
+            has_feedback = dish_id in feedback_map
+            fb = float(feedback_map.get(dish_id, 0.0))
             total = self._weighted_total(sim, dist, fb, has_feedback)
 
             scored.append(
@@ -129,13 +163,17 @@ class RecommendationScorer:
                     feedback_score=round(fb, 4),
                     total_score=round(total, 4),
                     region=cand.get("region", ""),
-                    spiciness_level=cand.get("spiciness_level", 0),
+                    spiciness_level=spice,
                     ingredients=cand.get("ingredients", []),
                     restaurant_name=cand.get("restaurant_name", ""),
+                    method=method,
+                    method_matched=method in method_vector,
+                    ordered=dish_id in ordered,
+                    has_feedback=has_feedback,
                 )
             )
 
-        scored.sort(key=lambda x: x.total_score, reverse=True)
+        scored.sort(key=lambda x: (-x.total_score, x.distance_km, x.menu_item_id))
         return scored
 
     # ------------------------------------------------------------------
@@ -149,16 +187,6 @@ class RecommendationScorer:
             vocab.update(ingredient_key(str(name)) for name in cand.get("ingredients", []))
         return sorted(vocab)
 
-    def _compute_similarity(
-        self,
-        candidate: dict,
-        user_vec: np.ndarray,
-        ingredient_vocab: list[str],
-    ) -> float:
-        """Cosine similarity giữa dish vector và user preference vector."""
-        dish_vec = self._encoder.encode_dish(candidate, ingredient_vocab)
-        return float(self._encoder.cosine_similarity(dish_vec, user_vec))
-
     @staticmethod
     def _compute_distance_score(
         distance_km: float,
@@ -166,11 +194,6 @@ class RecommendationScorer:
     ) -> float:
         """Compatibility wrapper ủy quyền cho compute_distance_score()."""
         return compute_distance_score(distance_km, radius_km)
-
-    @staticmethod
-    def _compute_feedback_score(canonical_dish_id: str, feedback_map: dict[str, float]) -> float:
-        """Lấy điểm feedback từ lịch sử; 0.0 nếu chưa từng tương tác."""
-        return float(feedback_map.get(canonical_dish_id, 0.0))
 
     @staticmethod
     def _weighted_total(

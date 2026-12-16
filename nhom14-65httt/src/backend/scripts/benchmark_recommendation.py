@@ -1,9 +1,10 @@
 """
 benchmark_recommendation.py – Đánh giá offline Precision@5 và độ trễ p95
-cho thuật toán content_v1 so với BaselineRecommender trên dữ liệu seed.
+cho mô hình cá nhân hóa so với BaselineRecommender trên dữ liệu seed.
 
 Chạy từ thư mục src/backend:
     python -m scripts.benchmark_recommendation
+    python -m scripts.benchmark_recommendation --development
     python -m scripts.benchmark_recommendation --api
 """
 
@@ -23,6 +24,7 @@ if str(BACKEND_DIR) not in sys.path:
 
 from app.ai.baseline import BaselineRecommender  # noqa: E402
 from app.ai.candidate_filter import CandidateFilter  # noqa: E402
+from app.ai.config import ALGORITHM_VERSION_CONTENT  # noqa: E402
 from app.ai.diversifier import Diversifier  # noqa: E402
 from app.ai.ingredient_names import contains_excluded, exclusion_terms, ingredient_key  # noqa: E402
 from app.ai.scorer import RecommendationScorer  # noqa: E402
@@ -213,6 +215,36 @@ def percentile_95(values: list[float]) -> float:
     return ordered[idx]
 
 
+def compare_content_weights() -> dict[tuple[float, float, float], float]:
+    """So sánh trọng số trên hồ sơ phát triển riêng, giữ nguyên quy tắc gán nhãn."""
+    pool = build_candidate_pool()
+    profiles = build_test_profiles(30, seed=2024)
+    trials = {
+        weights: RecommendationScorer(weights=weights)
+        for weights in ((0.35, 0.25, 0.40), (0.40, 0.30, 0.30), (0.45, 0.25, 0.30))
+    }
+    hits = dict.fromkeys(trials, 0)
+    slots = 0
+    for profile in profiles:
+        eligible = CandidateFilter.filter_candidates(
+            pool,
+            profile["lat"],
+            profile["lng"],
+            avoided_ingredients=profile["avoided_ingredients"],
+        )
+        flat = flatten_for_ranking(eligible)
+        if len(flat) < 5:
+            continue
+        by_id = {item["menu_item_id"]: item for item in flat}
+        slots += 5
+        for weights, scorer in trials.items():
+            ranked = Diversifier.diversify(scorer.score_candidates(flat, profile), top_k=5)
+            hits[weights] += sum(is_relevant(by_id[c.menu_item_id], profile) for c in ranked.items)
+    if not slots:
+        raise ValueError("Tập phát triển không có hồ sơ đủ 5 món.")
+    return {weights: count / slots for weights, count in hits.items()}
+
+
 def run_synthetic() -> None:
     pool = build_candidate_pool()
     simulate_history(pool)
@@ -223,7 +255,7 @@ def run_synthetic() -> None:
     baseline_p5_list: list[float] = []
     latencies_ms: list[float] = []
     allergen_leaks = 0
-    short_scores = {"content_v1": [], "baseline": []}
+    short_scores = {ALGORITHM_VERSION_CONTENT: [], "baseline": []}
     empty_pool = 0
 
     for prof in profiles:
@@ -240,7 +272,6 @@ def run_synthetic() -> None:
         flat = flatten_for_ranking(filtered)
         by_id = {c["menu_item_id"]: c for c in flat}
 
-        # content_v1
         scored = scorer.score_candidates(flat, prof)
         diversified = Diversifier.diversify(scored, top_k=5)
         top_content = [by_id[c.menu_item_id] for c in diversified.items]
@@ -254,7 +285,7 @@ def run_synthetic() -> None:
         if not flat:
             empty_pool += 1
         avoid_set = exclusion_terms(set(prof["avoided_ingredients"]))
-        for name, results in (("content_v1", top_content), ("baseline", top_base)):
+        for name, results in ((ALGORITHM_VERSION_CONTENT, top_content), ("baseline", top_base)):
             for item in results:
                 tags = item["ingredients"] + item.get("allergens", [])
                 if any(contains_excluded(tag, avoid_set) for tag in tags):
@@ -297,7 +328,7 @@ def run_synthetic() -> None:
         f"Lịch sử mô phỏng      : {sum(r['view_count'] for r in pool)} lượt xem, "
         f"{sum(r['order_count'] for r in pool)} lượt đặt"
     )
-    print(f"content_v1 Precision@5: {avg_content_p5:.4f} (Mục tiêu >= 0.60)")
+    print(f"{ALGORITHM_VERSION_CONTENT} Precision@5: {avg_content_p5:.4f} (Mục tiêu >= 0.60)")
     print(f"Baseline   Precision@5: {avg_base_p5:.4f}")
     print(f"Chênh lệch Precision@5: {diff_p5:+.4f} (Mục tiêu >= +0.05)")
     print(f"Vi phạm bộ lọc tránh  : {allergen_leaks} lượt gợi ý")
@@ -417,6 +448,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Đánh giá gợi ý và đo hiệu năng API.")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(
+        "--development", action="store_true", help="So sánh trọng số trên tập phát triển riêng"
+    )
+    modes.add_argument(
         "--api", action="store_true", help="Đo tải HTTP trên PostgreSQL 16 tạm, 10 khách × 10 lượt"
     )
     modes.add_argument("--blind", action="store_true", help="Phiếu thật của đợt đã cấu hình")
@@ -427,6 +461,11 @@ def main() -> None:
     args = parser.parse_args()
     if args.markdown and not (args.blind or args.preview):
         parser.error("--markdown cần đi cùng --blind hoặc --preview.")
+    if args.development:
+        print("Tập phát triển (seed 2024) · vùng miền, độ cay, nguyên liệu")
+        for weights, precision in compare_content_weights().items():
+            print(f"{weights} · Precision@5 = {precision:.4f}")
+        return
     if args.api:
         from scripts.benchmark_api import USERS, run_benchmark
         from tests.postgres_test_support import PostgresTestSafetyError

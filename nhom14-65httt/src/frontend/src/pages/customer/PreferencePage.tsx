@@ -293,6 +293,10 @@ function TasteEditor() {
                   <legend>
                     <span>05</span> Bạn sẵn sàng thử món mới đến đâu?
                   </legend>
+                  <p id="taste-exploration-hint">
+                    Khi các món có điểm gần nhau, Vị Việt dựa vào đơn đã hoàn
+                    tất và phản hồi của bạn để ưu tiên món quen hoặc món mới.
+                  </p>
                   <div className="taste-options taste-options-stack">
                     {explorations.map((label, index) => (
                       <label key={label} className="taste-option">
@@ -305,11 +309,7 @@ function TasteEditor() {
                             change("exploration", event.target.value)
                           }
                           aria-invalid={Boolean(errors.exploration)}
-                          aria-describedby={
-                            errors.exploration
-                              ? "taste-exploration-error"
-                              : undefined
-                          }
+                          aria-describedby={`taste-exploration-hint${errors.exploration ? " taste-exploration-error" : ""}`}
                         />
                         <span>{label}</span>
                       </label>

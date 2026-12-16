@@ -34,7 +34,7 @@ def test_no_samples_cannot_be_reported_as_zero_latency():
 def _response():
     return {
         "request_id": str(uuid4()),
-        "algorithm_version": "content_v1",
+        "algorithm_version": "content_v2",
         "is_personalized": True,
         "total_candidates_after_filter": 12,
         "items": [

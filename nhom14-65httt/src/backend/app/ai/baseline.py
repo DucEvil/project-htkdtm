@@ -1,7 +1,7 @@
 """
 baseline.py – Popularity-based recommender (Baseline cho A/B evaluation).
 
-Dùng để so sánh với content_v1 trong benchmark Precision@5.
+Dùng để so sánh với mô hình cá nhân hóa trong benchmark Precision@5.
 Không sử dụng sở thích người dùng – chỉ sắp xếp theo độ phổ biến.
 """
 

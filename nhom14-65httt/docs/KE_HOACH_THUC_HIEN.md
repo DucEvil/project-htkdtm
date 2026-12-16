@@ -39,16 +39,23 @@ Từ `src/backend`, chạy `python -m scripts.benchmark_recommendation` để so
 
 Món phải thuộc vùng miền ưa thích của hồ sơ. Ngoài ra, món cần có mức cay lệch tối đa một cấp hoặc chứa ít nhất một nguyên liệu yêu thích. Áp dụng cùng quy tắc cho cả hai danh sách. Cố định trọng số trên tập phát triển trước khi so sánh. Kết quả chỉ phản ánh mức khớp với quy tắc của bộ mô phỏng.
 
+### Chọn trọng số trên tập phát triển
+
+Chạy `python -m scripts.benchmark_recommendation --development` để so sánh trên 30 hồ sơ có hạt giống 2024, tách khỏi lịch sử 2025 và tập đánh giá 2026. Ba bộ trọng số theo thứ tự vùng miền, độ cay, nguyên liệu là (0,35 / 0,25 / 0,40), (0,40 / 0,30 / 0,30) và (0,45 / 0,25 / 0,30). Cả ba đều đạt Precision@5 bằng 0,9800. Nhóm giữ bộ đầu theo thiết kế ban đầu. Phép đo này chưa phân biệt được ưu thế của từng bộ trọng số.
+
 ### Kết quả chạy ngày 16/12/2026
 
 Lịch sử có 500 lượt xem và 100 lượt đặt trong bộ nhớ. Cả 30 hồ sơ đều nhận đủ 5 món ở mỗi cách xếp hạng. Tỷ lệ thiếu món là 0%, nên không có trường hợp cần tính Precision@k với k từ 1 đến 4.
 
 | Cách xếp hạng | Lượt gợi ý khớp quy tắc | Precision@5 |
 | :--- | ---: | ---: |
-| Cá nhân hóa theo nội dung (`content_v1`) | 144/150 | 0,9600 |
+| Cá nhân hóa theo nội dung (`content_v2`) | 147/150 | 0,9800 |
+| Phiên bản trước (`content_v1`) | 144/150 | 0,9600 |
 | Phổ biến theo lượt đặt và lượt xem | 61/150 | 0,4067 |
 
-Chênh lệch là **0,5533 điểm**. Không có lượt gợi ý nào khớp nguyên liệu cần tránh đã khai báo trong bộ kiểm thử. Quy tắc gán nhãn dùng cùng đặc trưng với mô hình cá nhân hóa nên kết quả chỉ đo mức khớp quy tắc. Độ trễ của lệnh này chỉ tính xử lý trong bộ nhớ. Xem [báo cáo hiệu năng API](BAO_CAO_HIEU_NANG_AI.md) để đối chiếu phép đo khi có nhiều yêu cầu đồng thời.
+Phiên bản mới khớp thêm 3 lượt so với phiên bản trước và cao hơn đối chứng **0,5733 điểm**. Không có lượt gợi ý nào khớp nguyên liệu cần tránh đã khai báo trong bộ kiểm thử. Quy tắc gán nhãn dùng cùng đặc trưng với mô hình cá nhân hóa nên kết quả chỉ đo mức khớp quy tắc.
+
+Các hồ sơ đánh giá chưa có lịch sử riêng. Vì vậy, số đo trên chưa phản ánh tác động của đơn hoàn tất, phản hồi, cách chế biến và mức khám phá. Để kiểm tra riêng những yếu tố này, chạy `python -m pytest -q tests/test_ai_recommendation.py -k "history_personalizes or history_cutoff or method_feedback or zero_spice"`. Xem [báo cáo hiệu năng API](BAO_CAO_HIEU_NANG_AI.md) để đối chiếu phép đo HTTP với nhiều yêu cầu đồng thời.
 
 ### Kiểm tra ràng buộc trước khi xếp hạng
 

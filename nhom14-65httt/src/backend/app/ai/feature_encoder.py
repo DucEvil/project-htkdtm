@@ -1,16 +1,24 @@
 """Feature encoder for dishes and user preference profiles."""
 
+import math
 from typing import Any
 
 import numpy as np
 
-from app.ai.config import MAX_SPICE_LEVEL
-from app.ai.ingredient_names import ingredient_key
+from app.ai.config import MAX_SPICE_LEVEL, METHOD_WEIGHT
+from app.ai.ingredient_names import ingredient_key, normalize_name
 from app.ai.region_normalizer import CANONICAL_REGIONS, normalize_region, normalize_regions
 
 
 def _normalize_spice(level: int | float | None) -> float:
     return min(max(float(level or 0) / MAX_SPICE_LEVEL, 0.0), 1.0)
+
+
+def method_key(value: str | None) -> str:
+    method = normalize_name(value or "")
+    if method in {"chưa xác minh", "không rõ", "mô phỏng", "khác", "unknown"}:
+        return ""
+    return {"rán": "chiên", "ninh": "hầm"}.get(method, method)
 
 
 class FeatureEncoder:
@@ -96,6 +104,37 @@ class FeatureEncoder:
 
         features = region_vec + [spice_normalized] + ing_vec
         return np.array(features, dtype=np.float32)
+
+    @staticmethod
+    def content_similarity(
+        dish: np.ndarray,
+        user: np.ndarray,
+        *,
+        weights: tuple[float, float, float],
+        spice_known: bool,
+        method: str,
+        method_vector: dict[str, float],
+    ) -> float:
+        """Trung bình cosine theo nhóm. Chỉ tính nhóm người dùng đã khai báo hoặc đã học."""
+        region_weight, spice_weight, ingredient_weight = weights
+        score = total = 0.0
+        if user[:3].any():
+            score += region_weight * FeatureEncoder.cosine_similarity(dish[:3], user[:3])
+            total += region_weight
+        if spice_weight:
+            # Mức cay 0..3 là vector đơn vị ở góc 0..π/2. Cả mức 0 cũng có độ dài 1.
+            if spice_known:
+                delta = abs(float(dish[3]) - float(user[3]))
+                score += spice_weight * math.cos(delta * math.pi / 2)
+            total += spice_weight
+        if user[4:].any():
+            score += ingredient_weight * FeatureEncoder.cosine_similarity(dish[4:], user[4:])
+            total += ingredient_weight
+        if method_vector:
+            # Cosine giữa vector tần suất đã chuẩn hóa và vector one-hot của món.
+            score += METHOD_WEIGHT * method_vector.get(method, 0.0)
+            total += METHOD_WEIGHT
+        return min(1.0, max(0.0, score / total)) if total else 0.0
 
     @staticmethod
     def cosine_similarity(vec_a: np.ndarray, vec_b: np.ndarray) -> float:

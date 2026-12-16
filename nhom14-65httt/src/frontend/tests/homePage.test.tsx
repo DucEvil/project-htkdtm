@@ -170,7 +170,7 @@ beforeEach(() => {
   });
   vi.mocked(recApi.getRecommendations).mockResolvedValue({
     request_id: "11111111-1111-4111-8111-111111111111",
-    algorithm_version: "content_v1",
+    algorithm_version: "content_v2",
     is_personalized: true,
     total_candidates_after_filter: 2,
     note: null,
@@ -188,7 +188,11 @@ beforeEach(() => {
         similarity_score: 0.95,
         distance_score: 0.85,
         feedback_score: 0.7,
-        reasons: ["Hợp vị Miền Bắc", "Cách bạn 0,8 km"],
+        reasons: [
+          "Bạn từng đặt món cùng loại.",
+          "Hợp vị Miền Bắc",
+          "Cách bạn 0,8 km",
+        ],
       },
     ],
   });
@@ -343,6 +347,7 @@ describe("Trang chủ Vị Việt (Storefront)", () => {
     );
 
     expect(await screen.findByText("Top #1")).toBeTruthy();
+    expect(screen.getByText("Bạn từng đặt món cùng loại.")).toBeTruthy();
     expect(screen.getByText("Hợp vị Miền Bắc")).toBeTruthy();
     expect(searchApi.searchRestaurants).toHaveBeenCalledWith(
       expect.objectContaining({ lat: 21.0074, lng: 105.8245, radius: 5 }),

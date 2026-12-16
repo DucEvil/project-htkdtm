@@ -5,8 +5,8 @@ Luồng xử lý:
   1. Validate session_id (UUID v4) và load Preference của user từ DB.
   2. Load danh sách MenuItem kèm Restaurant, CanonicalDish, Ingredient từ DB.
   3. CandidateFilter.filter_candidates() – lọc cứng (khả dụng, bán kính, dị ứng).
-  4. Nếu có hồ sơ khẩu vị (content_v1):
-     - Lấy lịch sử feedback (InteractionEvent.FEEDBACK) theo canonical_dish_id.
+  4. Nếu có hồ sơ khẩu vị (content_v2):
+     - Lấy lịch sử đơn hoàn tất và phản hồi theo món chuẩn.
      - RecommendationScorer.score_candidates()
      - Diversifier.diversify()
      - Explainer.explain()
@@ -42,6 +42,7 @@ from app.ai.schemas import (
     RecommendedItemSchema,
 )
 from app.ai.scorer import RecommendationScorer, ScoredCandidate, compute_distance_score
+from app.ai.taste_history import TasteHistory
 from app.menu.models import CanonicalDish, MenuItem, MenuItemIngredient
 from app.orders.models import Order, OrderItem, OrderStatus
 from app.preferences.models import Preference
@@ -202,18 +203,28 @@ class RecommendationService:
         *,
         cutoff: datetime | None = None,
     ) -> tuple[DiversifiedResult, dict]:
+        if not candidates:
+            return Diversifier.diversify([], top_k=top_k), {}
+        history = TasteHistory.load(db, preference.user_id, cutoff)
         profile = {
             "regions": list(preference.regions),
             "spice_level": preference.spice_level,
             "liked_ingredients": list(preference.liked_ingredients),
+            "exploration_level": preference.exploration_level,
+            "ordered_dishes": history.ordered,
+            "method_vector": history.method_vector,
+            "has_history": bool(history.ordered or history.feedback),
         }
         scored = self._scorer.score_candidates(
             candidates=candidates,
             user_preference=profile,
-            feedback_map=self._load_user_feedback_map(db, preference.user_id, cutoff),
+            feedback_map=history.feedback,
             radius_km=radius_km,
         )
-        return Diversifier.diversify(scored, top_k=top_k), profile
+        result = Diversifier.diversify(
+            scored, top_k=top_k, exploration_level=preference.exploration_level
+        )
+        return result, profile
 
     @staticmethod
     def _parse_session_uuid(session_id: str) -> UUID:
@@ -321,30 +332,6 @@ class RecommendationService:
         return {mid: (orders_by_item.get(mid, 0), clicks_by_item.get(mid, 0)) for mid in all_ids}
 
     @staticmethod
-    def _load_user_feedback_map(
-        db: Session, user_id: int, cutoff: datetime | None = None
-    ) -> dict[int, float]:
-        """Tính điểm feedback trung bình [0, 1] của user theo canonical_dish_id."""
-        query = (
-            select(MenuItem.canonical_dish_id, func.avg(InteractionEvent.value))
-            .join(MenuItem, InteractionEvent.menu_item_id == MenuItem.id)
-            .where(
-                InteractionEvent.user_id == user_id,
-                InteractionEvent.event_type == EventType.FEEDBACK,
-                InteractionEvent.value.is_not(None),
-            )
-            .group_by(MenuItem.canonical_dish_id)
-        )
-        if cutoff is not None:
-            query = query.where(
-                InteractionEvent.is_simulated.is_(False),
-                InteractionEvent.occurred_at < cutoff,
-                InteractionEvent.received_at < cutoff,
-            )
-        rows = db.execute(query).all()
-        return {int(row[0]): float(row[1]) for row in rows if row[1] is not None}
-
-    @staticmethod
     def _flatten_candidates(
         filtered: list[dict],
         popularity_map: dict[int, tuple[int, int]],
@@ -365,7 +352,12 @@ class RecommendationService:
                     "price": mi.price,
                     "distance_km": item["distance_km"],
                     "region": canon.region,
-                    "spiciness_level": canon.spice_level,
+                    "method": canon.method,
+                    "spiciness_level": (
+                        None
+                        if "Chưa xác minh khẩu vị" in (canon.labels or [])
+                        else canon.spice_level
+                    ),
                     "ingredients": item["ingredients"],
                     "order_count": order_count,
                     "view_count": view_count,

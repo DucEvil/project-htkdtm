@@ -460,10 +460,11 @@ Mỗi module có cấu trúc: `models.py` (SQLAlchemy), `schemas.py` (Pydantic),
 | `router.py` | POST `/recommendations/` → trả Top 5 + lý do | ai/service | Nguyễn Mạnh Đức |
 | `schemas.py` | RecommendationRequest/Response, ReasonDetail, CandidateInfo | — | Nguyễn Mạnh Đức |
 | `service.py` | Pipeline chính: gọi filter → scorer → diversifier → explainer | Tất cả sub-module AI | Nguyễn Mạnh Đức |
-| `feature_encoder.py` | Mã hóa vector đặc trưng món (vùng miền, cay, nguyên liệu, chế biến) từ CanonicalDish và Preference | scikit-learn, models menu + preferences | Nguyễn Mạnh Đức |
+| `feature_encoder.py` | Mã hóa vùng miền, độ cay, nguyên liệu và cách chế biến | NumPy, danh mục món, hồ sơ khẩu vị | Nguyễn Mạnh Đức |
+| `taste_history.py` | Tổng hợp món đã đặt, phản hồi và cách chế biến theo từng khách trước thời điểm gợi ý | Đơn hoàn tất, lịch sử trạng thái, sự kiện phản hồi | Nguyễn Mạnh Đức |
 | `candidate_filter.py` | Lọc cứng: món còn bán, quán nhận đơn, trong phạm vi, loại nguyên liệu cần tránh | models menu, restaurant | Nguyễn Mạnh Đức |
 | `scorer.py` | Tính điểm: 0.70 × cosine_similarity + 0.20 × distance_score + 0.10 × feedback_score; chuẩn hóa 0–1; bỏ thành phần thiếu và chuẩn hóa lại | feature_encoder, Haversine | Nguyễn Mạnh Đức |
-| `diversifier.py` | Đa dạng hóa: không trùng CanonicalDish, trải đều quán khi đủ ứng viên | — | Nguyễn Mạnh Đức |
+| `diversifier.py` | Ưu tiên món quen hoặc mới theo mức khám phá, tránh trùng món chuẩn và quán khi đủ ứng viên | — | Nguyễn Mạnh Đức |
 | `explainer.py` | Sinh lý do dựa trên đặc trưng thật (vùng miền, cay, nguyên liệu, khoảng cách) | feature_encoder | Nguyễn Mạnh Đức |
 | `baseline.py` | Baseline phổ biến: xếp hạng theo số đơn hoàn tất trên cùng tập ứng viên; thứ tự cố định khi thiếu lịch sử | models orders | Nguyễn Mạnh Đức |
 | `config.py` | Trọng số cố định, phiên bản thuật toán, số ứng viên tối đa | — | Nguyễn Mạnh Đức |
@@ -732,7 +733,7 @@ request_id:  uuid4()               // mỗi lần gọi /recommendations/
 ```json
 {
   "request_id": "uuid",
-  "algorithm_version": "content_v1",
+  "algorithm_version": "content_v2",
   "is_personalized": true,
   "items": [
     {
@@ -759,7 +760,7 @@ request_id:  uuid4()               // mỗi lần gọi /recommendations/
 ```json
 {
   "request_id": "uuid",
-  "algorithm_version": "content_v1",
+  "algorithm_version": "content_v2",
   "is_personalized": true,
   "items": [ /* < 5 items */ ],
   "total_candidates_after_filter": 2,
