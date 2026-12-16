@@ -9,6 +9,8 @@ from app.menu import service as menu
 from app.menu.schemas import MenuItemDetail, MenuItemPage
 from app.restaurants import service as restaurants
 from app.restaurants.models import Restaurant, RestaurantMembership
+from app.reviews import insights
+from app.reviews.schemas import AnalyzeResult, ReviewInsights, VendorReviewPage
 from app.users.models import User, UserRole
 from app.vendor import stats as vendor_stats
 from app.vendor.schemas import (
@@ -77,3 +79,15 @@ def get_stats(db: Session, user: User, from_date: date | None, to_date: date | N
     restaurant_id = _restaurant_id(db, user)
     start, end = vendor_stats.resolve_range(from_date, to_date)
     return vendor_stats.build_stats(db, restaurant_id, start, end)
+
+
+def get_reviews(db: Session, user: User, **filters) -> VendorReviewPage:
+    return insights.review_page(db, _restaurant_id(db, user), **filters)
+
+
+def get_review_insights(db: Session, user: User, days: int | None) -> ReviewInsights:
+    return insights.build(db, _restaurant_id(db, user), days)
+
+
+def analyze_reviews(db: Session, user: User) -> AnalyzeResult:
+    return insights.analyze_pending(db, _restaurant_id(db, user))

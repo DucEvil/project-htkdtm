@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session
 from app.exceptions import ConflictError, ForbiddenError, NotFoundError
 from app.menu import service as menu
 from app.orders.models import Order, OrderItem, OrderStatus
+from app.reviews import insights
 from app.reviews.models import Review
 from app.reviews.schemas import PublicReview, PublicReviewPage, ReviewCreate, ReviewOut
+from app.reviews.sentiment import analyze
 from app.users.models import User, UserRole
 
 
@@ -71,6 +73,10 @@ def create_review(db: Session, actor_id: int, order_id: int, payload: ReviewCrea
             is_simulated=bool(order.is_simulated or user.is_simulated),
         )
         db.add(review)
+        db.flush()
+        # Đọc ngay bằng từ điển để báo cáo có số liệu; Gemini đọc lại theo lô sau.
+        reading = analyze(review.comment, review.rating)
+        insights.store(db, review.id, reading, "rules")
         db.commit()
     except IntegrityError:
         db.rollback()
