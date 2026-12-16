@@ -46,11 +46,6 @@ export default function BlindEvalForm({
 
   return (
     <form onSubmit={submit}>
-      {sheet.is_preview && (
-        <p className="eval-preview">
-          Phiếu chạy thử · Không tính vào kết quả chính thức.
-        </p>
-      )}
       <div className="eval-list">
         {sheet.items.map((item) => (
           <fieldset

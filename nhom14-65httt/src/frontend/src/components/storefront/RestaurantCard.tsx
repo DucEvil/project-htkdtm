@@ -6,7 +6,6 @@ import {
   restaurantAvailability,
   restaurantHours,
 } from "../../utils/catalog";
-import { isDishIllustration } from "../../utils/dishImage";
 import {
   coverImage,
   formatDistance,
@@ -51,7 +50,7 @@ export default function RestaurantCard({ entry, onOpen }: RestaurantCardProps) {
           {cover && !imageFailed ? (
             <img
               src={cover}
-              alt={`${isDishIllustration(cover) ? "Ảnh minh họa món tại" : "Món ăn tại"} ${restaurant.name}`}
+              alt={`Món ăn tại ${restaurant.name}`}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -73,13 +72,6 @@ export default function RestaurantCard({ entry, onOpen }: RestaurantCardProps) {
           >
             {restaurantAvailability(restaurant)}
           </span>
-
-          {/* Nhãn ảnh minh họa AI khi dùng ảnh đóng gói */}
-          {cover && !imageFailed && isDishIllustration(cover) && (
-            <span className="absolute bottom-2 right-2 rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
-              Ảnh minh họa · AI
-            </span>
-          )}
         </div>
 
         {/* Nội dung thẻ */}

@@ -66,7 +66,6 @@ export default function AuthLayout({
               }
               alt=""
             />
-            <figcaption>Ảnh minh họa · AI</figcaption>
           </figure>
           <div className="auth-brand-note">
             <MaterialIcon name="check_circle" />

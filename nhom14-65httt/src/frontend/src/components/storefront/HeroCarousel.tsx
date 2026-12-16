@@ -181,9 +181,6 @@ export default function HeroCarousel() {
                 className="h-full w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-navy/85 via-navy/25 to-transparent" />
-              <span className="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-sm">
-                Ảnh minh họa · AI
-              </span>
               <span className="absolute right-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-bold text-navy shadow-sm">
                 {slide.badgeText}
               </span>

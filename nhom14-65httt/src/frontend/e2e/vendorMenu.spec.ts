@@ -239,7 +239,7 @@ test("sửa món giữ được đường dẫn ảnh minh họa local", async (
   ).toHaveValue(imageUrl);
   await expect(
     page.getByText("Ảnh minh họa · AI", { exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await page.getByLabel("Giá bán (VNĐ)", { exact: true }).fill("45000");
   await page
     .getByRole("button", { name: "Lưu thay đổi món", exact: true })
