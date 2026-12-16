@@ -1,6 +1,6 @@
 """Danh mục và menu của từng quán; ngừng bán giữ nguyên ID và tham chiếu lịch sử."""
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -218,9 +218,20 @@ def save_ingredient(
         if entry_id is not None
         else Ingredient(is_simulated=False)
     )
+    renamed = entry_id is not None and entry.name != payload.name
     entry.name = payload.name
     try:
         db.add(entry)
+        if renamed:
+            # Xác nhận cũ chỉ áp dụng cho danh sách trước khi đổi tên nguyên liệu.
+            linked = select(MenuItemIngredient.menu_item_id).where(
+                MenuItemIngredient.ingredient_id == entry.id
+            )
+            db.execute(
+                update(MenuItem)
+                .where(MenuItem.id.in_(linked), MenuItem.ingredients_verified.is_(True))
+                .values(ingredients_verified=False)
+            )
         db.commit()
     except IntegrityError:
         db.rollback()

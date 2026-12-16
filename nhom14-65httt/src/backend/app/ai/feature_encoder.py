@@ -5,6 +5,7 @@ from typing import Any
 import numpy as np
 
 from app.ai.config import MAX_SPICE_LEVEL
+from app.ai.ingredient_names import ingredient_key
 from app.ai.region_normalizer import CANONICAL_REGIONS, normalize_region, normalize_regions
 
 
@@ -43,10 +44,11 @@ class FeatureEncoder:
         dish_ingredients = getattr(canonical_dish, "ingredients", None) or (
             canonical_dish.get("ingredients", []) if isinstance(canonical_dish, dict) else []
         )
-        dish_ing_set = {str(ing).lower().strip() for ing in dish_ingredients}
+        dish_ing_set = {ingredient_key(str(ing)) for ing in dish_ingredients}
 
         ing_vec = [
-            1.0 if vocab_ing.lower() in dish_ing_set else 0.0 for vocab_ing in all_ingredient_vocab
+            1.0 if ingredient_key(vocab_ing) in dish_ing_set else 0.0
+            for vocab_ing in all_ingredient_vocab
         ]
 
         features = region_vec + [spice_normalized] + ing_vec
@@ -82,10 +84,11 @@ class FeatureEncoder:
         liked_ings = getattr(preference, "liked_ingredients", None) or (
             preference.get("liked_ingredients", []) if isinstance(preference, dict) else []
         )
-        liked_set = {str(ing).lower().strip() for ing in liked_ings}
+        liked_set = {ingredient_key(str(ing)) for ing in liked_ings}
 
         ing_vec = [
-            1.0 if vocab_ing.lower() in liked_set else 0.0 for vocab_ing in all_ingredient_vocab
+            1.0 if ingredient_key(vocab_ing) in liked_set else 0.0
+            for vocab_ing in all_ingredient_vocab
         ]
         total_ing = sum(ing_vec)
         if total_ing > 0:

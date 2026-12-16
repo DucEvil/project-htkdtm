@@ -5,7 +5,7 @@ export default function IngredientInfo({ item }: { item: MenuItemPublic }) {
     <section className="catalog-ingredients" aria-label="Nguyên liệu">
       <h2>
         {item.ingredients_verified
-          ? "Nguyên liệu từ quán"
+          ? "Nguyên liệu của món"
           : "Nguyên liệu tham khảo"}
       </h2>
       <p>
@@ -15,7 +15,7 @@ export default function IngredientInfo({ item }: { item: MenuItemPublic }) {
       </p>
       <p className="catalog-muted">
         {item.ingredients_verified
-          ? "Quán đã xác nhận danh sách nguyên liệu."
+          ? "Danh sách nguyên liệu đã được xác nhận trên hệ thống."
           : "Danh sách nguyên liệu chưa được quán xác nhận."}
       </p>
       <p className="catalog-caution">

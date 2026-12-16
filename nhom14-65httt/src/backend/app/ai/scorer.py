@@ -22,6 +22,7 @@ from app.ai.config import (
     WEIGHT_SIMILARITY,
 )
 from app.ai.feature_encoder import FeatureEncoder
+from app.ai.ingredient_names import ingredient_key
 
 
 def compute_distance_score(
@@ -145,7 +146,7 @@ class RecommendationScorer:
         """Tập hợp toàn bộ ingredients xuất hiện trong candidate pool."""
         vocab: set = set()
         for cand in candidates:
-            vocab.update(cand.get("ingredients", []))
+            vocab.update(ingredient_key(str(name)) for name in cand.get("ingredients", []))
         return sorted(vocab)
 
     def _compute_similarity(

@@ -26,6 +26,7 @@ from app.tracking.models import (
     RecommendationRequest,
 )
 from app.users.models import User, UserRole
+from scripts.hanoi_recipes import RECIPES, Recipe
 
 # Cục bộ: thư mục repo; trong Docker (/app/scripts) không có đủ 3 cấp cha nên dùng /app.
 _PARENTS = Path(__file__).resolve().parents
@@ -104,11 +105,30 @@ def purge_legacy(db: Session) -> dict[str, int]:
     return removed
 
 
+def apply_recipe(dish: CanonicalDish, recipe: Recipe) -> None:
+    """Mô tả món của bộ local, tách khỏi xác nhận thành phần của từng phần bán."""
+    dish.region = recipe.region
+    dish.method = recipe.method
+    dish.spice_level = recipe.spice_level
+    dish.ingredients = recipe.names
+    dish.labels = ["Thử nghiệm local"]
+
+
+def recipe_links(recipe: Recipe, ingredients: dict[str, Ingredient]) -> list[MenuItemIngredient]:
+    links = []
+    for name in recipe.names:
+        if name not in ingredients:
+            ingredients[name] = Ingredient(name=name, is_simulated=True)
+        links.append(MenuItemIngredient(ingredient=ingredients[name]))
+    return links
+
+
 def seed_hanoi(
     db: Session, records: list[dict], id_floors: dict | None = None
 ) -> tuple[dict, list[dict]]:
     created = dict(users=0, restaurants=0, dishes=0, menu_items=0)
     accounts = []
+    ingredients = {i.name: i for i in db.scalars(select(Ingredient))}
 
     def next_id(model):
         # SQLite không AUTOINCREMENT có thể tái sử dụng ID vừa xóa, kể cả user
@@ -165,6 +185,7 @@ def seed_hanoi(
             raise ValueError(f"Không sửa quán ngoài bộ local của {email}.")
         for index, entry in enumerate(row["menu"]):
             source_id = f"local:hanoi:v1:{row['id']}:{index}"
+            recipe = RECIPES.get(entry["name"])
             dish = db.scalar(select(CanonicalDish).where(CanonicalDish.source_id == source_id))
             if dish is None:
                 dish = CanonicalDish(
@@ -178,6 +199,8 @@ def seed_hanoi(
                     source_id=source_id,
                     is_simulated=True,
                 )
+                if recipe:
+                    apply_recipe(dish, recipe)
                 db.add(dish)
                 db.flush()
                 created["dishes"] += 1
@@ -208,6 +231,7 @@ def seed_hanoi(
                         price=price + increment,
                         is_available=True,
                         ingredients_verified=False,
+                        ingredient_links=recipe_links(recipe, ingredients) if recipe else [],
                         is_simulated=True,
                     )
                 )

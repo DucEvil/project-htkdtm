@@ -26,7 +26,7 @@ export default function DishCard({ item }: { item: MenuItemPublic }) {
       <p>
         {!unverifiedTaste && `${item.canonical_dish.method} · `}
         {item.ingredients_verified
-          ? "Quán đã xác nhận nguyên liệu"
+          ? "Đã xác nhận nguyên liệu"
           : "Chưa xác nhận nguyên liệu"}
       </p>
       <Link

@@ -7,7 +7,7 @@
 - [x] Thư mục nhóm `nhom14-65httt/` và nhánh làm việc cùng tên.
 - [x] Đề cương nằm tại `docs/De_cuong_Vi_Viet.docx`.
 - [x] Có `danhsachnhom.md` trực tiếp trong thư mục nhóm, theo các mục của mẫu.
-- [x] [Danh sách nhóm](../danhsachnhom.md) đã ghi đủ 5 mã sinh viên, mỗi mã 10 chữ số.
+- [x] [Danh sách nhóm](../danhsachnhom.md) đã ghi đủ 4 mã sinh viên, mỗi mã 10 chữ số.
 - [ ] Xác nhận lớp sinh hoạt từng người, mã lớp học phần, nhóm trưởng, email, phân công và tỷ lệ đóng góp.
 - [x] Có README của nhóm và tài liệu nguồn dữ liệu, kế hoạch thực hiện.
 - [x] Có vị trí `src/backend/`, `src/frontend/`, `src/database/` với README định hướng.
@@ -29,9 +29,9 @@ Các ô trên để nhóm xác nhận sau khi duyệt bản Word; không phải 
 - [x] Đã chạy Alembic đến `008`, kiểm tra 19 bảng nghiệp vụ, 8 view BI và dữ liệu thử. Có [mô tả nguồn dữ liệu](NGUON_DU_LIEU.md).
 - [x] [Gợi ý món theo nguyên liệu sẵn có](GOI_Y_TU_NAU.md) đã chạy với 4.000 công thức trên SQLite và PostgreSQL.
 - [x] [Nhận diện ảnh và phân tích mô tả](GOI_Y_TU_NAU.md#trợ-lý-gemini) đã kiểm tra với Gemini. Khóa nằm ở backend, có giới hạn theo tài khoản và cách nhập thủ công khi hết lượt.
-- [x] Có mô hình gợi ý, phương án đối chứng và [quy trình đánh giá mù](../src/backend/README.md#đánh-giá-mù-gợi-ý).
-- [x] Có tiến độ cá nhân và [hướng dẫn thu thập và xuất báo cáo đánh giá mù](DANH_GIA_MU.md). Đã thử luồng 30 tài khoản × 5 phiếu trên PostgreSQL riêng.
-- [ ] Thu thập đủ 150 tình huống đánh giá mù từ người dùng thực tế và báo cáo kết quả so sánh.
+- [x] Có mô hình gợi ý, phương án đối chứng và [quy tắc so sánh trên dữ liệu mô phỏng](KE_HOACH_THUC_HIEN.md#3-so-sánh-trên-dữ-liệu-mô-phỏng).
+- [x] Đã chạy `python -m scripts.benchmark_recommendation` với 30 hồ sơ khẩu vị mô phỏng, 20 quán và 200 món bán.
+- [ ] Tổng hợp kết quả so sánh với đối chứng, các trường hợp thiếu món và giới hạn của bộ mô phỏng vào báo cáo cuối kỳ.
 - [x] Có [ghi sự kiện](EVENT_CATALOG.md), dashboard Superset và [kết quả đối soát trên PostgreSQL](DOI_SOAT_BI.md).
 - [ ] [Cập nhật báo cáo Power BI](../src/database/powerbi/README.md) và xác nhận 9 thẻ KPI trên Desktop ở cả hai chế độ dữ liệu.
 - [x] Có [kiến trúc](KIEN_TRUC.md), [kết quả và giới hạn kiểm thử](TIEN_DO_TRIEN_KHAI.md), hướng dẫn cài đặt và [demo ba vai trò](HUONG_DAN_DEMO.md).

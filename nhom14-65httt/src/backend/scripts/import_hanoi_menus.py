@@ -14,6 +14,85 @@ from app.menu.models import CanonicalDish, Ingredient, MenuItem, MenuItemIngredi
 from app.restaurants.models import Restaurant, RestaurantStatus
 from app.restaurants.public_menus import PublishedRestaurant, read_catalog
 
+# Đặc trưng của nhóm món, không dùng để suy ra thành phần của từng suất bán.
+_METHODS = {
+    "rang": ("cơm rang",),
+    "nấu": (
+        "bún cá",
+        "sữa đậu nành",
+        "bún thang",
+        "bún mọc",
+        "bún gà",
+        "mì gà",
+        "phở gà bò",
+        "miến nước",
+        "cháo thịt",
+        "cháo gà",
+        "bún bò huế",
+        "canh khổ qua",
+        "sữa ngô",
+        "bún ngan",
+        "bún chân giò",
+        "mì mọc",
+        "mì chân giò",
+        "bún hải sản",
+        "bánh đa hải sản",
+        "bún chả giò",
+        "bánh đa chả giò",
+        "bánh đa cá",
+        "cháo ếch",
+        "cháo sườn",
+        "cơm gà",
+    ),
+    "trộn": ("miến trộn", "mì trộn"),
+    "luộc": ("gà luộc",),
+    "xào": ("mì xào",),
+    "pha": ("trà tắc", "trà chanh", "nước dâu tằm", "nước sấu"),
+    "kẹp": (
+        "bánh mì pa tê",
+        "bánh mì gà",
+        "bánh mì thịt",
+        "bánh mì bơ",
+        "bánh mì xúc xích",
+        "bánh mì chả",
+        "bánh mì trứng",
+        "bánh mì giò",
+        "bánh mì nem",
+        "bánh mì que",
+    ),
+    "hấp": (
+        "bánh dầy",
+        "xôi trắng",
+        "xôi nén",
+        "bánh cuốn",
+        "cơm tấm",
+        "xôi mặn",
+        "bánh khúc",
+        "xôi lạc",
+        "xôi ngô",
+        "xôi gấc",
+        "xôi gạo lứt đỗ đen",
+        "xôi dừa",
+        "xôi đỗ xanh",
+    ),
+    "hầm": ("gà tần", "bò sốt vang", "bún giả cầy"),
+    "áp chảo": ("bánh mì chảo", "bò né"),
+    "chiên": ("khoai tây lắc", "bún đậu mắm tôm"),
+}
+_CATEGORY_METHOD = {name: method for method, names in _METHODS.items() for name in names}
+_CATEGORY_REGION = {
+    "bún bò huế": "Trung",
+    "bún thang": "Bắc",
+    "bún đậu mắm tôm": "Bắc",
+    "bánh khúc": "Bắc",
+    "cơm tấm": "Nam",
+}
+
+
+def category_metadata(category: str) -> tuple[str, str]:
+    key = " ".join(category.casefold().split())
+    return _CATEGORY_REGION.get(key, "Chưa xác minh"), _CATEGORY_METHOD.get(key, "Chưa xác minh")
+
 
 def import_menus(db: Session, entries: list[PublishedRestaurant]) -> dict[str, int]:
     """Chỉ thêm chi nhánh mới. Bên gọi quản lý transaction."""
@@ -51,10 +130,11 @@ def import_menus(db: Session, entries: list[PublishedRestaurant]) -> dict[str, i
             label = f"{item.category} (thực đơn)"
             dish = dishes.get(item.category.casefold()) or dishes.get(label.casefold())
             if dish is None:
+                region, method = category_metadata(item.category)
                 dish = CanonicalDish(
                     name=label,
-                    region="Chưa xác minh",
-                    method="Chưa xác minh",
+                    region=region,
+                    method=method,
                     labels=["Chưa xác minh khẩu vị"],
                     is_simulated=False,
                 )

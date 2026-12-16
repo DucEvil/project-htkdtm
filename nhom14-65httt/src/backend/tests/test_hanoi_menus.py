@@ -9,7 +9,13 @@ from app.menu.models import CanonicalDish, MenuItem
 from app.restaurants.models import Restaurant
 from app.restaurants.public_menus import Catalog, read_catalog
 from app.restaurants.service import is_open
-from scripts.import_hanoi_menus import import_menus
+from scripts.import_hanoi_menus import category_metadata, import_menus
+
+
+def test_category_metadata_only_sets_known_attributes():
+    assert category_metadata("  BÚN BÒ   Huế ") == ("Trung", "nấu")
+    assert category_metadata("bánh mì trứng") == ("Chưa xác minh", "kẹp")
+    assert category_metadata("món mới") == ("Chưa xác minh", "Chưa xác minh")
 
 
 def test_menu_reference_survives_removing_input_file(restaurant_api, tmp_path):

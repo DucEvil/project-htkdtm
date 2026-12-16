@@ -24,6 +24,7 @@ if str(BACKEND_DIR) not in sys.path:
 from app.ai.baseline import BaselineRecommender  # noqa: E402
 from app.ai.candidate_filter import CandidateFilter  # noqa: E402
 from app.ai.diversifier import Diversifier  # noqa: E402
+from app.ai.ingredient_names import contains_excluded, exclusion_terms, ingredient_key  # noqa: E402
 from app.ai.scorer import RecommendationScorer  # noqa: E402
 
 SEED_DIR = BACKEND_DIR.parent / "database" / "seed"
@@ -51,8 +52,6 @@ def build_candidate_pool() -> list[dict]:
     dish_by_id = {d["id"]: d for d in dishes_data.get("canonical_dishes", [])}
     rest_by_id = {r["id"]: r for r in rest_data.get("restaurants", [])}
 
-    # Gán id số nguyên và popularity mô phỏng cố định (seed=42) cho baseline
-    rng = random.Random(42)
     rest_int_id = {rid: idx + 1 for idx, rid in enumerate(rest_by_id)}
     dish_int_id = {did: idx + 1 for idx, did in enumerate(dish_by_id)}
 
@@ -93,16 +92,16 @@ def build_candidate_pool() -> list[dict]:
                 },
                 "actual_ingredients": list(ing_names),
                 "ingredients": ing_names,
-                "order_count": rng.randint(0, 120),
-                "view_count": rng.randint(10, 400),
+                "order_count": 0,
+                "view_count": 0,
             }
         )
     return pool
 
 
-def build_test_profiles(n: int = 30) -> list[dict]:
-    """Sinh 30 hồ sơ khách hàng mô phỏng đa dạng vùng miền, độ cay và dị ứng."""
-    rng = random.Random(2026)
+def build_test_profiles(n: int = 30, *, seed: int = 2026) -> list[dict]:
+    """Sinh hồ sơ mô phỏng có hai nguyên liệu yêu thích, không trùng nhóm cần tránh."""
+    rng = random.Random(seed)
     region_choices = [["north"], ["central"], ["south"], ["north", "central"], ["south", "north"]]
     ing_pools = {
         "north": ["thịt bò", "bánh phở", "thịt lợn", "bún tươi", "đậu phụ"],
@@ -115,20 +114,20 @@ def build_test_profiles(n: int = 30) -> list[dict]:
             "rau thơm (húng quế, ngò gai, kinh giới)",
         ],
     }
-    avoid_options = [[], ["peanut"], ["seafood"], ["beef"], ["pork"], ["gluten"]]
+    avoid_options = [[], ["đậu phộng"], ["hải sản"], ["thịt bò"], ["thịt lợn"], ["gluten"]]
 
     profiles: list[dict] = []
     for i in range(n):
         regions = region_choices[i % len(region_choices)]
         primary_region = regions[0]
-        liked = rng.sample(ing_pools[primary_region], k=2)
         avoided = avoid_options[i % len(avoid_options)]
-        # Tránh mâu thuẫn giữa liked và avoided
-        liked = [ing for ing in liked if ing not in avoided]
+        terms = exclusion_terms(set(avoided))
+        choices = [name for name in ing_pools[primary_region] if not contains_excluded(name, terms)]
+        liked = rng.sample(choices, k=2)
 
         profiles.append(
             {
-                "user_id": f"TEST_USER_{i + 1:02d}",
+                "user_id": f"TEST_USER_{seed}_{i + 1:02d}",
                 "lat": BASE_LAT + rng.uniform(-0.008, 0.008),
                 "lng": BASE_LNG + rng.uniform(-0.008, 0.008),
                 "regions": regions,
@@ -138,6 +137,32 @@ def build_test_profiles(n: int = 30) -> list[dict]:
             }
         )
     return profiles
+
+
+def simulate_history(pool: list[dict]) -> None:
+    """Tính lượt xem và đặt trong bộ nhớ, tách các phiên lịch sử khỏi hồ sơ đánh giá."""
+    by_id = {row["menu_item"]["id"]: row for row in pool}
+    for row in pool:
+        row["order_count"] = 0
+        row["view_count"] = 0
+
+    rng = random.Random(42)
+    for profile in build_test_profiles(100, seed=2025):
+        eligible = CandidateFilter.filter_candidates(
+            pool,
+            profile["lat"],
+            profile["lng"],
+            avoided_ingredients=profile["avoided_ingredients"],
+        )
+        choices = [r for r in eligible if r["canonical_dish"]["region"] in profile["regions"]]
+        if not choices:
+            continue
+        viewed = rng.sample(choices, k=min(5, len(choices)))
+        for row in viewed:
+            by_id[row["menu_item"]["id"]]["view_count"] += 1
+        # Trong các món đã xem, đặt ở quán gần nhất, ưu tiên món rẻ hơn khi cùng khoảng cách.
+        ordered = min(viewed, key=lambda r: (r["distance_km"], r["menu_item"]["price"]))
+        by_id[ordered["menu_item"]["id"]]["order_count"] += 1
 
 
 def flatten_for_ranking(filtered: list[dict]) -> list[dict]:
@@ -175,8 +200,8 @@ def is_relevant(item: dict, profile: dict) -> bool:
     """
     region_ok = item["region"] in profile["regions"]
     spice_ok = abs(int(item["spiciness_level"]) - int(profile["spice_level"])) <= 1
-    ing_set: set[str] = {s.lower() for s in item["ingredients"]}
-    liked_hit = any(ing.lower() in ing_set for ing in profile["liked_ingredients"])
+    ing_set = {ingredient_key(s) for s in item["ingredients"]}
+    liked_hit = any(ingredient_key(ing) in ing_set for ing in profile["liked_ingredients"])
     return region_ok and (spice_ok or liked_hit)
 
 
@@ -190,6 +215,7 @@ def percentile_95(values: list[float]) -> float:
 
 def run_synthetic() -> None:
     pool = build_candidate_pool()
+    simulate_history(pool)
     profiles = build_test_profiles(30)
     scorer = RecommendationScorer()
 
@@ -197,6 +223,8 @@ def run_synthetic() -> None:
     baseline_p5_list: list[float] = []
     latencies_ms: list[float] = []
     allergen_leaks = 0
+    short_scores = {"content_v1": [], "baseline": []}
+    empty_pool = 0
 
     for prof in profiles:
         t0 = time.perf_counter()
@@ -220,15 +248,21 @@ def run_synthetic() -> None:
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         latencies_ms.append(elapsed_ms)
 
-        # Kiểm tra an toàn dị ứng
-        avoid_set = {a.lower() for a in prof["avoided_ingredients"]}
-        for item in top_content:
-            item_tags = {s.lower() for s in item["ingredients"] + item.get("allergens", [])}
-            if avoid_set & item_tags:
-                allergen_leaks += 1
-
         # Baseline
         top_base = BaselineRecommender.recommend(flat, top_k=5).items
+
+        if not flat:
+            empty_pool += 1
+        avoid_set = exclusion_terms(set(prof["avoided_ingredients"]))
+        for name, results in (("content_v1", top_content), ("baseline", top_base)):
+            for item in results:
+                tags = item["ingredients"] + item.get("allergens", [])
+                if any(contains_excluded(tag, avoid_set) for tag in tags):
+                    allergen_leaks += 1
+            if 0 < len(results) < 5:
+                short_scores[name].append(
+                    sum(is_relevant(it, prof) for it in results) / len(results)
+                )
 
         if len(top_content) == len(top_base) == 5:
             rel_content = sum(1 for it in top_content if is_relevant(it, prof))
@@ -236,6 +270,11 @@ def run_synthetic() -> None:
             rel_base = sum(1 for it in top_base if is_relevant(it, prof))
             baseline_p5_list.append(rel_base / 5.0)
 
+    if not content_p5_list:
+        raise ValueError(
+            "Không có hồ sơ đủ 5 món ở cả hai cách xếp hạng. "
+            f"{empty_pool} hồ sơ không có món sau lọc."
+        )
     avg_content_p5 = statistics.mean(content_p5_list)
     avg_base_p5 = statistics.mean(baseline_p5_list)
     diff_p5 = avg_content_p5 - avg_base_p5
@@ -243,21 +282,32 @@ def run_synthetic() -> None:
     p95_ms = percentile_95(latencies_ms)
 
     print("=" * 60)
-    print("MÔ PHỎNG OFFLINE · NHÃN THEO QUY TẮC · KHÔNG DÙNG ĐỂ NGHIỆM THU")
+    print("MÔ PHỎNG OFFLINE · ĐỘ KHỚP VỚI QUY TẮC TRÊN HỒ SƠ MẪU")
     print(f"Hồ sơ đủ 5 món       : {len(content_p5_list)}/{len(profiles)}")
+    print(f"Tỷ lệ hồ sơ thiếu món: {1 - len(content_p5_list) / len(profiles):.1%}")
+    print(f"Không có món sau lọc : {empty_pool}")
+    for name, scores in short_scores.items():
+        if scores:
+            print(
+                f"{name} Precision@k (1–4 món): {statistics.mean(scores):.4f} ({len(scores)} hồ sơ)"
+            )
     print("=" * 60)
     print(f"Candidate pool        : {len(pool)} món ăn từ 20 quán")
+    print(
+        f"Lịch sử mô phỏng      : {sum(r['view_count'] for r in pool)} lượt xem, "
+        f"{sum(r['order_count'] for r in pool)} lượt đặt"
+    )
     print(f"content_v1 Precision@5: {avg_content_p5:.4f} (Mục tiêu >= 0.60)")
     print(f"Baseline   Precision@5: {avg_base_p5:.4f}")
     print(f"Chênh lệch Precision@5: {diff_p5:+.4f} (Mục tiêu >= +0.05)")
-    print(f"Rò rỉ dị ứng          : {allergen_leaks} món")
-    print(f"Độ trễ p50            : {p50_ms:.2f} ms")
-    print(f"Độ trễ p95            : {p95_ms:.2f} ms (Mục tiêu < 2000 ms)")
+    print(f"Vi phạm bộ lọc tránh  : {allergen_leaks} lượt gợi ý")
+    print(f"Độ trễ offline p50    : {p50_ms:.2f} ms")
+    print(f"Độ trễ offline p95    : {p95_ms:.2f} ms")
     print("=" * 60)
 
     assert avg_content_p5 >= 0.60, f"Precision@5 chưa đạt >= 0.60: {avg_content_p5}"
     assert diff_p5 >= 0.05, f"Chênh lệch so với baseline chưa đạt >= 0.05: {diff_p5}"
-    assert allergen_leaks == 0, f"Phát hiện rò rỉ dị ứng: {allergen_leaks}"
+    assert allergen_leaks == 0, f"Số lượt gợi ý vi phạm bộ lọc tránh: {allergen_leaks}"
     assert p95_ms < 2000.0, f"Độ trễ p95 vượt 2000 ms: {p95_ms}"
     print("Đã qua kiểm tra mô phỏng offline.")
 

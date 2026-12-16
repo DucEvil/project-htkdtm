@@ -100,6 +100,23 @@ def test_reject_invalid_menu_image(menu_api, url):
     assert client.post(VENDOR, headers=auth(2), json=item(image_url=url)).status_code == 422
 
 
+def test_rename_invalidates_only_changed_ingredient_confirmations(menu_api):
+    client, engine = menu_api
+    with Session(engine) as db:
+        original = db.get(Ingredient, 1).name
+    for ingredient_id, name, expected in (
+        (1, original.upper(), True),
+        (3, "nấm hương", True),
+        (1, "thịt đã đổi tên", False),
+    ):
+        response = client.put(
+            f"{ADMIN}/ingredients/{ingredient_id}", headers=auth(3), json={"name": name}
+        )
+        assert response.status_code == 200
+        with Session(engine) as db:
+            assert db.get(MenuItem, 1).ingredients_verified is expected
+
+
 def test_admin_to_vendor_to_public_workflow(menu_api):
     client, engine = menu_api
     ingredient = client.post(ADMIN + "/ingredients", headers=auth(3), json={"name": "  RAU  "})

@@ -210,6 +210,11 @@ it("sửa món dùng nguyên liệu thực tế, PUT đủ trường và giá ng
   await userEvent.click(
     screen.getByRole("button", { name: "Bỏ nguyên liệu bò" }),
   );
+  const confirmation = screen.getByLabelText(
+    "Tôi xác nhận đã khai báo nguyên liệu thực tế của món",
+  );
+  expect((confirmation as HTMLInputElement).checked).toBe(false);
+  await userEvent.click(confirmation);
   await userEvent.click(screen.getByLabelText("Cho phép bán món"));
   await userEvent.click(
     screen.getByRole("button", { name: "Lưu thay đổi món" }),
