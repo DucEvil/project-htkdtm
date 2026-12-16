@@ -36,7 +36,7 @@ Ngày 15/12/2026 · Vị Việt · Nhóm 14, lớp 65HTTT
 | Cơ sở dữ liệu | PostgreSQL 16.15 trong Docker Desktop, máy ảo Docker có 12 CPU logic và 7,59 GiB RAM |
 | Công cụ | HTTPX 0.28.1, kết nối HTTP cục bộ, thời gian chờ 15 giây |
 
-Đây là một lần đo trên máy phát triển, với khách đã khai báo khẩu vị và chưa có lịch sử tương tác trước bài thử. Kết quả chỉ áp dụng cho quy mô và cấu hình trên. Cần đo riêng khi triển khai qua Internet, tăng số món hoặc tăng tải kéo dài. Chất lượng gợi ý cần được đánh giá bằng phiếu của người dùng thực tế.
+Đây là một lần đo trên máy phát triển, với khách đã khai báo khẩu vị và chưa có lịch sử tương tác trước bài thử. Kết quả chỉ áp dụng cho quy mô và cấu hình trên. Cần đo riêng khi triển khai qua Internet, tăng số món hoặc tăng tải kéo dài. [Bài kiểm tra độ khớp với hồ sơ mô phỏng](KE_HOACH_THUC_HIEN.md#3-so-sánh-trên-dữ-liệu-mô-phỏng) được chạy riêng với bài đo tốc độ API.
 
 Đã xác nhận không còn cơ sở dữ liệu thử `viviet_test_*` và đã dọn dự án Docker riêng của lần đo. Xem [cách chạy lại](../src/backend/README.md#kiểm-thử-hiệu-năng-api-gợi-ý) và [tiêu chí trong kế hoạch](KE_HOACH_THUC_HIEN.md#2-tiêu-chí-đánh-giá-dự-kiến).
 

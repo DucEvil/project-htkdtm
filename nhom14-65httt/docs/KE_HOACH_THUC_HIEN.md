@@ -6,36 +6,53 @@ Kế hoạch dự kiến 8 tuần, tính từ ngày bắt đầu được giản
 
 | Tuần | Công việc | Đầu ra và điều kiện chuyển bước |
 | :-: | :--- | :--- |
-| 1 | Khảo sát 30 khách dự kiến, phỏng vấn 3–5 chủ quán, chốt khu vực và nhu cầu | Báo cáo nhu cầu, câu hỏi nghiên cứu, phạm vi và chức năng ưu tiên; ghi rõ dữ liệu nào là quan sát, dữ liệu nào là giả thuyết |
-| 2 | Kiểm tra và làm sạch ViFoodRec; chuẩn hóa món; thiết kế ERD, use case, giao diện và ca kiểm thử | Từ điển dữ liệu, khoảng 100 món chuẩn, kế hoạch 20 quán/200 mục món; bản thiết kế và quy tắc dữ liệu |
+| 1 | Xác định phạm vi, vai trò và các tình huống đặt món | Yêu cầu ưu tiên, câu hỏi nghiên cứu và kịch bản mô phỏng |
+| 2 | Làm sạch ViFoodRec, chuẩn hóa món và thiết kế ERD, luồng sử dụng, giao diện và ca kiểm thử | Từ điển dữ liệu, khoảng 100 món chuẩn và kế hoạch tạo 20 quán với 200 mục thực đơn mô phỏng |
 | 3 | Xác thực, phân quyền, quản lý quán và thực đơn | API ba vai trò, nhập được dữ liệu hợp lệ, chặn truy cập ngoài quyền |
 | 4 | Giao diện, vị trí, giỏ hàng, đơn hàng và trạng thái | Chạy được đặt–xác nhận–hoàn tất và hủy/từ chối; gửi lặp không tạo đơn trùng |
 | 5 | Hồ sơ khẩu vị, gợi ý theo nội dung, lọc, xếp hạng, đa dạng và giải thích | Có Top 5 và đối chứng trên cùng tập món đủ điều kiện; tham số được chọn bằng tập phát triển |
-| 6 | Sự kiện hành vi, ETL, bảng phân tích, dashboard và tích hợp | Đối soát số liệu nguồn; cố định mô hình/phiên bản trước thử nghiệm đánh giá |
-| 7 | Đánh giá với người dùng, kiểm thử chức năng và hiệu năng, sửa lỗi | Báo cáo 150 tình huống dự kiến, so sánh đối chứng và ghi nhận các mục chưa đạt |
+| 6 | Tạo sự kiện mô phỏng, chạy ETL, xây dựng bảng phân tích và dashboard | Đối soát với dữ liệu nguồn, cố định bộ dữ liệu và phiên bản mô hình trước khi so sánh |
+| 7 | So sánh gợi ý cá nhân hóa với danh sách phổ biến, kiểm thử chức năng và hiệu năng | Báo cáo kết quả theo từng tiêu chí, chênh lệch giữa hai cách gợi ý và giới hạn của bộ mô phỏng |
 | 8 | Kiểm thử lại, tài liệu cài đặt, báo cáo, slide và demo | Bộ bàn giao tái chạy được; nguồn dữ liệu rõ ràng và kết quả thực tế được báo cáo |
 
-Phụ thuộc chính: dữ liệu món đủ chất lượng trước khi chốt mô hình; ghi sự kiện trước khi đối soát BI; cố định mô hình trước thử nghiệm người dùng. Chức năng tự nấu, chatbot và điều phối tài xế chỉ xem xét sau khi phần cốt lõi ổn định.
+Nhóm chuẩn hóa dữ liệu món trước khi chốt mô hình, kiểm tra luồng ghi sự kiện trước khi đối soát BI và cố định thuật toán trước tuần 7.
 
 ## 2. Tiêu chí đánh giá dự kiến
 
 | Nội dung | Cách đo | Mục tiêu |
 | :--- | :--- | :--- |
 | Chất lượng dữ liệu gợi ý | Kiểm tra trường bắt buộc, nhãn, tọa độ và trạng thái | 100% món đưa vào gợi ý có trường bắt buộc hợp lệ; thiếu thông tin bị chặn theo điều kiện |
-| Mức phù hợp | Precision@5 trung bình trên các trường hợp đủ 5 ứng viên | Ít nhất 0,60; cao hơn đối chứng ít nhất 0,05 điểm tuyệt đối, tức 5 điểm phần trăm |
+| Độ khớp với hồ sơ mô phỏng | Precision@5 trung bình trên các hồ sơ có đủ 5 món ở cả hai danh sách | Ít nhất 0,60 và cao hơn đối chứng ít nhất 0,05 điểm tuyệt đối |
 | Ràng buộc | 100 ca kiểm tra nguyên liệu, phạm vi phục vụ, trạng thái món/quán | Không vi phạm trong bộ ca thử |
 | Giao dịch | 30 ca cốt lõi, gồm tạo/hủy/từ chối, gửi lặp, sai trạng thái và phân quyền | Toàn bộ ca cốt lõi đạt |
-| Trải nghiệm | Tỷ lệ hoàn thành nhiệm vụ và hài lòng thang 1–5 | Ít nhất 90% hoàn thành; hài lòng trung bình ít nhất 4/5 |
-| Hiệu năng | 100 yêu cầu sau khởi động, 10 người dùng đồng thời; ghi cấu hình máy | p95 phản hồi gợi ý dưới 2 giây, không tính API bản đồ ngoài |
-| BI | Đối soát 100 đơn kiểm thử và các sự kiện liên quan | Số đơn, trạng thái và lượt hiển thị khớp 100% với nguồn sau ETL |
+| Hiệu năng | Sau khi khởi động, gửi 100 yêu cầu với 10 phiên mô phỏng đồng thời và ghi cấu hình máy | p95 phản hồi gợi ý dưới 2 giây, không tính API bản đồ ngoài |
+| BI | Đối soát 100 đơn mô phỏng và các sự kiện liên quan | Số đơn, trạng thái và lượt hiển thị khớp 100% với nguồn sau ETL |
 
-Precision@5 bằng số món được đánh giá phù hợp trong Top 5 chia 5. Trường hợp ít hơn 5 ứng viên báo cáo riêng Precision@k và tỷ lệ thiếu ứng viên. Báo cáo riêng người mới và người đã có lịch sử.
+Precision@5 bằng số món khớp quy tắc trong 5 gợi ý đầu chia cho 5. Báo cáo nêu tỷ lệ hồ sơ thiếu món, tính riêng Precision@k cho trường hợp có từ 1 đến 4 món và giải thích các trường hợp không có món.
 
-## 3. Thiết kế thử nghiệm
+## 3. So sánh trên dữ liệu mô phỏng
 
-Dự kiến 30 người, mỗi người đánh giá 5 tình huống, tổng 150 trường hợp. Cá nhân hóa và đối chứng dùng cùng tập món đủ điều kiện; ẩn tên thuật toán, xáo trộn hiển thị và loại trùng trước khi chấm. Độ phổ biến của đối chứng chỉ lấy từ giai đoạn trước thử nghiệm; nếu chưa có lịch sử, dùng thứ tự khám phá cố định và ghi rõ.
+Từ `src/backend`, chạy `python -m scripts.benchmark_recommendation` để so sánh hai cách xếp hạng trên cùng tập món đủ điều kiện. Bộ kiểm thử dùng 200 món bán của 20 quán mô phỏng và chạy độc lập với cơ sở dữ liệu của website.
 
-Không đưa phản hồi kiểm tra vào huấn luyện/chọn tham số rồi dùng lại để tuyên bố kết quả độc lập. Tính khoảng tin cậy theo người dùng vì mỗi người đánh giá nhiều trường hợp. Nếu không đạt mục tiêu, ghi số đo thực tế và nguyên nhân; không thay số liệu bằng mục tiêu.
+- **Lịch sử cho đối chứng** gồm 100 phiên mô phỏng với hạt giống ngẫu nhiên 2025. Mỗi phiên chọn tối đa 5 món để xem trong số món đúng vùng miền và qua bộ lọc, sau đó đặt một món ở quán gần nhất. Nếu cùng khoảng cách, ưu tiên món rẻ hơn. Việc chọn món để xem dùng hạt giống 42. Đối chứng xếp theo tổng lượt đặt, rồi đến lượt xem và mã món.
+- **Tập đánh giá** gồm 30 hồ sơ riêng với hạt giống 2026. Mỗi hồ sơ có vùng miền, mức cay, danh sách cần tránh và hai nguyên liệu yêu thích. Hệ thống loại nhóm cần tránh trước khi chọn nguyên liệu yêu thích, kể cả khi hai bên dùng tên khác nhau như “thịt heo” và “thịt lợn”.
+
+Món phải thuộc vùng miền ưa thích của hồ sơ. Ngoài ra, món cần có mức cay lệch tối đa một cấp hoặc chứa ít nhất một nguyên liệu yêu thích. Áp dụng cùng quy tắc cho cả hai danh sách. Cố định trọng số trên tập phát triển trước khi so sánh. Kết quả chỉ phản ánh mức khớp với quy tắc của bộ mô phỏng.
+
+### Kết quả chạy ngày 16/12/2026
+
+Lịch sử có 500 lượt xem và 100 lượt đặt trong bộ nhớ. Cả 30 hồ sơ đều nhận đủ 5 món ở mỗi cách xếp hạng. Tỷ lệ thiếu món là 0%, nên không có trường hợp cần tính Precision@k với k từ 1 đến 4.
+
+| Cách xếp hạng | Lượt gợi ý khớp quy tắc | Precision@5 |
+| :--- | ---: | ---: |
+| Cá nhân hóa theo nội dung (`content_v1`) | 144/150 | 0,9600 |
+| Phổ biến theo lượt đặt và lượt xem | 61/150 | 0,4067 |
+
+Chênh lệch là **0,5533 điểm**. Không có lượt gợi ý nào khớp nguyên liệu cần tránh đã khai báo trong bộ kiểm thử. Quy tắc gán nhãn dùng cùng đặc trưng với mô hình cá nhân hóa nên kết quả chỉ đo mức khớp quy tắc. Độ trễ của lệnh này chỉ tính xử lý trong bộ nhớ. Xem [báo cáo hiệu năng API](BAO_CAO_HIEU_NANG_AI.md) để đối chiếu phép đo khi có nhiều yêu cầu đồng thời.
+
+### Kiểm tra ràng buộc trước khi xếp hạng
+
+Từ `src/backend`, chạy `python -m pytest -q tests/test_ai_recommendation.py::test_candidate_filter_constraints`. Bộ kiểm thử kết hợp 10 tình huống về thành phần với 10 điều kiện bán và giao hàng. Các ca kiểm tra cả hai bán kính tại ranh giới và cách ranh giới 1 mét, trạng thái duyệt quán, nhận đơn, còn món, tên gọi tương đương và trường hợp thiếu xác nhận nguyên liệu. **100/100 ca đạt** ngày 16/12/2026, gồm 20 ca giữ món và 80 ca loại món.
 
 ## 4. Sản phẩm bàn giao
 

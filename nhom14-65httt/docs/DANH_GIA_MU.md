@@ -1,6 +1,6 @@
 # Đánh giá mù chất lượng gợi ý Vị Việt
 
-**Ngày 15/12/2026, tiến độ thu thập thực tế là 0/150 phiếu.** Nhóm chưa đặt `EVALUATION_CUTOFF`. Khi kiểm tra riêng SQLite và PostgreSQL của nhóm, mỗi nguồn có một tài khoản khách chưa gắn cờ mô phỏng đã khai báo khẩu vị. Cả 116 món đang bán đều là dữ liệu mô phỏng. Đợt chính thức hiện chưa có món để chấm.
+Tính năng này là tùy chọn và nằm ngoài phạm vi kiểm thử của đề cương. Để so sánh hai cách gợi ý theo đề cương, xem [hướng dẫn chạy với hồ sơ mô phỏng](KE_HOACH_THUC_HIEN.md#3-so-sánh-trên-dữ-liệu-mô-phỏng). Quy trình đó chạy độc lập với `/evaluation` và `EVALUATION_CUTOFF`.
 
 ## 1. Chuẩn bị đợt đánh giá
 

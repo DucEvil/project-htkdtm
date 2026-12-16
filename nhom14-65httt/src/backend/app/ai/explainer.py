@@ -9,8 +9,7 @@ Nguyên tắc:
 
 from __future__ import annotations
 
-import unicodedata
-
+from app.ai.ingredient_names import ingredient_key, normalize_name
 from app.ai.region_normalizer import normalize_region, normalize_regions
 from app.ai.scorer import ScoredCandidate
 
@@ -72,7 +71,7 @@ class Explainer:
 
         # 3. Ingredient overlap (chỉ khẳng định theo actual ingredients khi caller cung cấp)
         preferred = {
-            unicodedata.normalize("NFC", str(ing)).strip().casefold()
+            ingredient_key(str(ing))
             for ing in (
                 user_preference.get("liked_ingredients")
                 or user_preference.get("preferred_ingredients")
@@ -84,11 +83,9 @@ class Explainer:
             candidate.ingredients if actual_ingredients is None else actual_ingredients
         )
         dish_ingredients = {
-            unicodedata.normalize("NFC", str(ing)).strip().casefold()
-            for ing in ingredient_source
-            if str(ing).strip()
+            normalize_name(str(ing)) for ing in ingredient_source if str(ing).strip()
         }
-        matched_ingr = preferred & dish_ingredients
+        matched_ingr = {name for name in dish_ingredients if ingredient_key(name) in preferred}
         if matched_ingr:
             ingr_list = ", ".join(sorted(matched_ingr)[:3])  # tối đa 3 nguyên liệu
             reasons.append(f"Có nguyên liệu bạn yêu thích: {ingr_list}.")

@@ -15,7 +15,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.ai.baseline import BaselineRecommender
-from app.ai.candidate_filter import CandidateFilter
+from app.ai.candidate_filter import CandidateFilter, haversine_distance
 from app.ai.config import DEFAULT_TOP_K, MAX_TOP_K
 from app.ai.explainer import Explainer
 from app.ai.feature_encoder import FeatureEncoder
@@ -281,6 +281,20 @@ def _candidate(
         ingredients=ingredients if ingredients is not None else ["bò"],
         restaurant_name="Quán thử nghiệm",
     )
+
+
+def test_aliases_share_one_feature_and_explanation_uses_menu_name():
+    dishes = [{"ingredients": ["thịt heo"]}, {"ingredients": ["thịt lợn"]}]
+    vocab = RecommendationScorer()._build_ingredient_vocab(dishes)
+    assert vocab == ["thịt lợn"]
+    preference = {"liked_ingredients": ["pork"]}
+    assert FeatureEncoder.encode_user_preference(preference, vocab)[-1] == 1
+    assert FeatureEncoder.encode_dish(dishes[0], vocab)[-1] == 1
+    candidate = _candidate("Bắc", ingredients=["thịt lợn"])
+    reasons = Explainer.explain(candidate, preference, actual_ingredients=["thịt heo"])
+    assert "Có nguyên liệu bạn yêu thích: thịt heo." in reasons
+    missing = Explainer.explain(candidate, preference, actual_ingredients=[])
+    assert not any("nguyên liệu" in reason for reason in missing)
 
 
 @pytest.mark.parametrize(
@@ -1155,6 +1169,90 @@ def _filter_context(
     if actual_incomplete:
         ctx["actual_ingredients_incomplete"] = True
     return ctx
+
+
+@pytest.mark.parametrize(
+    ("avoided", "ingredient", "kept"),
+    [
+        ("đậu phộng", "Lạc rang", False),
+        ("peanut", "đậu phộng", False),
+        ("thịt bò", "bò viên", False),
+        ("beef", "thịt bò", False),
+        ("thịt heo", "thịt lợn", False),
+        ("pork", "thịt ba chỉ", False),
+        ("hải sản", "tôm khô", False),
+        ("seafood", "nước mắm", False),
+        ("cá", "cánh gà", True),
+        ("dứa", "rau thơm", True),
+        ("dứa", "thơm", False),
+        ("ngô", "bắp bò", True),
+    ],
+)
+def test_candidate_filter_matches_names_and_groups(avoided, ingredient, kept):
+    ctx = _filter_context(actual_ingredients=[ingredient])
+    result = CandidateFilter.filter_candidates([ctx], 21.0, 105.0, avoided_ingredients=[avoided])
+    assert bool(result) is kept
+
+
+@pytest.mark.parametrize(
+    ("verified", "actual", "avoid", "ingredients_ok"),
+    [
+        (False, [], [], True),
+        (True, ["thịt gà"], ["thịt heo"], True),
+        (True, ["cánh gà"], ["cá"], True),
+        (True, ["bún", "rau thơm"], ["dứa", "hải sản"], True),
+        (True, ["đậu phụ"], ["đậu phộng"], True),
+        (False, ["thịt gà"], ["lạc"], False),
+        (True, [], ["thịt bò"], False),
+        (True, ["lạc rang"], ["đậu phộng"], False),
+        (True, ["bún", "tôm"], ["hải sản"], False),
+        (True, ["thịt lợn"], ["bò", "thịt heo"], False),
+    ],
+)
+@pytest.mark.parametrize(
+    ("available", "accepting", "status", "delivery_margin", "search_margin", "service_ok"),
+    [
+        (True, True, "approved", 1, 1, True),
+        (True, True, "approved", 0, 1, True),
+        (True, True, "approved", 1, 0, True),
+        (True, True, "approved", 0, 0, True),
+        (True, True, "approved", -1, 1, False),
+        (True, True, "approved", 1, -1, False),
+        (False, True, "approved", 1, 1, False),
+        (True, False, "approved", 1, 1, False),
+        (True, True, "pending", 1, 1, False),
+        (True, True, "suspended", 1, 1, False),
+    ],
+)
+def test_candidate_filter_constraints(
+    verified,
+    actual,
+    avoid,
+    ingredients_ok,
+    available,
+    accepting,
+    status,
+    delivery_margin,
+    search_margin,
+    service_ok,
+):
+    """10 tình huống thành phần × 10 điều kiện bán và giao. Sai lệch biên tính bằng mét."""
+    ctx = _filter_context(verified=verified, actual_ingredients=actual)
+    distance = haversine_distance(21.01, 105.0, 21.0, 105.0)
+    ctx["menu_item"]["is_available"] = available
+    ctx["restaurant"].update(
+        status=status,
+        accepting_orders=accepting,
+        delivery_radius_km=distance + delivery_margin / 1000,
+    )
+    result = CandidateFilter.filter_candidates(
+        [ctx],
+        21.01,
+        105.0,
+        max_radius_km=distance + search_margin / 1000,
+        avoided_ingredients=avoid,
+    )
+    assert bool(result) is (ingredients_ok and service_ok)
 
 
 @pytest.mark.parametrize("avoided", [None, []])

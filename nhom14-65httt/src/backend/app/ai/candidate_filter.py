@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import math
-import unicodedata
 from collections.abc import Iterable
 from typing import Any
+
+from app.ai.ingredient_names import contains_excluded, exclusion_terms, normalize_name
 
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -25,7 +26,7 @@ def _normalize_ingredient_name(value: object) -> str | None:
     """Chuẩn hóa tên nguyên liệu (Unicode NFC, bỏ khoảng trắng biên, casefold)."""
     if not isinstance(value, str):
         return None
-    cleaned = unicodedata.normalize("NFC", value).strip().casefold()
+    cleaned = normalize_name(value)
     return cleaned or None
 
 
@@ -44,7 +45,7 @@ def _normalize_avoided_ingredients(avoided_ingredients: Iterable[object] | None)
         if normalized is None:
             raise ValueError("avoided_ingredients contains an empty or non-string entry.")
         avoid_set.add(normalized)
-    return avoid_set
+    return exclusion_terms(avoid_set)
 
 
 def _is_ingredients_verified(menu_item: object) -> bool:
@@ -77,10 +78,6 @@ def _extract_actual_ingredients(item: dict[str, Any]) -> list[str] | None:
             return None
         normalized_list.append(normalized)
     return normalized_list or None
-
-
-def _matches_avoided(normalized_name: str, avoid_set: set[str]) -> bool:
-    return normalized_name in avoid_set or any(av in normalized_name for av in avoid_set)
 
 
 class CandidateFilter:
@@ -170,7 +167,7 @@ class CandidateFilter:
                 actual_names = _extract_actual_ingredients(item)
                 if actual_names is None:
                     continue
-                if any(_matches_avoided(ing_name, avoid_set) for ing_name in actual_names):
+                if any(contains_excluded(ing_name, avoid_set) for ing_name in actual_names):
                     continue
 
                 # Ho tro metadata allergens tuy chon trong bo danh gia synthetic (benchmark)
@@ -188,7 +185,7 @@ class CandidateFilter:
                         has_allergen = False
                         for raw_allg in raw_allergens:
                             norm_allg = _normalize_ingredient_name(raw_allg)
-                            if norm_allg is not None and _matches_avoided(norm_allg, avoid_set):
+                            if norm_allg is not None and contains_excluded(norm_allg, avoid_set):
                                 has_allergen = True
                                 break
                         if has_allergen:

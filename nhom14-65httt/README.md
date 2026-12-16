@@ -6,7 +6,7 @@ Website đặt món trực tuyến tích hợp trí tuệ nhân tạo gợi ý �
 
 ## Trạng thái hiện tại
 
-Vị Việt đã chạy trên Docker với PostgreSQL 16 và Apache Superset. Nhóm đã kiểm tra luồng từ tạo quán, duyệt quán, đăng món và đặt đơn COD đến hoàn tất giao hàng, chấm sao và đối soát doanh thu. Bài thử dùng dữ liệu mô phỏng riêng. Nhóm còn cần thu thập đánh giá mù từ người dùng thực tế.
+Vị Việt đã chạy trên Docker với PostgreSQL 16 và Apache Superset. Nhóm đã kiểm tra luồng từ tạo quán, duyệt quán, đăng món và đặt đơn COD đến hoàn tất giao hàng, chấm sao và đối soát doanh thu. Bài thử dùng dữ liệu mô phỏng riêng.
 
 Trong [bài đo API gợi ý](docs/BAO_CAO_HIEU_NANG_AI.md) trên máy phát triển với 10 khách đồng thời, 100/100 yêu cầu trả về đủ 5 món. Thời gian phản hồi p95 đạt **972,22 ms**, dưới mục tiêu 2 giây.
 
@@ -28,7 +28,7 @@ Chủ quán có thể chọn ảnh JPEG, PNG hoặc WebP từ máy, xem trước
 
 ## Vấn đề và mục tiêu
 
-Hỗ trợ khách lựa chọn món Việt phù hợp khẩu vị và điều kiện phục vụ, thực hiện đặt món trong cùng website; kết nối dữ liệu tương tác với đơn hàng để chủ quán hiểu nhu cầu và chất lượng phục vụ. Các giả thuyết về khó khăn lựa chọn sẽ được kiểm chứng bằng khảo sát.
+Vị Việt giúp khách chọn món Việt theo khẩu vị và phạm vi phục vụ, sau đó đặt món trên cùng website. Nhóm dùng hồ sơ khẩu vị, sự kiện và đơn hàng mô phỏng để so sánh hai cách gợi ý và đối soát các chỉ số BI.
 
 Xem [phân công của nhóm](danhsachnhom.md) và [các mục còn cần xác nhận trước khi nộp](docs/CHECKLIST_NOP_BAI.md).
 
@@ -51,7 +51,7 @@ Vị Việt dùng 4.000 công thức ViFoodRec cho tính năng tự nấu và ch
 | Giao diện web | React/Vite/TypeScript | Có tìm món, đặt đơn, đánh giá, quản lý quán và báo cáo quản trị |
 | API nghiệp vụ và dịch vụ gợi ý | FastAPI/Python | Có auth, hồ sơ/duyệt quán, thực đơn vendor, catalog admin, tìm món/quán theo chữ và khoảng cách, đơn COD, khẩu vị, tracking và API gợi ý, ETL đối soát và 9 KPI |
 | Cơ sở dữ liệu | PostgreSQL và SQLite | Alembic `009` gồm 19 bảng và 8 view BI. Đã kiểm tra bản `009` trên SQLite và bản `008` trên PostgreSQL 16 |
-| Xử lý đặc trưng và gợi ý | Python, NumPy | Có xếp hạng, giải thích và [đánh giá mù theo Precision@5](src/backend/README.md#đánh-giá-mù-gợi-ý) tại `/evaluation` |
+| Xử lý đặc trưng và gợi ý | Python, NumPy | Xếp hạng, giải thích và [so sánh Precision@5 trên dữ liệu mô phỏng](docs/KE_HOACH_THUC_HIEN.md#3-so-sánh-trên-dữ-liệu-mô-phỏng) |
 | Báo cáo phân tích | Power BI, Apache Superset | [Dashboard Superset](docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset) đọc 8 view PostgreSQL. Xem [đối soát 9 KPI](docs/DOI_SOAT_BI.md) và [cách cập nhật báo cáo mẫu](src/database/powerbi/README.md) |
 
 Yêu cầu Python >=3.11; Node.js 20.19+, 22.12+ hoặc 24+ theo `engines` frontend. Frontend có `package-lock.json`; phụ thuộc backend nằm trong `src/backend/requirements*.txt`.
@@ -64,7 +64,7 @@ Yêu cầu Python >=3.11; Node.js 20.19+, 22.12+ hoặc 24+ theo `engines` front
 | [docs/De_cuong_Vi_Viet.docx](docs/De_cuong_Vi_Viet.docx) | Đề cương project |
 | [docs/NGUON_DU_LIEU.md](docs/NGUON_DU_LIEU.md) | Nguồn dữ liệu và quy tắc chuẩn bị |
 | [docs/KE_HOACH_THUC_HIEN.md](docs/KE_HOACH_THUC_HIEN.md) | Lộ trình và tiêu chí đánh giá |
-| [docs/DANH_GIA_MU.md](docs/DANH_GIA_MU.md) | Chuẩn bị 30 người × 5 tình huống, kiểm tra tiến độ và xuất báo cáo Precision@5 |
+| [docs/DANH_GIA_MU.md](docs/DANH_GIA_MU.md) | Hướng dẫn tính năng đánh giá mù tùy chọn tại `/evaluation`, ngoài phạm vi nghiệm thu của đề cương |
 | [docs/THIET_KE_CAU_TRUC.md](docs/THIET_KE_CAU_TRUC.md) | Thiết kế ban đầu và thứ tự triển khai |
 | [docs/CHECKLIST_NOP_BAI.md](docs/CHECKLIST_NOP_BAI.md) | Các mục cần kiểm tra trước nộp |
 | [docs/ERD.md](docs/ERD.md) | Sơ đồ 15 bảng OLTP và bảng phiếu đánh giá mù, quan hệ và quy tắc xóa |

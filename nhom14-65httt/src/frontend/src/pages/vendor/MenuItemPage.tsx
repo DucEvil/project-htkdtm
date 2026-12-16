@@ -139,7 +139,11 @@ function MenuEditor({
     field: K,
     value: VendorMenuForm[K],
   ) {
-    setForm((previous) => ({ ...previous, [field]: value }));
+    setForm((previous) => ({
+      ...previous,
+      [field]: value,
+      ...((field === "ingredients" || field === "dish") && { verified: false }),
+    }));
     setErrors((previous) => ({ ...previous, [field]: undefined }));
   }
   async function submit(event: FormEvent) {
@@ -396,8 +400,9 @@ function MenuEditor({
               <span>Tôi xác nhận đã khai báo nguyên liệu thực tế của món</span>
             </label>
             <p className="vendor-menu-hint">
-              Cần ít nhất một nguyên liệu để xác nhận. Đây là khai báo của quán,
-              không phải cam kết an toàn dị ứng.
+              Chọn ít nhất một nguyên liệu. Nếu đổi món chuẩn hoặc danh sách
+              nguyên liệu, hãy kiểm tra và xác nhận lại trước khi lưu. Thông tin
+              này không bảo đảm an toàn với dị ứng.
             </p>
           </div>
           <button type="submit" className="button" disabled={imagePending}>

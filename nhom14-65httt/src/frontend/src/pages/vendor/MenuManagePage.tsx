@@ -148,7 +148,7 @@ function MenuList() {
                     <p className="vendor-menu-hint">
                       {item.ingredients.length} nguyên liệu ·{" "}
                       {item.ingredients_verified
-                        ? "Quán đã xác nhận"
+                        ? "Đã xác nhận"
                         : "Chưa xác nhận"}
                     </p>
                     <div className="vendor-menu-card-actions">

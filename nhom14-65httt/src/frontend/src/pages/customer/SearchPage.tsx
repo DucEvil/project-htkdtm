@@ -303,7 +303,7 @@ export default function SearchPage() {
                                 </p>
                                 <p>
                                   {item.ingredients_verified
-                                    ? "Quán đã xác nhận danh sách nguyên liệu."
+                                    ? "Danh sách nguyên liệu đã được xác nhận trên hệ thống."
                                     : "Danh sách nguyên liệu chưa được quán xác nhận."}{" "}
                                   Hãy hỏi quán nếu bạn có dị ứng.
                                 </p>

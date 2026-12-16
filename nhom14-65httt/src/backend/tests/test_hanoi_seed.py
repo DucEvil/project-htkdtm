@@ -12,6 +12,7 @@ from app.menu.models import CanonicalDish, MenuItem
 from app.orders.models import Order, OrderItem, OrderStatusHistory
 from app.restaurants.models import Restaurant
 from app.users.models import User
+from scripts.hanoi_recipes import RECIPES
 from scripts.seed import seed_demo
 from scripts.seed_hanoi import DATA, purge_legacy, seed_hanoi
 
@@ -103,6 +104,37 @@ def test_replace_preserves_users_admin_and_does_not_reuse_ids(seeded_db):
     db.commit()
     assert not any(created.values()) and accounts == []
     assert new_item.name == "Tên đã sửa" and new_item.price == 87000
+
+
+def test_seed_ingredients_cover_both_sizes_and_preserve_changes(seeded_db, monkeypatch):
+    db = seeded_db
+    records = json.loads(DATA.read_text(encoding="utf-8"))["restaurants"]
+    monkeypatch.setattr("scripts.seed_hanoi.hash_password", lambda _: "test")
+    created, _ = seed_hanoi(db, records)
+    db.commit()
+    assert created["menu_items"] == 116
+    dishes = db.scalars(
+        select(CanonicalDish).where(CanonicalDish.source_id.startswith("local:hanoi:v1:"))
+    ).all()
+    assert len(dishes) == len(RECIPES) == 58
+    for dish in dishes:
+        recipe = RECIPES[dish.name.split(" · local ")[0]]
+        assert dish.method == recipe.method
+        assert dish.region == recipe.region
+        assert dish.spice_level == recipe.spice_level
+        assert len(dish.menu_items) == 2
+        for item in dish.menu_items:
+            assert item.is_simulated and not item.ingredients_verified
+            assert {link.ingredient.name for link in item.ingredient_links} == set(recipe.names)
+            assert 0 < len(item.ingredient_links) == len(recipe.names)
+    item = dishes[0].menu_items[0]
+    item.ingredient_links = item.ingredient_links[:1]
+    item.ingredients_verified = True
+    db.commit()
+    created, _ = seed_hanoi(db, records)
+    db.commit()
+    assert not any(created.values())
+    assert len(item.ingredient_links) == 1 and item.ingredients_verified
 
 
 def test_collision_rolls_back_purge(seeded_db):
