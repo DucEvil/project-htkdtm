@@ -1,5 +1,15 @@
 # Tiến độ triển khai theo từng phần
 
+## Nghiệm thu PostgreSQL Acceptance Testing – TASK 5.3.18.3 (15/12/2026)
+
+- **Bối cảnh & môi trường (`ec8014e`):** Sau các lượt regression chế độ mặc định (`RUN_POSTGRES_TESTS=0`) tại TASK 5.3.15.1 và TASK 5.3.17 ghi nhận 74 ca PostgreSQL ở trạng thái `SKIPPED`, đợt nghiệm thu TASK 5.3.18.3 đã thực thi toàn bộ bộ kiểm thử tích hợp trên **PostgreSQL 16.15 thật** (`nhom14-65httt-db-1`, `127.0.0.1:5432`), không dùng SQLite hay mock.
+- **Kết quả thực thi (11 tệp kiểm thử):** **74/74 PASS, 0 FAIL, 0 SKIPPED, 0 ERROR** (`exit code 0`), thời gian thực thi **`1915.65` giây (`0:31:55`)**.
+  - **Hạ tầng (12 PASS):** `test_postgresql_connection.py` (8), `test_postgresql_readiness.py` (4).
+  - **Backend Core (58 PASS):** `test_postgresql_fixture.py` (2), `test_postgresql_migrations.py` (9), `test_postgresql_constraints.py` (9), `test_postgresql_order_idempotency.py` (5), `test_postgresql_order_transitions.py` (8), `test_postgresql_reviews_concurrency.py` (5), `test_postgresql_preferences_concurrency.py` (4), `test_postgresql_tracking_concurrency.py` (16).
+  - **Authentication (4 PASS):** `test_postgresql_auth_registration.py` (4).
+- **Phạm vi bao phủ:** Kiểm chứng đầy đủ chuỗi migration `001`–`008` (19 bảng OLTP và 8 view BI), ràng buộc toàn vẹn (`constraints`), `order idempotency`, `order transitions`, `reviews concurrency`, `preferences concurrency`, `tracking concurrency` và `authentication registration`.
+- **An toàn sau kiểm thử & cảnh báo:** Database ứng dụng `viviet` được bảo toàn nguyên vẹn, **`0` database tạm `viviet_test_*` tồn đọng**, Docker container `nhom14-65httt-db-1` duy trì `healthy`, hai volume `nhom14-65httt_pgdata` và `viviet-e2e-538_pgdata` còn nguyên, Git working tree sạch. Ghi nhận minh bạch 1 cảnh báo `StarletteDeprecationWarning` từ `fastapi.testclient` (không phải lỗi kiểm thử).
+
 ## Nhận diện nguyên liệu và phân tích mô tả (15/12/2026)
 
 - [Trợ lý Gemini](GOI_Y_TU_NAU.md#trợ-lý-gemini) ở `/recipes` tiếp nhận ảnh hoặc mô tả của người dùng đã đăng nhập. Người dùng sửa kết quả rồi chủ động tìm công thức trong ViFoodRec. Việc nhập thủ công vẫn hoạt động độc lập.
