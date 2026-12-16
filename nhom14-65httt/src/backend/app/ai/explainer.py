@@ -50,6 +50,22 @@ class Explainer:
         """
         reasons: list[str] = []
 
+        # Thẻ trang chủ hiển thị hai lý do đầu, ưu tiên tín hiệu riêng của khách.
+        if candidate.has_feedback and candidate.familiar:
+            reasons.append("Bạn từng đánh giá món cùng loại là phù hợp.")
+        elif candidate.ordered and candidate.familiar:
+            reasons.append("Bạn từng đặt món cùng loại.")
+        elif (
+            user_preference.get("exploration_level") == 2
+            and user_preference.get("has_history")
+            and candidate.unseen
+        ):
+            reasons.append("Gợi ý để bạn thử món mới.")
+        if candidate.method_matched and not candidate.familiar:
+            reasons.append(
+                f"Cùng cách chế biến với món bạn từng đặt hoặc thích ({candidate.method})."
+            )
+
         # 1. Region match
         raw_user_regions = user_preference.get("regions")
         if raw_user_regions is None and user_preference.get("region") is not None:
@@ -97,8 +113,4 @@ class Explainer:
         else:
             reasons.append(f"Cách bạn khoảng {dist_km:.1f} km – trong vùng giao hàng.")
 
-        # Đảm bảo luôn có ít nhất 1 lý do
-        if not reasons:
-            reasons.append("Phù hợp với tiêu chí tìm kiếm của bạn.")
-
-        return reasons
+        return [*reasons[:-1][:3], reasons[-1]]

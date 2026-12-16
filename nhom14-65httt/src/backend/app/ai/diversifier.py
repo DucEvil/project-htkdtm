@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.ai.config import EXPLORATION_MARGIN
 from app.ai.scorer import ScoredCandidate
 
 
@@ -36,11 +37,14 @@ class Diversifier:
     def diversify(
         scored_candidates: list[ScoredCandidate],
         top_k: int = 5,
+        *,
+        exploration_level: int = 1,
     ) -> DiversifiedResult:
         """
         Args:
             scored_candidates: Đã sort giảm dần theo total_score.
             top_k:             Số lượng kết quả mong muốn (mặc định 5).
+            exploration_level: 0 ưu tiên quen, 1 cân bằng, 2 khám phá món mới.
 
         Returns:
             DiversifiedResult với danh sách items và note (nếu có).
@@ -50,6 +54,15 @@ class Diversifier:
                 items=[],
                 note="Không có món phù hợp với bộ lọc hiện tại.",
             )
+
+        # Chỉ đảo thứ tự các món gần điểm nhau, giữ nguyên điểm gốc trong API và tracking.
+        if exploration_level in (0, 2):
+
+            def priority(item: ScoredCandidate) -> float:
+                preferred = item.familiar if exploration_level == 0 else item.unseen
+                return item.total_score + (EXPLORATION_MARGIN if preferred else 0.0)
+
+            scored_candidates = sorted(scored_candidates, key=priority, reverse=True)
 
         selected: list[ScoredCandidate] = []
         seen_dish_ids: set = set()

@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = Field(default="gemini-3.1-flash-lite", pattern=r"^gemini-[a-z0-9.-]+$")
     GEMINI_DAILY_IMAGES: int = Field(default=5, ge=0)
     GEMINI_DAILY_TEXTS: int = Field(default=20, ge=0)
-    RECOMMENDATION_ALGORITHM_VERSION: str = "content_v1"
+    RECOMMENDATION_ALGORITHM_VERSION: str = "content_v2"
     EVALUATION_CUTOFF: AwareDatetime | None = None
 
     @property

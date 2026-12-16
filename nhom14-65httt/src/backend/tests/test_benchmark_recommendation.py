@@ -1,9 +1,11 @@
 """Kiểm tra tập mô phỏng, đối chứng và cách gán nhãn Precision@5."""
 
+from app.ai.config import CONTENT_WEIGHTS
 from app.ai.ingredient_names import contains_excluded, exclusion_terms
 from scripts.benchmark_recommendation import (
     build_candidate_pool,
     build_test_profiles,
+    compare_content_weights,
     is_relevant,
     run_synthetic,
     simulate_history,
@@ -21,6 +23,14 @@ def test_profiles_are_reproducible_and_consistent():
         assert len(set(liked)) == 2
         terms = exclusion_terms(set(profile["avoided_ingredients"]))
         assert not any(contains_excluded(name, terms) for name in liked)
+
+
+def test_development_uses_separate_profiles_and_includes_current_weights():
+    dev_ids = {p["user_id"] for p in build_test_profiles(seed=2024)}
+    assert not dev_ids.intersection(p["user_id"] for p in build_test_profiles())
+    results = compare_content_weights()
+    assert len(results) == 3 and CONTENT_WEIGHTS in results
+    assert all(0 <= precision <= 1 for precision in results.values())
 
 
 def test_popularity_only_counts_views_and_orders_from_history():
