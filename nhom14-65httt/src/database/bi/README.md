@@ -47,13 +47,15 @@ Chỉ nhận nhấp từ lúc món đã hiển thị đến lúc đặt đơn. C
 
 | File | Nội dung | Dùng bởi |
 |---|---|---|
-| `reconciliation.sql` | Các cặp `<chỉ tiêu>.source` / `<chỉ tiêu>.fact`: số dòng món, lượt hiển thị, doanh thu completed, số đơn hợp lệ, số phiên, số đánh giá | `run_etl`, `GET /admin/data-quality` |
+| `reconciliation.sql` | Các cặp `<chỉ tiêu>.source` / `<chỉ tiêu>.fact`: 11 phép đối chiếu về số đơn, trạng thái, dòng món, số đơn hợp lệ, doanh thu, phiên, đánh giá, vị trí gợi ý, lượt hiển thị, lượt nhấp và lượt thêm giỏ | `run_etl`, `GET /admin/data-quality` |
 | `data_quality_checks.sql` | 13 quy tắc chất lượng, mỗi quy tắc trả số dòng vi phạm; mức `error` làm ETL thất bại, mức `warning` chỉ cảnh báo | `run_etl`, `GET /admin/data-quality` |
 | `kpi_queries.sql` | 9 KPI tổng hợp, chỉ tính cả dữ liệu mô phỏng khi `:include_simulated = 1` | `run_etl`, `GET /admin/data-quality`, đối chiếu với DAX |
 
 Định dạng khối: `-- name:`, `-- desc:`, `-- severity:` rồi đến một câu `SELECT`. Mã nguồn đọc file qua `DATA_DIR/bi` (cục bộ là `src/database/bi`, trong Docker là `/data/bi`), nên **thêm một quy tắc mới chỉ cần thêm một khối SQL**, không phải sửa Python. SQL chỉ dùng cú pháp chung, chạy được trên cả PostgreSQL và SQLite.
 
 ## Chạy kiểm tra
+
+Dùng `make bi-sample` từ thư mục nhóm sau khi thiết lập Docker để dựng [dashboard 100 đơn trên PostgreSQL riêng](../../../docs/DOI_SOAT_BI.md#4-chạy-lại). Các lệnh bên dưới dùng database ứng dụng đang cấu hình. Riêng `make seed-bi` sẽ ghi thêm dữ liệu vào đó.
 
 ```bash
 make seed-bi                      # (một lần) sinh dữ liệu mẫu, is_simulated = TRUE

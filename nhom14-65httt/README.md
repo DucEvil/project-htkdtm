@@ -50,7 +50,7 @@ Vị Việt dùng 4.000 công thức ViFoodRec cho tính năng tự nấu và ch
 | :--- | :--- | :--- |
 | Giao diện web | React/Vite/TypeScript | Có tìm món, đặt đơn, đánh giá, quản lý quán và báo cáo quản trị |
 | API nghiệp vụ và dịch vụ gợi ý | FastAPI/Python | Có auth, hồ sơ/duyệt quán, thực đơn vendor, catalog admin, tìm món/quán theo chữ và khoảng cách, đơn COD, khẩu vị, tracking và API gợi ý, ETL đối soát và 9 KPI |
-| Cơ sở dữ liệu | PostgreSQL và SQLite | Alembic `009` gồm 19 bảng và 8 view BI. Đã kiểm tra bản `009` trên SQLite và bản `008` trên PostgreSQL 16 |
+| Cơ sở dữ liệu | PostgreSQL và SQLite | Alembic `009` gồm 19 bảng và 8 view BI. Đã kiểm tra bản `009` trên SQLite và PostgreSQL 16 |
 | Xử lý đặc trưng và gợi ý | Python, NumPy | Xếp hạng, giải thích và [so sánh Precision@5 trên dữ liệu mô phỏng](docs/KE_HOACH_THUC_HIEN.md#3-so-sánh-trên-dữ-liệu-mô-phỏng) |
 | Báo cáo phân tích | Power BI, Apache Superset | [Dashboard Superset](docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset) đọc 8 view PostgreSQL. Xem [đối soát 9 KPI](docs/DOI_SOAT_BI.md) và [cách cập nhật báo cáo mẫu](src/database/powerbi/README.md) |
 
@@ -91,6 +91,8 @@ docker compose --profile bi up -d --build --wait --wait-timeout 240
 ```
 
 Mặc định, [giao diện](http://127.0.0.1:5173) dùng cổng 5173, [API](http://127.0.0.1:8000/docs) dùng 8000 và [Superset](http://127.0.0.1:8088/superset/dashboard/vi-viet/) dùng 8088. Có thể đổi cổng trong `.env`. Tài khoản Superset là `admin`, mật khẩu ban đầu lưu riêng trong `.runtime/superset/admin`. Xem [hướng dẫn cấu hình và kiểm tra](docs/HUONG_DAN_CAI_DAT.md#docker-và-apache-superset).
+
+Để trình bày số liệu, mở [dashboard 100 đơn mô phỏng](http://127.0.0.1:8088/superset/dashboard/vi-viet-bi/). Dashboard này dùng database riêng `viviet_bi_sample` gồm 100 đơn, 300 phiên và 1.128 lượt hiển thị. Sau bước thiết lập Docker, chạy `make bi-sample` hoặc dùng [hai lệnh PowerShell](docs/DOI_SOAT_BI.md#4-chạy-lại). Xem [ảnh dashboard và kết quả kiểm tra](docs/DOI_SOAT_BI.md#3-dashboard-superset).
 
 ## Cập nhật và nộp bài
 

@@ -1,5 +1,5 @@
 .PHONY: help dev dev-db dev-bi stop smoke-backend smoke-compose migrate migrate-new migrate-check migrate-status \
-        seed seed-bi seed-bi-reset etl-all load-vifoodrec test test-infra test-readiness test-postgres \
+        seed seed-bi seed-bi-reset bi-sample etl-all load-vifoodrec test test-infra test-readiness test-postgres \
         test-postgres-schema test-postgres-orders test-postgres-reviews test-postgres-preferences \
         test-postgres-tracking test-postgres-auth test-postgres-core test-postgres-all \
         etl benchmark benchmark-api lint-backend lint-frontend install-backend install-frontend build-frontend
@@ -66,6 +66,11 @@ seed-bi: ## Sinh dữ liệu mẫu BI (30 khách, 100 đơn, gợi ý, đánh gi
 
 seed-bi-reset: ## Xóa bộ mẫu BI cũ rồi sinh lại
 	docker compose exec backend python -m scripts.seed_bi_sample --reset
+
+bi-sample: ## Dựng dashboard Superset trên database riêng gồm 100 đơn mô phỏng
+	docker compose --profile bi up -d --build --wait --wait-timeout 240
+	docker compose exec -T backend python -m scripts.prepare_bi_sample
+	docker compose --profile bi run --rm --no-deps superset-init python /app/viviet/bootstrap.py --sample
 
 load-vifoodrec: ## Nhập dữ liệu ViFoodRec (input="đường_dẫn")
 	$(if $(strip $(input)),$(if $(wildcard src/backend/scripts/load_vifoodrec.py src/backend/scripts/load_vifoodrec/__init__.py),docker compose exec backend python -m scripts.load_vifoodrec '$(subst ','\'',$(strip $(input)))',$(error Module scripts.load_vifoodrec chua ton tai trong src/backend/scripts/. Khong the chay load-vifoodrec)),$(error Thieu tham so input. Cach dung: make load-vifoodrec input="path/to/vifoodrec"))

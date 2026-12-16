@@ -1,9 +1,10 @@
 """Bộ dữ liệu mẫu BI: đúng quy mô, toàn bộ là mô phỏng, đối soát sạch và tái lập được."""
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.etl.fact_builders import reconcile
@@ -79,8 +80,13 @@ def test_powerbi_snapshot_kpis(sample_db):
         result = reconcile(db)
         assert result.passed
         assert {c.name: c.fact for c in result.checks} == {
+            "orders": 100,
+            "order_statuses": 100,
             "order_items": 139,
+            "matched_impressions": 1285,
             "displayed_impressions": 1128,
+            "clicked_impressions": 276,
+            "carted_impressions": 162,
             "sessions": 300,
             "reviews": 64,
             "completed_revenue": 10_603_000,
@@ -90,6 +96,45 @@ def test_powerbi_snapshot_kpis(sample_db):
         all_data = {k.name: k.value for k in compute_kpis(db, include_simulated=True)}
     assert real == {key: 0 if key == "completed_revenue" else None for key in expected}
     assert all_data == pytest.approx(expected)
+
+
+def test_superset_cards_match_etl_and_funnel_counts(sample_db, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "database/superset"))
+    from sample_dashboard import CARDS, FUNNEL, RECS, VIRTUAL_DATASETS
+
+    # SQLite gọi schema mặc định là main, PostgreSQL gọi là public.
+    datasets = ", ".join(
+        f"{name} AS ({sql.replace('public.', 'main.')})" for name, sql in VIRTUAL_DATASETS.items()
+    )
+    keys = (
+        "completed_revenue",
+        "average_order_value",
+        "average_rating",
+        "completion_rate",
+        "overall_completion_rate",
+        "attributed_revenue_share",
+        "rec_ctr",
+        "rec_add_to_cart_rate",
+        "rec_session_conversion",
+    )
+    engine, _, _ = sample_db
+    with Session(engine) as db:
+        expected = {k.name: k.value for k in compute_kpis(db, include_simulated=True)}
+        assert len(CARDS) == len(expected) == len(keys)
+        for key, (_, source, expression, _) in zip(keys, CARDS, strict=True):
+            value = db.scalar(text(f"WITH {datasets} SELECT {expression} FROM {source}"))
+            assert value == pytest.approx(expected[key]), key
+        expressions = ", ".join(expression for _, expression in FUNNEL)
+        summary = db.execute(text(f"WITH {datasets} SELECT {expressions} FROM {RECS}")).one()
+        result = reconcile(db)
+        assert summary[:3] == tuple(
+            result.get(name).source
+            for name in ("displayed_impressions", "clicked_impressions", "carted_impressions")
+        )
+        distinct = db.scalar(
+            text("SELECT COUNT(DISTINCT order_id) FROM fact_order_item WHERE is_rec_attributed = 1")
+        )
+        assert summary[3] == distinct
 
 
 def test_generates_planned_volume_all_simulated(sample_db):

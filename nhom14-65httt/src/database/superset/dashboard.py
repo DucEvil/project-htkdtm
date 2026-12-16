@@ -90,10 +90,10 @@ def charts(datasets):
     )
 
 
-def populate(session, board, datasets, admin):
+def populate(session, board, datasets, admin, *, title=TITLE, definitions=charts, columns=4):
     from superset.models.slice import Slice
 
-    board.dashboard_title = TITLE
+    board.dashboard_title = title
     board.json_metadata = json.dumps(
         {"color_scheme": "supersetColors", "native_filter_configuration": []}
     )
@@ -102,7 +102,8 @@ def populate(session, board, datasets, admin):
         "ROOT_ID": {"id": "ROOT_ID", "type": "ROOT", "children": ["GRID_ID"]},
         "GRID_ID": {"id": "GRID_ID", "type": "GRID", "parents": ["ROOT_ID"], "children": []},
     }
-    for index, (title, dataset, kind, params) in enumerate(charts(datasets)):
+    card_count = detail_count = 0
+    for title, dataset, kind, params in definitions(datasets):
         params.update(
             datasource=f"{dataset.id}__table",
             viz_type=kind,
@@ -125,7 +126,12 @@ def populate(session, board, datasets, admin):
         board.slices.append(chart)
         session.flush()
         card = kind == "big_number_total"
-        row_id = "ROW-KPI" if card else "ROW-CATALOG"
+        if card:
+            row_id = f"ROW-KPI-{card_count // columns}"
+            card_count += 1
+        else:
+            row_id = f"ROW-DETAIL-{detail_count // 2}"
+            detail_count += 1
         if row_id not in layout:
             layout["GRID_ID"]["children"].append(row_id)
             layout[row_id] = {
@@ -143,7 +149,7 @@ def populate(session, board, datasets, admin):
             "parents": ["ROOT_ID", "GRID_ID", row_id],
             "children": [],
             "meta": {
-                "width": 3 if card else 6,
+                "width": 12 // columns if card else 6,
                 "height": 20 if card else 62,
                 "chartId": chart.id,
                 "sliceName": title,
