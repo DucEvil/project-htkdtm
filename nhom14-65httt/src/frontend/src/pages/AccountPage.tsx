@@ -1,9 +1,11 @@
 import {
+  BarChart3,
   Carrot,
   ChartColumn,
   ClipboardList,
-  MessageSquareText,
+  ExternalLink,
   LayoutDashboard,
+  MessageSquareText,
   Pencil,
   Sparkles,
   Star,
@@ -16,11 +18,13 @@ import { useState } from "react";
 import ProfileDialog from "../components/auth/ProfileDialog";
 import { useAuth } from "../hooks/useAuth";
 import { roleLabels } from "../utils/auth";
+import { resolveSupersetUrl } from "../utils/superset";
 import { Link } from "react-router-dom";
 
 export default function AccountPage() {
   const { user, persisted } = useAuth();
   const [editing, setEditing] = useState(false);
+  const supersetUrl = resolveSupersetUrl();
   if (!user) return null;
   return (
     <section className="account-page">
@@ -108,6 +112,19 @@ export default function AccountPage() {
             <ChartColumn className="shortcut-icon" size={40} aria-hidden />
             Chất lượng dữ liệu
           </Link>
+          {supersetUrl && (
+            <a href={supersetUrl} target="_blank" rel="noopener noreferrer">
+              <BarChart3 className="shortcut-icon" size={40} aria-hidden />
+              <span>
+                Apache Superset{" "}
+                <ExternalLink
+                  size={14}
+                  aria-hidden
+                  style={{ display: "inline", verticalAlign: "middle" }}
+                />
+              </span>
+            </a>
+          )}
         </div>
       )}
       {user.role === "vendor" && (
