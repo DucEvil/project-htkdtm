@@ -17,12 +17,10 @@ Nhóm 14 gồm 4 thành viên theo [đề cương](docs/De_cuong_Vi_Viet.docx). 
 
 | STT | Họ và tên | Mã sinh viên | Lớp sinh hoạt | Vai trò | Nhiệm vụ phân công dự kiến | Tỷ lệ đóng góp (%) | Email |
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | Đinh Văn Mạnh | 2351106536 | 65HTTT | Nhóm trưởng | Điều phối nhóm, phát triển backend lõi, xác thực và đơn hàng. Phụ trách Docker, PostgreSQL, sơ đồ dữ liệu, từ điển dữ liệu và các view BI. |   | 2351106536@e.tlu.edu.vn |
-| 2 | Đỗ Đình Đức | 2351106510 | 65HTTT | Thành viên | Xây dựng giao diện React cho khách hàng, chủ quán và quản trị viên. Tích hợp API và ghi nhận sự kiện trên trình duyệt. |   | 2351106510@e.tlu.edu.vn |
-| 3 | Phạm Hồng Thái | 2351160551 | 65HTTT | Thành viên | Phát triển API quản lý quán, thực đơn, tìm kiếm theo vị trí, đánh giá, quản trị và tiếp nhận sự kiện. Phụ trách ETL, kiểm tra và đối soát dữ liệu. |   | 2351106551@e.tlu.edu.vn |
-| 4 | Nguyễn Mạnh Đức | 2351106511 | 65HTTT | Thành viên | Chuẩn hóa ViFoodRec, chuẩn bị dữ liệu ban đầu, xây dựng và đánh giá hệ thống gợi ý. Phụ trách tính KPI và lập báo cáo trên Power BI và Superset. |   | 2351106511@e.tlu.edu.vn |
-
-Nhóm sẽ xác nhận tỷ lệ đóng góp của từng thành viên dựa trên công việc đã hoàn thành.
+| 1 | Đinh Văn Mạnh | 2351106536 | 65HTTT | Nhóm trưởng | Điều phối nhóm, phát triển backend lõi, xác thực và đơn hàng. Phụ trách Docker, PostgreSQL, sơ đồ dữ liệu, từ điển dữ liệu và các view BI. | 100% | 2351106536@e.tlu.edu.vn |
+| 2 | Đỗ Đình Đức | 2351106510 | 65HTTT | Thành viên | Xây dựng giao diện React cho khách hàng, chủ quán và quản trị viên. Tích hợp API và ghi nhận sự kiện trên trình duyệt. | 100% | 2351106510@e.tlu.edu.vn |
+| 3 | Phạm Hồng Thái | 2351160551 | 65HTTT | Thành viên | Phát triển API quản lý quán, thực đơn, tìm kiếm theo vị trí, đánh giá, quản trị và tiếp nhận sự kiện. Phụ trách ETL, kiểm tra và đối soát dữ liệu. | 100% | 2351106551@e.tlu.edu.vn |
+| 4 | Nguyễn Mạnh Đức | 2351106511 | 65HTTT | Thành viên | Chuẩn hóa ViFoodRec, chuẩn bị dữ liệu ban đầu, xây dựng và đánh giá hệ thống gợi ý. Phụ trách tính KPI và lập báo cáo trên Power BI và Superset. | 100% | 2351106511@e.tlu.edu.vhành.
 
 ## 3. Cấu trúc mã nguồn và tài liệu
 
