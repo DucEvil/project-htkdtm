@@ -84,3 +84,44 @@ class Review(Base):
         if not isinstance(value, datetime) or value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("Thời điểm đánh giá phải có múi giờ.")
         return value.astimezone(UTC)
+
+
+class ReviewAnalysis(Base):
+    """Kết quả đọc nhận xét; tính lại được nên xóa theo đánh giá."""
+
+    __tablename__ = "review_analyses"
+    __table_args__ = (
+        CheckConstraint(
+            "sentiment IN ('positive', 'neutral', 'negative')", name="ck_review_analyses_sentiment"
+        ),
+        CheckConstraint("source IN ('rules', 'gemini')", name="ck_review_analyses_source"),
+    )
+
+    review_id: Mapped[int] = mapped_column(
+        ForeignKey("reviews.id", ondelete="CASCADE"), primary_key=True
+    )
+    sentiment: Mapped[str] = mapped_column(String(8))
+    source: Mapped[str] = mapped_column(String(8))
+    analyzed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now)
+    aspects: Mapped[list["ReviewAspect"]] = relationship(
+        cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class ReviewAspect(Base):
+    __tablename__ = "review_aspects"
+    __table_args__ = (
+        CheckConstraint(
+            "aspect IN ('taste', 'portion', 'packaging', 'delivery', 'price')",
+            name="ck_review_aspects_aspect",
+        ),
+        CheckConstraint(
+            "sentiment IN ('positive', 'neutral', 'negative')", name="ck_review_aspects_sentiment"
+        ),
+    )
+
+    review_id: Mapped[int] = mapped_column(
+        ForeignKey("review_analyses.review_id", ondelete="CASCADE"), primary_key=True
+    )
+    aspect: Mapped[str] = mapped_column(String(10), primary_key=True)
+    sentiment: Mapped[str] = mapped_column(String(8))

@@ -13,6 +13,13 @@ from app.images import FORMATS, MAX_BYTES, read_image
 from app.menu.schemas import MenuItemDetail, MenuItemPage
 from app.restaurants.schemas import RestaurantDetail
 from app.restaurants.service import detail_data
+from app.reviews.schemas import (
+    AnalyzeResult,
+    Aspect,
+    ReviewInsights,
+    Sentiment,
+    VendorReviewPage,
+)
 from app.users.models import User, UserRole
 from app.vendor import image_upload, service
 from app.vendor.schemas import (
@@ -29,6 +36,8 @@ Database = Annotated[Session, Depends(get_db)]
 ItemId = Annotated[int, Path(gt=0, le=2**31 - 1)]
 Offset = Annotated[int, Query(ge=0, le=2**31 - 1)]
 Limit = Annotated[int, Query(ge=1, le=100)]
+Days = Annotated[int | None, Query(ge=1, le=365)]
+Rating = Annotated[int | None, Query(ge=1, le=5)]
 
 
 @router.get("/menu-images/config")
@@ -78,6 +87,43 @@ def stats(
 ):
     response.headers["Cache-Control"] = "no-store"
     return service.get_stats(db, user, from_date, to_date)
+
+
+@router.get("/reviews", response_model=VendorReviewPage)
+def reviews(
+    db: Database,
+    user: Vendor,
+    response: Response,
+    days: Days = None,
+    rating: Rating = None,
+    sentiment: Sentiment | None = None,
+    aspect: Aspect | None = None,
+    offset: Offset = 0,
+    limit: Limit = 20,
+):
+    response.headers["Cache-Control"] = "no-store"
+    return service.get_reviews(
+        db,
+        user,
+        days=days,
+        rating=rating,
+        sentiment=sentiment,
+        aspect=aspect,
+        offset=offset,
+        limit=limit,
+    )
+
+
+@router.get("/reviews/insights", response_model=ReviewInsights)
+def review_insights(db: Database, user: Vendor, response: Response, days: Days = None):
+    response.headers["Cache-Control"] = "no-store"
+    return service.get_review_insights(db, user, days)
+
+
+@router.post("/reviews/analyze", response_model=AnalyzeResult)
+def analyze_reviews(db: Database, user: Vendor, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return service.analyze_reviews(db, user)
 
 
 @router.get("/menu-items", response_model=MenuItemPage)

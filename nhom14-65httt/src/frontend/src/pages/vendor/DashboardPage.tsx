@@ -1,4 +1,10 @@
-import { ChartColumn, ClipboardList, Store, Utensils } from "lucide-react";
+import {
+  ChartColumn,
+  ClipboardList,
+  MessageSquareText,
+  Store,
+  Utensils,
+} from "lucide-react";
 import { useCallback } from "react";
 import { Link } from "react-router-dom";
 import { getVendorRestaurant } from "../../api/vendor";
@@ -132,6 +138,14 @@ function Dashboard() {
           <p>Doanh thu, tỷ lệ hoàn tất, món bán chạy và đánh giá theo ngày.</p>
           <Link className="vendor-menu-back" to="/vendor/stats">
             Xem thống kê quán
+          </Link>
+        </article>
+        <article className="vendor-menu-card">
+          <MessageSquareText className="shortcut-icon" size={44} aria-hidden />
+          <h2>Phân tích đánh giá</h2>
+          <p>Biết khách khen, chê điều gì và việc nên cải thiện trước.</p>
+          <Link className="vendor-menu-back" to="/vendor/reviews">
+            Xem khách nói gì
           </Link>
         </article>
       </div>

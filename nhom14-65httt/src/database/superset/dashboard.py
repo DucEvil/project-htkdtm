@@ -68,8 +68,30 @@ FROM public.fact_review v
 JOIN public.dim_restaurant r ON r.restaurant_id = v.restaurant_id
 WHERE NOT v.is_simulated
 """
-VIRTUAL = {CATALOG: CATALOG_SQL, SALES: SALES_SQL, RECS: RECS_SQL, REVIEWS: REVIEWS_SQL}
-TIME_DATASETS = (SALES, RECS, REVIEWS)
+# Khía cạnh được nhắc trong nhận xét, gồm cả dữ liệu mô phỏng dùng để trình bày.
+ASPECTS = "viviet_review_aspects"
+ASPECTS_SQL = """
+SELECT v.review_id, v.restaurant_id, r.restaurant_name AS "Quán", v.created_at, v.sentiment,
+       CASE v.aspect WHEN 'taste' THEN 'Hương vị'
+                     WHEN 'portion' THEN 'Khẩu phần'
+                     WHEN 'packaging' THEN 'Đóng gói'
+                     WHEN 'delivery' THEN 'Giao hàng'
+                     WHEN 'price' THEN 'Giá cả'
+                     ELSE v.aspect END AS "Khía cạnh",
+       CASE v.sentiment WHEN 'positive' THEN 'Khen'
+                        WHEN 'negative' THEN 'Chê'
+                        ELSE 'Trung tính' END AS "Cảm xúc"
+FROM public.fact_review_aspect v
+JOIN public.dim_restaurant r ON r.restaurant_id = v.restaurant_id
+"""
+VIRTUAL = {
+    CATALOG: CATALOG_SQL,
+    SALES: SALES_SQL,
+    RECS: RECS_SQL,
+    REVIEWS: REVIEWS_SQL,
+    ASPECTS: ASPECTS_SQL,
+}
+TIME_DATASETS = (SALES, RECS, REVIEWS, ASPECTS)
 
 REVENUE = "COALESCE(SUM(line_total) FILTER (WHERE is_completed = 1), 0)"
 VALID = "COUNT(DISTINCT order_id) FILTER (WHERE is_valid_order = 1)"
@@ -78,6 +100,8 @@ ELIGIBLE = "COUNT(DISTINCT order_id) FILTER (WHERE is_completion_eligible = 1)"
 DISPLAYS = "COUNT(DISTINCT fact_id)"
 CLICKS = "COUNT(DISTINCT fact_id) FILTER (WHERE was_clicked = 1)"
 CARTS = "COUNT(DISTINCT fact_id) FILTER (WHERE was_added_to_cart = 1)"
+PRAISE = "COUNT(*) FILTER (WHERE sentiment = 'positive')"
+COMPLAINT = "COUNT(*) FILTER (WHERE sentiment = 'negative')"
 INSIGHT_HEADER = "HEADER-INSIGHT"
 INSIGHT_TITLE = "Phân tích chi tiết · Thực tế"
 
@@ -206,7 +230,7 @@ def _daily(label, expression, kind):
 
 
 def insight_charts(datasets):
-    """Phần phân tích chi tiết: 4 thẻ số và 10 biểu đồ, đều chỉ tính dữ liệu thực tế."""
+    """Phần phân tích chi tiết: 4 thẻ số và 12 biểu đồ; nhãn ghi rõ phạm vi dữ liệu."""
     sales, recs, reviews = datasets[SALES], datasets[RECS], datasets[REVIEWS]
     for label, dataset, expression, fmt in (
         ("Giá trị đơn TB (đ) · Thực tế", sales, f"1.0*{REVENUE}/NULLIF({COMPLETED},0)", ",.0f"),
@@ -309,10 +333,36 @@ def insight_charts(datasets):
             "Hiển thị",
         ),
     )
+    aspects = datasets[ASPECTS]
+    yield (
+        "Khía cạnh khách khen và chê · Gồm mô phỏng",
+        aspects,
+        "echarts_timeseries_bar",
+        {
+            **_bars("Khía cạnh", "Lượt nhắc", "COUNT(*)"),
+            "groupby": ["Cảm xúc"],
+            "stack": "Stack",
+            "show_legend": True,
+        },
+    )
+    yield (
+        "Vấn đề cần cải thiện theo quán · Gồm mô phỏng",
+        aspects,
+        "table",
+        _table(
+            ["Quán", "Khía cạnh"],
+            [
+                ("Lượt chê", COMPLAINT),
+                ("Lượt khen", PRAISE),
+                ("Tỷ lệ chê (%)", f"ROUND(100.0*{COMPLAINT}/NULLIF(COUNT(*),0), 1)"),
+            ],
+            "Lượt chê",
+        ),
+    )
 
 
 INSIGHT_TITLES = frozenset(
-    title for title, *_ in insight_charts({SALES: None, RECS: None, REVIEWS: None})
+    title for title, *_ in insight_charts({SALES: None, RECS: None, REVIEWS: None, ASPECTS: None})
 )
 
 

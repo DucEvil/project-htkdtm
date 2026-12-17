@@ -732,6 +732,18 @@ Query tùy chọn `from_date`, `to_date` dạng `YYYY-MM-DD`, tính theo **ngày
 
 Frontend: trang `/vendor/stats` (tab 7/30/90 ngày, chọn khoảng ngày tùy ý, biểu đồ doanh thu theo ngày kèm bảng số liệu).
 
+## Phân tích đánh giá cho chủ quán
+
+Ba API yêu cầu vai trò `vendor` và tài khoản đã có quán (401, 403, 404 như `/vendor/stats`). Response có `Cache-Control: no-store`, không có tên khách hoặc mã đơn. Cách tính ở [PHAN_TICH_DANH_GIA.md](PHAN_TICH_DANH_GIA.md).
+
+| API | Tham số | Kết quả |
+| --- | --- | --- |
+| `GET /api/v1/vendor/reviews` | `days` 1–365, `rating` 1–5, `sentiment`, `aspect`, `offset`, `limit` 1–100 | Trang đánh giá mới nhất trước, kèm cảm xúc chung và từng khía cạnh. Khi có `aspect`, `sentiment` áp cho khía cạnh đó |
+| `GET /api/v1/vendor/reviews/insights` | `days` 1–365, bỏ trống là toàn bộ | Điểm trung bình, số lượt khen/chê theo khía cạnh, việc nên làm và món bị chê nhiều |
+| `POST /api/v1/vendor/reviews/analyze` | Không có body | Phân tích tối đa 30 nhận xét chưa đọc. Trả `analyzed`, `by_ai`, `ai_configured`. Gemini lỗi vẫn trả 200 với kết quả từ điển |
+
+`sentiment`: `positive`, `neutral`, `negative`. `aspect`: `taste`, `portion`, `packaging`, `delivery`, `price`.
+
 ## Người dùng và chất lượng dữ liệu cho admin — F.10.10
 
 | Method | Path | Quyền | Mục đích |

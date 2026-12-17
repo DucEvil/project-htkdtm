@@ -19,6 +19,7 @@ VIEWS = (
     "fact_rec_impression",
     "fact_session",
     "fact_review",
+    "fact_review_aspect",
 )
 
 
