@@ -288,6 +288,20 @@ UNIQUE: `uq_reviews_order_menu_item` trên `(order_id, menu_item_id)`. FK ghép 
 
 ORM kiểm tra điểm nguyên, trim nhận xét; quan hệ `order_item` chỉ đọc để truy xuất snapshot. DB bảo đảm món có trong đơn và chưa có đánh giá cùng cặp; service F.10.6 kiểm tra customer sở hữu đơn completed trước khi ghi. Response dùng tên/giá snapshot; cùng món được đánh giá lại trong đơn mua khác. SQL ghi trực tiếp không được kiểm tra vai trò/trạng thái của service.
 
+### `review_analyses` và `review_aspects` — Kết quả đọc nhận xét
+
+Revision `010`. Đây là dữ liệu tính lại được nên bị xóa theo đánh giá (CASCADE).
+
+| Bảng | Cột | Kiểu | Ý nghĩa |
+| --- | --- | --- | --- |
+| `review_analyses` | `review_id` | INTEGER, PK, FK `reviews(id)` | Đánh giá đã đọc |
+| `review_analyses` | `sentiment` | VARCHAR(8) | `positive`, `neutral` hoặc `negative` |
+| `review_analyses` | `source` | VARCHAR(8) | `rules` (từ điển) hoặc `gemini` |
+| `review_analyses` | `analyzed_at` | TIMESTAMPTZ | Thời điểm đọc |
+| `review_aspects` | `review_id` | INTEGER, PK, FK `review_analyses(review_id)` | Đánh giá đã đọc |
+| `review_aspects` | `aspect` | VARCHAR(10), PK | `taste`, `portion`, `packaging`, `delivery` hoặc `price` |
+| `review_aspects` | `sentiment` | VARCHAR(8) | Cảm xúc của riêng khía cạnh |
+
 ## 13. `recommendation_requests` — Yêu cầu gợi ý
 
 Model: [`RecommendationRequest`](../src/backend/app/tracking/models.py).

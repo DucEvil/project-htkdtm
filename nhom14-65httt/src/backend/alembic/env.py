@@ -13,7 +13,7 @@ from app.orders.models import Order, OrderItem, OrderStatusHistory  # noqa: F401
 from app.preferences.models import Preference  # noqa: F401 - đăng ký bảng preferences
 from app.recipes.models import Recipe, RecipeAIUsage, RecipeSearchDaily  # noqa: F401
 from app.restaurants.models import Restaurant, RestaurantMembership  # noqa: F401
-from app.reviews.models import Review  # noqa: F401 - đăng ký bảng reviews
+from app.reviews.models import Review, ReviewAnalysis, ReviewAspect  # noqa: F401
 from app.tracking.models import InteractionEvent, RecommendationImpression, RecommendationRequest  # noqa: F401
 from app.users.models import User  # noqa: F401 - đăng ký bảng users vào Base.metadata
 from migration_support import compare_server_default

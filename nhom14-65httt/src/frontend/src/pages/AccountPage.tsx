@@ -148,6 +148,14 @@ export default function AccountPage() {
             <ChartColumn className="shortcut-icon" size={40} aria-hidden />
             Thống kê quán
           </Link>
+          <Link to="/vendor/reviews">
+            <MessageSquareText
+              className="shortcut-icon"
+              size={40}
+              aria-hidden
+            />
+            Phân tích đánh giá
+          </Link>
         </div>
       )}
     </section>
