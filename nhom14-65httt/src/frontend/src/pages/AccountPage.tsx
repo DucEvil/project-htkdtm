@@ -5,6 +5,7 @@ import {
   ClipboardList,
   ExternalLink,
   LayoutDashboard,
+  MessageSquareText,
   Pencil,
   Sparkles,
   Star,
