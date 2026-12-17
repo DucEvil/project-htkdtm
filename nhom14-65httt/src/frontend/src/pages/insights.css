@@ -67,6 +67,22 @@
   font: inherit;
   cursor: pointer;
 }
+.insights-superset-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--vv-brand, #facc15);
+  color: var(--vv-navy);
+  font-weight: 700;
+  text-decoration: none;
+  transition: opacity 0.15s ease;
+}
+.insights-superset-link:hover {
+  opacity: 0.9;
+}
 .insights-filters button[type="submit"] {
   background: var(--vv-navy);
   border-color: var(--vv-navy);

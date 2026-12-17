@@ -1,9 +1,11 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  BarChart3,
   ChartColumn,
   CircleAlert,
   CircleCheck,
+  ExternalLink,
   TriangleAlert,
 } from "lucide-react";
 import { getAdminDataQuality } from "../../api/admin";
@@ -15,6 +17,7 @@ import { usePublicData } from "../../hooks/usePublicData";
 import type { DataQualityReport } from "../../types/insights";
 import { orderTime } from "../../utils/orders";
 import { formatKpi } from "../../utils/insights";
+import { resolveSupersetUrl } from "../../utils/superset";
 import "../insights.css";
 
 const KPI_TITLES: Record<string, string> = {
@@ -67,6 +70,7 @@ function Quality() {
   );
   const result = usePublicData(load);
   const recipes = usePublicData(getRecipeStats);
+  const supersetUrl = resolveSupersetUrl();
   return (
     <section className="insights-page">
       <Link className="insights-back" to="/admin/dashboard">
@@ -101,6 +105,18 @@ function Quality() {
         >
           Chạy lại kiểm tra
         </button>
+        {supersetUrl && (
+          <a
+            className="insights-superset-link"
+            href={supersetUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <BarChart3 size={16} aria-hidden />
+            Mở Apache Superset
+            <ExternalLink size={14} aria-hidden />
+          </a>
+        )}
       </div>
       {result.loading ? (
         <p role="status">Đang kiểm tra dữ liệu…</p>

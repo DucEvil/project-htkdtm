@@ -1,4 +1,6 @@
 import {
+  BarChart3,
+  ExternalLink,
   LayoutDashboard,
   ClipboardCheck,
   Store,
@@ -17,6 +19,7 @@ import {
 import { errorMessage } from "../../api/client";
 import { useAuth } from "../../hooks/useAuth";
 import { usePublicData } from "../../hooks/usePublicData";
+import { resolveSupersetUrl } from "../../utils/superset";
 import "./restaurants.css";
 
 const sections = [
@@ -72,6 +75,7 @@ const sections = [
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const supersetUrl = resolveSupersetUrl();
   return user ? (
     <section key={user.id} className="admin-restaurants">
       <Link className="admin-restaurants-back" to="/admin">
@@ -84,11 +88,28 @@ export default function DashboardPage() {
       <p>
         Số liệu từng mục được cập nhật riêng và có thể gồm dữ liệu mô phỏng.
       </p>
-      <p>
-        <Link to="/admin/data-quality">
+      <div className="admin-bi-actions">
+        <Link className="admin-bi-link" to="/admin/data-quality">
           Kiểm tra chất lượng dữ liệu và KPI BI →
         </Link>
-      </p>
+        {supersetUrl ? (
+          <a
+            className="admin-superset-link"
+            href={supersetUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <BarChart3 size={16} aria-hidden />
+            Mở báo cáo Apache Superset
+            <ExternalLink size={14} aria-hidden />
+          </a>
+        ) : (
+          <span className="admin-superset-note">
+            Chưa cấu hình URL Apache Superset (đặt <code>VITE_SUPERSET_URL</code>{" "}
+            khi triển khai).
+          </span>
+        )}
+      </div>
       <div className="admin-restaurant-grid dashboard-grid">
         {sections.map((section) => (
           <Summary key={section.title} section={section} />
