@@ -1,6 +1,6 @@
 # Kế hoạch thực hiện và đánh giá
 
-Kế hoạch dự kiến 8 tuần, tính từ ngày bắt đầu được giảng viên chấp thuận. Đây là phân rã công việc từ đề cương, chưa phải nhật ký hoàn thành. Phân công theo tên tại [danhsachnhom.md](../danhsachnhom.md) cần nhóm xác nhận.
+Kế hoạch dự kiến 4 tuần, tính từ ngày bắt đầu được giảng viên chấp thuận. Đây là phân rã công việc từ đề cương, chưa phải nhật ký hoàn thành. Phân công theo tên tại [danhsachnhom.md](../danhsachnhom.md) cần nhóm xác nhận.
 
 ## 1. Các mốc thực hiện
 

@@ -23,7 +23,7 @@
 ```
 
 **Lý do chọn monolith chia module:**
-- Với 4 thành viên và 8 tuần thực hiện, nhóm chọn triển khai chung các module để giảm công việc vận hành.
+- Với 4 thành viên và 4 tuần thực hiện, nhóm chọn triển khai chung các module để giảm công việc vận hành.
 - AI (scikit-learn) và ETL (Python scripts) nằm trong cùng codebase backend, chia thành `app/ai/` và `app/etl/`. Chúng dùng chung kết nối DB và models.
 - Power BI kết nối trực tiếp tới PostgreSQL qua views/materialized views đã chuẩn bị sẵn trong migration; không cần data warehouse riêng.
 - Migration là **nguồn schema duy nhất** – quản lý bởi Alembic trong `src/backend/`. Thư mục `src/database/` chứa tài liệu thiết kế (ERD, từ điển dữ liệu), seed data, truy vấn BI, và tài liệu Power BI – không chứa migration hay schema cạnh tranh.
@@ -404,7 +404,7 @@ nhom14-65httt/                                    ✅
 | Đường dẫn | Trách nhiệm | Phụ thuộc chính | Người phụ trách |
 |:---|:---|:---|:---|
 | `NGUON_DU_LIEU.md` | Mô tả nguồn ViFoodRec, quy tắc làm sạch, ánh xạ, cờ mô phỏng | ViFoodRec repo | Nguyễn Mạnh Đức |
-| `KE_HOACH_THUC_HIEN.md` | Lộ trình 8 tuần, milestone, tiêu chí | — | Đinh Văn Mạnh |
+| `KE_HOACH_THUC_HIEN.md` | Lộ trình 4 tuần, milestone, tiêu chí | — | Đinh Văn Mạnh |
 | `CHECKLIST_NOP_BAI.md` | Danh sách kiểm tra trước PR nộp bài | — | Đinh Văn Mạnh |
 | `KIEN_TRUC.md` | Sơ đồ kiến trúc, luồng dữ liệu, quyết định thiết kế | — | Đinh Văn Mạnh |
 | `ERD.md` | Sơ đồ quan hệ thực thể (Mermaid hoặc hình) | Models backend | Đinh Văn Mạnh |
